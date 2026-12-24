@@ -261,24 +261,24 @@ const FTMS = 0x1826, ROWER = 0x2AD1, CTRL = 0x2AD9, HR = 0x180D, HRM = 0x2A37;
 const ripeti = (n, ...f) => Array.from({ length: n }, (_, i) => f.map(x => [x[0] + ' ' + (i + 1) + ' di ' + n, x[1], x[2], x[3]])).flat();
 const PROGRAMMI = [
   { nome: 'Intervalli, 25 minuti', descr: 'Cinque tratti forti da 2 minuti con recupero.',
-    fasi: [['Riscaldamento', 300, 4, 20], ...ripeti(5, ['Forte', 120, 9, 26], ['Recupero', 60, 4, 18]), ['Defaticamento', 300, 3, 18]] },
+    fasi: [['Riscaldamento', 300, 6, 20], ...ripeti(5, ['Forte', 120, 12, 26], ['Recupero', 60, 6, 18]), ['Defaticamento', 300, 5, 18]] },
   { nome: 'Colline, 26 minuti', descr: 'Lo sforzo sale e scende a gradini, come un percorso ondulato.',
-    fasi: [['Riscaldamento', 240, 3, 20], ['Prima salita', 180, 6, 22], ['Cresta', 120, 8, 22], ['Discesa', 180, 4, 22], ['Seconda salita', 180, 7, 22], ['Cima', 120, 10, 24], ['Discesa', 180, 4, 20], ['Ultimo strappo', 120, 8, 24], ['Defaticamento', 240, 3, 18]] },
+    fasi: [['Riscaldamento', 240, 6, 20], ['Prima salita', 180, 9, 22], ['Cresta', 120, 11, 22], ['Discesa', 180, 7, 22], ['Seconda salita', 180, 10, 22], ['Cima', 120, 13, 24], ['Discesa', 180, 7, 20], ['Ultimo strappo', 120, 12, 24], ['Defaticamento', 240, 5, 18]] },
   { nome: 'Passo costante, 30 minuti', descr: 'Ritmo tranquillo e regolare, per guardare il panorama.',
-    fasi: [['Riscaldamento', 300, 3, 18], ['Passo costante', 1200, 5, 20], ['Defaticamento', 300, 3, 18]] },
+    fasi: [['Riscaldamento', 300, 6, 18], ['Passo costante', 1200, 8, 20], ['Defaticamento', 300, 5, 18]] },
   { nome: 'Libero', descr: 'Nessun programma: remi finché vuoi e il livello lo scegli dalla maniglia.', libero: true,
     fasi: [['Remata libera', 36000, null, 22]] },
-  /* La scelta salvata è la posizione in questo elenco: aggiungere i nuovi in fondo. Livelli provvisori. */
+  /* La scelta salvata è la posizione in questo elenco: aggiungere i nuovi in fondo. Riferimento: 9 = ritmo tranquillo. */
   { nome: 'Brevi 30/30', descr: 'Dieci scatti da 30 secondi. Tra forte e piano cambia soprattutto il ritmo.', primo: true,
-    fasi: [['Riscaldamento', 300, 4, 20], ...ripeti(10, ['Forte', 30, 8, 28], ['Piano', 30, 6, 18]), ['Defaticamento', 300, 3, 18]] },
+    fasi: [['Riscaldamento', 300, 6, 20], ...ripeti(10, ['Forte', 30, 12, 28], ['Piano', 30, 10, 18]), ['Defaticamento', 300, 5, 18]] },
   { nome: 'VO2max 4×3', descr: 'Quattro tratti forti da 3 minuti, con 2 di recupero.', primo: true,
-    fasi: [['Riscaldamento', 360, 4, 20], ...ripeti(4, ['Forte', 180, 9, 26], ['Piano', 120, 4, 18]), ['Defaticamento', 240, 3, 18]] },
+    fasi: [['Riscaldamento', 360, 6, 20], ...ripeti(4, ['Forte', 180, 12, 26], ['Piano', 120, 6, 18]), ['Defaticamento', 240, 5, 18]] },
   { nome: 'Ritmo sostenuto', descr: 'Due tratti da 8 minuti, impegnativi ma regolari.', primo: true,
-    fasi: [['Riscaldamento', 300, 4, 20], ...ripeti(2, ['Medio', 480, 7, 22], ['Piano', 120, 4, 18]), ['Defaticamento', 300, 3, 18]] },
+    fasi: [['Riscaldamento', 300, 6, 20], ...ripeti(2, ['Medio', 480, 10, 24], ['Piano', 120, 6, 18]), ['Defaticamento', 300, 5, 18]] },
   { nome: 'VO2max 4×4', descr: 'Quattro tratti forti da 4 minuti, con 3 di recupero. Il più impegnativo.', primo: true,
-    fasi: [['Riscaldamento', 480, 4, 20], ...ripeti(4, ['Forte', 240, 8, 26], ['Piano', 180, 4, 18]), ['Defaticamento', 240, 3, 18]] },
+    fasi: [['Riscaldamento', 480, 6, 20], ...ripeti(4, ['Forte', 240, 12, 26], ['Piano', 180, 6, 18]), ['Defaticamento', 240, 5, 18]] },
   { nome: 'Resistenza', descr: 'Mezz\'ora a ritmo costante, a cui riesci ancora a parlare.', primo: true,
-    fasi: [['Riscaldamento', 300, 4, 18], ['Costante', 1800, 5, 20], ['Defaticamento', 300, 3, 18]] }
+    fasi: [['Riscaldamento', 300, 6, 20], ['Costante', 1800, 9, 22], ['Defaticamento', 300, 5, 18]] }
 ];
 const MINI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#cfe3e8"/><path d="M0 40L35 22L70 40L110 18L160 38V90H0z" fill="#8fb3b5"/><path d="M0 42h160v48H0z" fill="#6f9a4b"/><path d="M76 42h8L140 90H20z" fill="#4f8fa8"/></svg>');
 const VIDEO = [
@@ -364,7 +364,7 @@ const suo = id => pref.programmi.find(p => p.id === id);
 const programma = id => { const p = suo(id); return p ? { nome: p.nome, descr: 'Creato da te.', mio: true, fasi: espandi(p.blocchi) } : PROGRAMMI[id]; };
 const inFasi = (ff, duro = 0) => ff.map(f => ({ nome: f[0], sec: f[1], liv: f[2] === null ? null : limita(f[2] + duro), spm: f[3] }));
 const fasi = (id = pref.prog) => { const p = programma(id); return inFasi(p.fasi, p.mio ? 0 : pref.duro); };
-const zona = l => !l ? 2 : l <= 3 ? 1 : l <= 5 ? 2 : l <= 7 ? 3 : 4;
+const zona = l => !l ? 2 : l <= 6 ? 1 : l <= 9 ? 2 : l <= 11 ? 3 : 4;
 function barre(el, ff) {
   const alto = Math.max(10, ...ff.map(x => x.liv || 0));
   el.replaceChildren(...ff.map(f => { const i = document.createElement('i'); i.dataset.z = zona(f.liv); i.style.flex = f.sec + ' 1 0'; i.style.height = (f.liv || 4) / alto * 100 + '%'; return i; }));
@@ -396,7 +396,7 @@ elencoVideo(); anteprima();
 /* ---------- Crea o modifica un allenamento ---------- */
 const DURATE = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 270, 300, 360, 420, 480, 540, 600, 720, 900, 1080, 1200, 1500, 1800, 2400, 2700, 3600];
 let bozza = null, prima = '';
-const nuovaFase = () => ['Medio', 180, 6, 22];
+const nuovaFase = () => ['Medio', 180, 10, 22];
 function tasto(testo, voce, fa, classe = 'icona') { const b = document.createElement('button'); b.className = classe; b.textContent = testo; if (voce) b.setAttribute('aria-label', voce); b.onclick = fa; return b; }
 function scelta(titolo, voci, valore, cambia) {
   const l = document.createElement('label'), e = document.createElement('select');
@@ -427,14 +427,14 @@ function disegnaEditor() {
       r.append(i, l, scelta('Durata', durate.map(x => [x, mmss(x)]), f[1], x => { f[1] = x; }), scelta('Livello', serie(1, 16), f[2], x => { f[2] = x; i.dataset.z = zona(x); }), scelta('Colpi/min', serie(14, 36), f[3], x => { f[3] = x; }), via);
       c.append(r);
     });
-    c.append(tasto('Aggiungi una fase da ripetere insieme', '', () => { b.fasi.push(['Recupero', 60, 4, 18]); if (b.volte === 1) b.volte = 2; disegnaEditor(); }, 'piuFase'));
+    c.append(tasto('Aggiungi una fase da ripetere insieme', '', () => { b.fasi.push(['Recupero', 60, 6, 18]); if (b.volte === 1) b.volte = 2; disegnaEditor(); }, 'piuFase'));
     return c;
   }));
   sunto();
 }
 function apriEditor(id) {
   const p = suo(id);
-  bozza = p ? JSON.parse(JSON.stringify(p)) : { id: 'mio' + Date.now(), nome: '', blocchi: [{ volte: 1, fasi: [['Riscaldamento', 300, 4, 20]] }, { volte: 4, fasi: [['Forte', 120, 8, 26], ['Recupero', 60, 4, 18]] }, { volte: 1, fasi: [['Defaticamento', 300, 3, 18]] }] };
+  bozza = p ? JSON.parse(JSON.stringify(p)) : { id: 'mio' + Date.now(), nome: '', blocchi: [{ volte: 1, fasi: [['Riscaldamento', 300, 6, 20]] }, { volte: 4, fasi: [['Forte', 120, 12, 26], ['Recupero', 60, 6, 18]] }, { volte: 1, fasi: [['Defaticamento', 300, 5, 18]] }] };
   $('edtitolo').textContent = p ? 'Modifica allenamento' : 'Nuovo allenamento'; $('ednome').value = bozza.nome; $('ednome').placeholder = 'Il mio allenamento'; $('edelimina').hidden = !p;
   prima = JSON.stringify(bozza); $('avvio').hidden = true; $('editor').hidden = false; disegnaEditor(); scrollTo(0, 0);
   history.pushState({ editor: true }, '');
