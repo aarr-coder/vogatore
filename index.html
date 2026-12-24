@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test vogatore</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1f2b;color:#eaf4f6;font:16px/1.45 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:0 0 6px}
+p{margin:0 0 14px;color:#b4cbd3}
+button{font:inherit;font-weight:600;width:100%;min-height:48px;margin:0 0 10px;border:1px solid #4d7282;border-radius:10px;background:transparent;color:inherit}
+button.main{background:#f4b860;border-color:#f4b860;color:#1d1505}
+button:disabled{opacity:.5}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#stato{padding:12px;border-radius:10px;background:#17323f;color:#eaf4f6;overflow-wrap:anywhere}
+#dati{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#2b4a58;border-radius:10px;overflow:hidden;margin:0 0 16px}
+#dati div{background:#122a36;padding:12px}
+#dati span{display:block;font-size:14px;color:#b4cbd3}
+#dati b{font-size:26px;font-variant-numeric:tabular-nums}
+h2{font-size:19px;margin:0 0 6px}
+#sforzo{border-top:1px solid #2b4a58;padding-top:16px;margin-bottom:8px}
+.riga{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center}
+.riga button{font-size:24px;margin:0}
+#livello{font-size:34px;font-weight:700}
+label{display:block;margin:14px 0 6px;font-size:14px;color:#b4cbd3}
+select{font:inherit;width:100%;min-height:48px;margin-bottom:10px;padding:0 10px;border-radius:10px;border:1px solid #4d7282;background:#122a36;color:inherit}
+pre{height:220px;overflow:auto;background:#071620;padding:12px;border-radius:10px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Test vogatore</h1>
+<p>Chiudi l'app Merach, dai qualche colpo per accendere il vogatore, poi collegalo da qui.</p>
+<button class="main" id="collega">Collega il vogatore</button>
+<button id="tutti">Non compare? Mostra tutti i dispositivi</button>
+<button id="cuore">Collega la fascia cardio</button>
+<p id="stato" role="status">Non collegato</p>
+<div id="dati"></div>
+<section id="sforzo">
+<h2>Livello di sforzo</h2>
+<p>Prova da fermo, senza tirare la maniglia. Scegli un livello, premi Imposta e guarda se il vogatore cambia davvero.</p>
+<div class="riga"><button id="meno" aria-label="Livello più basso">−</button><output id="livello">2</output><button id="piu" aria-label="Livello più alto">+</button></div>
+<label for="formato">Formato del comando (se A non funziona prova B, poi C)</label>
+<select id="formato"><option value="A">A: standard</option><option value="B">B: livello diretto</option><option value="C">C: standard esteso</option></select>
+<button id="imposta" disabled>Imposta il livello 2</button>
+<p id="esito" role="status">Collega prima il vogatore</p>
+</section>
+<button id="copia">Copia il registro</button>
+<pre id="log"></pre>
+</main>
+<script>
+// Decodifica FTMS "Rower Data" (0x2AD1). I campi presenti dipendono dai flag.
+function parseRower(v) {
+  const f = v.getUint16(0, true), r = {};
+  let i = 2;
+  const u8 = () => v.getUint8(i++);
+  const u16 = () => { i += 2; return v.getUint16(i - 2, true); };
+  const s16 = () => { i += 2; return v.getInt16(i - 2, true); };
+  const bit = n => f & (1 << n);
+  if (!bit(0)) { r.spm = u8() / 2; r.colpi = u16(); }
+  if (bit(1)) r.spmMedio = u8() / 2;
+  if (bit(2)) r.distanza = u16() + (u8() << 16);
+  if (bit(3)) r.passo = u16();
+  if (bit(4)) r.passoMedio = u16();
+  if (bit(5)) r.watt = s16();
+  if (bit(6)) r.wattMedi = s16();
+  if (bit(7)) r.resistenza = s16();
+  if (bit(8)) { r.kcal = u16(); r.kcalOra = u16(); r.kcalMin = u8(); }
+  if (bit(9)) r.battiti = u8();
+  if (bit(10)) r.met = u8() / 10;
+  if (bit(11)) r.tempo = u16();
+  if (bit(12)) r.tempoResiduo = u16();
+  return r;
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const FTMS = 0x1826, ROWER = 0x2AD1, HR = 0x180D, HRM = 0x2A37;
+const mmss = s => s === 65535 ? '–' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const campi = {
+  spm: ['Colpi al minuto', x => x], colpi: ['Colpi totali', x => x],
+  distanza: ['Distanza', x => x + ' m'], passo: ['Passo /500 m', mmss],
+  watt: ['Potenza', x => x + ' W'], resistenza: ['Livello letto (grezzo)', x => x],
+  tempo: ['Tempo', mmss], battiti: ['Battiti (vogatore)', x => x],
+  garmin: ['Battiti (fascia)', x => x], ritmo: ['Pausa tra i dati', x => x + ' ms']
+};
+for (const k in campi) {
+  const d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('b');
+  s.textContent = campi[k][0]; b.id = 'v-' + k; b.textContent = '–';
+  d.append(s, b); $('dati').append(d);
+}
+const righe = [];
+function log(t) {
+  righe.push(new Date().toISOString().slice(11, 23) + ' ' + t);
+  if (righe.length > 1500) righe.splice(20, 1);
+  $('log').textContent = righe.slice(-60).join('\n');
+  $('log').scrollTop = $('log').scrollHeight;
+}
+const stato = t => { $('stato').textContent = t; log(t); };
+const mostra = o => { for (const k in o) if (campi[k]) $('v-' + k).textContent = campi[k][1](o[k]); };
+const hex = v => [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)].map(b => b.toString(16).padStart(2, '0')).join(' ');
+
+let ultimo = 0;
+function datiVogatore(e) {
+  const v = e.target.value, ora = performance.now();
+  if (ultimo) mostra({ ritmo: Math.round(ora - ultimo) });
+  ultimo = ora;
+  try { const r = parseRower(v); mostra(r); log(hex(v) + ' → ' + JSON.stringify(r)); }
+  catch (err) { log(hex(v) + ' → non decodificato: ' + err.message); }
+}
+function errore(e) {
+  if (e.name === 'NotFoundError') stato('Nessun dispositivo scelto, o servizio non trovato. ' + e.message);
+  else stato('Errore: ' + e.name + ' – ' + e.message);
+}
+async function collega(tutti) {
+  try {
+    const d = await navigator.bluetooth.requestDevice(tutti
+      ? { acceptAllDevices: true, optionalServices: [FTMS, HR, 0x180A] }
+      : { filters: [{ services: [FTMS] }] });
+    stato('Collegamento a ' + (d.name || 'dispositivo senza nome') + '…');
+    d.addEventListener('gattserverdisconnected', () => { cp = null; $('imposta').disabled = true; stato('Vogatore scollegato. Premi di nuovo Collega.'); });
+    const g = await d.gatt.connect();
+    const s = await g.getPrimaryService(FTMS);
+    for (const c of await s.getCharacteristics()) log('caratteristica ' + c.uuid);
+    const c = await s.getCharacteristic(ROWER);
+    c.addEventListener('characteristicvaluechanged', datiVogatore);
+    await c.startNotifications();
+    stato('Collegato a ' + (d.name || 'vogatore') + '. Inizia a remare!');
+    await preparaControllo(s);
+    try { await navigator.wakeLock.request('screen'); } catch (_) {}
+  } catch (e) { errore(e); }
+}
+let cp = null, livello = 2;
+const esito = t => { $('esito').textContent = t; log('LIVELLO ' + t); };
+const RISULTATI = { 1: 'accettato', 2: 'non supportato', 3: 'valore non valido', 4: 'non riuscito', 5: 'controllo non concesso' };
+async function preparaControllo(s) {
+  cp = null;
+  for (const [id, nome] of [[0x2ACC, 'funzioni'], [0x2AD6, 'intervallo livelli']]) {
+    try { log(nome + ': ' + hex(await (await s.getCharacteristic(id)).readValue())); }
+    catch (e) { log(nome + ': non disponibile (' + e.name + ')'); }
+  }
+  try {
+    const st = await s.getCharacteristic(0x2ADA);
+    st.addEventListener('characteristicvaluechanged', e => log('avviso dal vogatore: ' + hex(e.target.value)));
+    await st.startNotifications();
+  } catch (e) { log('avvisi: non disponibili (' + e.name + ')'); }
+  try {
+    const c = await s.getCharacteristic(0x2AD9);
+    c.addEventListener('characteristicvaluechanged', e => {
+      const v = e.target.value;
+      log('risposta comando: ' + hex(v));
+      if (v.byteLength >= 3 && v.getUint8(0) === 0x80) {
+        const op = v.getUint8(1), t = RISULTATI[v.getUint8(2)] || 'risposta ' + v.getUint8(2);
+        esito((op === 0 ? 'Richiesta di controllo: ' : 'Comando: ') + t);
+      }
+    });
+    await c.startNotifications();
+    cp = c;
+    $('imposta').disabled = false;
+    esito('Il vogatore espone i comandi: puoi provare');
+  } catch (e) { esito('Il vogatore non espone i comandi standard (' + e.name + ')'); }
+}
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+function comando(n, formato) {
+  if (formato === 'B') return Uint8Array.of(0x04, n);
+  if (formato === 'C') return Uint8Array.of(0x04, (n * 10) & 255, (n * 10) >> 8);
+  return Uint8Array.of(0x04, n * 10);
+}
+async function imposta() {
+  if (!cp) return;
+  const c = cp, dati = comando(livello, $('formato').value);
+  $('imposta').disabled = true;
+  try {
+    await c.writeValueWithResponse(Uint8Array.of(0x00));
+    await pausa(400);
+    log('invio livello ' + livello + ' formato ' + $('formato').value + ': ' + hex(dati));
+    await c.writeValueWithResponse(dati);
+  } catch (e) { esito('Comando non riuscito: ' + e.name + ' – ' + e.message); }
+  $('imposta').disabled = !cp;
+}
+function cambia(d) {
+  livello = Math.min(16, Math.max(1, livello + d));
+  $('livello').textContent = livello;
+  $('imposta').textContent = 'Imposta il livello ' + livello;
+}
+async function cuore() {
+  try {
+    const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [HR] }] });
+    d.addEventListener('gattserverdisconnected', () => stato('Fascia scollegata'));
+    const g = await d.gatt.connect();
+    const c = await (await g.getPrimaryService(HR)).getCharacteristic(HRM);
+    c.addEventListener('characteristicvaluechanged', e => {
+      const v = e.target.value;
+      mostra({ garmin: v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1) });
+    });
+    await c.startNotifications();
+    stato('Battiti collegati: ' + (d.name || 'sensore'));
+  } catch (e) { errore(e); }
+}
+$('collega').onclick = () => collega(false);
+$('tutti').onclick = () => collega(true);
+$('cuore').onclick = cuore;
+$('meno').onclick = () => cambia(-1);
+$('piu').onclick = () => cambia(1);
+$('imposta').onclick = imposta;
+$('copia').onclick = async () => {
+  try { await navigator.clipboard.writeText(righe.join('\n')); $('copia').textContent = 'Copiato'; }
+  catch (_) { $('copia').textContent = 'Copia non riuscita: seleziona il testo qui sotto'; }
+  setTimeout(() => $('copia').textContent = 'Copia il registro', 2500);
+};
+if (!navigator.bluetooth) {
+  for (const b of ['collega', 'tutti', 'cuore']) $(b).disabled = true;
+  stato(window.isSecureContext
+    ? 'Questo browser non supporta il Bluetooth. Usa Chrome su Android o PC.'
+    : 'Il Bluetooth funziona solo da un indirizzo https. Pubblica la pagina e aprila da lì.');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0c1f2b">
+<title>Vogatore</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&display=swap">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--notte:#0c1f2b;--acqua:#17323f;--riva:#2b4a58;--nebbia:#b4cbd3;--luce:#eaf4f6;--sole:#f4b860}
+body{margin:0;background:var(--notte);color:var(--luce);font:16px/1.45 system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{min-height:46px;padding:0 14px;border:1px solid #4d7282;border-radius:10px;background:transparent;font-weight:600}
+button.main{background:var(--sole);border-color:var(--sole);color:#1d1505}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+select,input[type=text]{width:100%;min-height:46px;padding:0 12px;border:1px solid #4d7282;border-radius:10px;background:var(--acqua)}
+input[type=range]{width:100%;accent-color:var(--sole)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--sole);flex:none}
+#avvio{max-width:680px;margin:auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:0 0 18px}
+h2{font-size:19px;margin:28px 0 10px}
+p{margin:6px 0;color:var(--nebbia)}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.spunta{display:flex;gap:12px;align-items:center;margin:14px 0 4px}
+label.t{display:block;margin:14px 0 6px}
+#video{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.v{position:relative}
+.v button{padding:0;overflow:hidden;text-align:left;background:var(--acqua)}
+.v .scegli{width:100%;height:100%;display:flex;flex-direction:column}
+.v .scegli[aria-pressed=true]{border-color:var(--sole);box-shadow:0 0 0 2px var(--sole)}
+.v img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--riva)}
+.v span{display:block;padding:8px 10px 0;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.v small{display:block;padding:2px 10px 10px;font-weight:400;color:var(--nebbia)}
+.v .via{position:absolute;right:4px;top:4px;width:44px;min-height:44px;text-align:center;background:var(--notte)}
+.agg{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px}
+.barre{display:flex;align-items:flex-end;gap:2px;height:52px}
+.barre i{display:block;background:#5b93a8;border-radius:2px 2px 0 0;min-width:2px}
+.barre i.ora{background:var(--sole)}.barre i.fatta{background:var(--riva)}
+#via{width:100%;min-height:56px;font-size:18px;margin-top:26px}
+#demo{width:100%;margin-top:10px}
+
+#rema{height:100dvh;display:grid;grid-template-rows:minmax(200px,1fr) auto 34px;gap:0;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#schermo{background:#000;min-width:0;min-height:200px}
+#schermo iframe,#schermo>div{width:100%;height:100%;border:0;display:block}
+#pan{padding:10px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+#pan b{font:600 34px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#fase{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#fase span{font-weight:600;line-height:1.2}
+#fase b{font-size:46px;color:var(--sole)}
+#num{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr;gap:8px}
+#num small{display:block;font-size:13px;color:var(--nebbia);line-height:1.2;white-space:nowrap}
+#msg{min-height:40px;margin:0;font-size:15px;line-height:1.3;color:var(--luce)}
+#msg.forte{color:var(--sole);font-weight:600}
+#tasti{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}
+#tasti button{padding:0 4px;min-height:44px;font-size:15px}
+#rema .barre{height:34px;padding:4px 10px 0;background:var(--acqua)}
+#prova{display:flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}
+@media (orientation:landscape){
+ #rema{grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:minmax(0,1fr) 28px}
+ #num{grid-template-columns:1fr 1fr}
+ #fase{display:block}#fase span{display:block}
+ #pan{overflow:auto;padding:8px 12px;gap:5px}
+ #rema .barre{grid-column:1/-1;height:28px}
+ #msg{font-size:14px;min-height:0;margin-top:auto}
+ #rema:not(.sopra) #fase b{font-size:38px}
+}
+@media (orientation:landscape) and (min-height:600px){#rema{grid-template-columns:minmax(0,1fr) 300px}#fase b{font-size:64px}#pan b{font-size:48px}#pan{gap:18px}}
+#rema.sopra{display:block;position:relative}
+.sopra #schermo{position:absolute;inset:0}
+.sopra #schermo video{width:100%;height:100%;object-fit:cover;display:block}
+.sopra #pan{position:absolute;inset:0 0 34px;padding:10px;display:block;overflow:hidden}
+.sopra #fase,.sopra #num>div,.sopra #msg,.sopra #prova{background:rgba(12,31,43,.76);border-radius:10px;padding:7px 12px}
+.sopra #fase{position:absolute;left:10px;top:10px;display:block}
+.sopra #fase span{display:block}
+.sopra #num{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;gap:6px}
+.sopra #num>div{padding:7px 10px}
+.sopra #num small{color:var(--luce)}
+.sopra #msg{position:absolute;right:10px;top:10px;max-width:calc(100% - 170px);min-height:0;margin:0;font-size:16px}
+.sopra #msg:empty{display:none}
+.sopra #tasti,.sopra #prova{position:absolute;left:10px;right:10px;max-width:460px;margin:auto;visibility:hidden}
+.sopra #tasti{bottom:84px}.sopra #prova{bottom:136px}
+.sopra #tasti button{background:var(--notte)}
+.sopra.tasti #tasti,.sopra.tasti #prova{visibility:visible}
+#rema.sopra .barre{position:absolute;left:0;right:0;bottom:0;background:rgba(12,31,43,.76)}
+@media (orientation:landscape){.sopra #pan{inset:0 0 28px}}
+#fine{max-width:520px;margin:auto;padding:32px 16px}
+#fine dl{display:grid;grid-template-columns:1fr auto;gap:12px;margin:0 0 24px;font-size:18px}
+#fine dt{color:var(--nebbia)}#fine dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+#fine button{width:100%}
+</style>
+</head>
+<body>
+<main id="avvio">
+<h1>Dove remi oggi?</h1>
+<div id="video"></div>
+<input type="file" id="file" accept="video/*" multiple hidden>
+<div class="agg"><input type="text" id="link" aria-label="Link di un video YouTube" placeholder="Incolla un link YouTube" inputmode="url"><button id="aggiungi">Aggiungi</button></div>
+<p id="linkmsg" role="status"></p>
+<label class="t" for="velo">Velocità dei video a 22 colpi al minuto</label>
+<select id="velo"><option value="1">Reale</option><option value="1.5">Più veloce (canali lenti)</option><option value="0.75">Più lenta</option></select>
+
+<h2>Allenamento</h2>
+<select id="prog" aria-label="Allenamento"></select>
+<p id="descr"></p>
+<div class="barre" id="ante" aria-hidden="true"></div>
+<label class="t" for="duro">Difficoltà: <output id="durov"></output></label>
+<input type="range" id="duro" min="-3" max="5" step="1" value="0">
+
+<h2>Collegamenti</h2>
+<div class="due"><button id="cv">Vogatore</button><button id="cf">Fascia cardio</button></div>
+<p id="stato" role="status">Chiudi l'app Merach e dai qualche colpo prima di collegare.</p>
+<label class="spunta"><input type="checkbox" id="auto"><span>Cambia il livello da solo</span></label>
+<div id="autobox" hidden>
+<p>Attivalo solo dopo aver trovato il formato giusto con la pagina di test.</p>
+<select id="formato" aria-label="Formato del comando"><option value="A">Formato A</option><option value="B">Formato B</option><option value="C">Formato C</option></select>
+</div>
+<button class="main" id="via">Inizia</button>
+<button id="demo">Prova senza vogatore</button>
+</main>
+
+<main id="rema" hidden>
+<div id="schermo"></div>
+<section id="pan" aria-label="Dati dell'allenamento">
+<div id="fase"><span id="fnome"></span><b id="ftempo"></b></div>
+<div id="num">
+<div><small>Livello</small><b id="nl"></b></div>
+<div><small id="nsl"></small><b id="ns"></b></div>
+<div><small>Battiti</small><b id="nb"></b></div>
+<div><small>Totale</small><b id="nt"></b></div>
+</div>
+<p id="msg" role="status"></p>
+<div id="prova" hidden><label for="finto">Ritmo di prova</label><input type="range" id="finto" min="0" max="36" value="20"></div>
+<div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="stop">Fine</button></div>
+</section>
+<div class="barre" id="bar" aria-hidden="true"></div>
+</main>
+
+<main id="fine" hidden>
+<h1>Allenamento finito</h1>
+<dl id="riep"></dl>
+<button class="main" id="nuovo">Torna all'inizio</button>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const FTMS = 0x1826, ROWER = 0x2AD1, CTRL = 0x2AD9, HR = 0x180D, HRM = 0x2A37;
+
+/* ---------- ALLENAMENTI: [nome, secondi, livello, colpi/min]. Si possono modificare qui. ---------- */
+const ripeti = (n, ...f) => Array.from({ length: n }, (_, i) => f.map(x => [x[0] + ' ' + (i + 1) + ' di ' + n, x[1], x[2], x[3]])).flat();
+const PROGRAMMI = [
+  { nome: 'Intervalli, 25 minuti', descr: 'Cinque tratti forti da 2 minuti con recupero.',
+    fasi: [['Riscaldamento', 300, 4, 20], ...ripeti(5, ['Forte', 120, 9, 26], ['Recupero', 60, 4, 18]), ['Defaticamento', 300, 3, 18]] },
+  { nome: 'Colline, 26 minuti', descr: 'Lo sforzo sale e scende a gradini, come un percorso ondulato.',
+    fasi: [['Riscaldamento', 240, 3, 20], ['Prima salita', 180, 6, 22], ['Cresta', 120, 8, 22], ['Discesa', 180, 4, 22], ['Seconda salita', 180, 7, 22], ['Cima', 120, 10, 24], ['Discesa', 180, 4, 20], ['Ultimo strappo', 120, 8, 24], ['Defaticamento', 240, 3, 18]] },
+  { nome: 'Passo costante, 30 minuti', descr: 'Ritmo tranquillo e regolare, per guardare il panorama.',
+    fasi: [['Riscaldamento', 300, 3, 18], ['Passo costante', 1200, 5, 20], ['Defaticamento', 300, 3, 18]] },
+  { nome: 'Libero', descr: 'Nessun programma: remi finché vuoi e il livello lo scegli dalla maniglia.', libero: true,
+    fasi: [['Remata libera', 36000, null, 22]] }
+];
+const MINI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#cfe3e8"/><path d="M0 40L35 22L70 40L110 18L160 38V90H0z" fill="#8fb3b5"/><path d="M0 42h160v48H0z" fill="#6f9a4b"/><path d="M76 42h8L140 90H20z" fill="#4f8fa8"/></svg>');
+const VIDEO = [
+  ['fiume', 'Fiume tra le colline', 'Disegnato, dati sopra'],
+  ['file', 'Video dal telefono', 'Scegli uno o più file'],
+  ['IpNZToR1_2g', 'Canale inglese in barca elettrica', 'In avanti'],
+  ['PXFC6ml8Sts', 'Canale Trent & Mersey', 'In avanti'],
+  ['9KP6PJxUUzw', 'Canale Gloucester & Sharpness', 'In avanti'],
+  ['HhSUZRZPHp0', 'Canale Macclesfield', 'In avanti'],
+  ['sEQCJNJ-Pss', 'Canale di Oxford', 'In tempo reale'],
+  ['GnpU9WD_7YI', 'Loch Achray, colline scozzesi', 'Vista del vogatore'],
+  ['01CU5zQCNPc', 'Loch Lubnaig, Scozia', 'Vista del vogatore']
+];
+const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
+
+/* ---------- Preferenze ---------- */
+const pref = { video: VIDEO[0][0], miei: TUOI, prog: 0, duro: 0, auto: false, formato: 'A', velo: '1' };
+try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
+const salva = () => { try { localStorage.setItem('vogatore', JSON.stringify(pref)); } catch (_) {} };
+
+function idVideo(t) {
+  t = t.trim();
+  if (/^[\w-]{11}$/.test(t)) return t;
+  try {
+    const u = new URL(/^https?:/.test(t) ? t : 'https://' + t), h = u.hostname.replace(/^(www|m|music)\./, '');
+    let id = null;
+    if (h === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
+    else if (h === 'youtube.com') id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/) || [])[1];
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  } catch (_) { return null; }
+}
+let clip = [];
+function elencoVideo() {
+  if (![...VIDEO, ...pref.miei].some(v => v[0] === pref.video) || (pref.video === 'file' && !clip.length)) pref.video = 'fiume';
+  $('video').replaceChildren();
+  const voce = (id, nome, nota, mio) => {
+    const d = document.createElement('div'), b = document.createElement('button'), i = document.createElement('img'), s = document.createElement('span'), n = document.createElement('small');
+    d.className = 'v'; b.className = 'scegli'; b.setAttribute('aria-pressed', pref.video === id);
+    i.src = id.length < 11 ? MINI : 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg'; i.alt = ''; i.loading = 'lazy'; i.onerror = () => { i.style.visibility = 'hidden'; };
+    s.textContent = nome; n.textContent = nota;
+    b.append(i, s, n); b.onclick = () => { if (id === 'file') { $('file').click(); return; } pref.video = id; salva(); elencoVideo(); };
+    if (id === 'file' && clip.length) n.textContent = clip.length === 1 ? clip[0].name : clip.length + ' video scelti';
+    d.append(b);
+    if (mio) {
+      const x = document.createElement('button'); x.className = 'via'; x.textContent = '×'; x.setAttribute('aria-label', 'Togli ' + nome);
+      x.onclick = () => { pref.miei = pref.miei.filter(m => m[0] !== id); if (pref.video === id) pref.video = VIDEO[0][0]; salva(); elencoVideo(); };
+      d.append(x);
+    }
+    $('video').append(d);
+  };
+  VIDEO.forEach(v => voce(...v)); pref.miei.forEach(v => voce(v[0], v[1], 'Aggiunto da te', true));
+}
+$('file').onchange = e => { if (!e.target.files.length) return; clip = [...e.target.files]; pref.video = 'file'; salva(); elencoVideo(); };
+$('aggiungi').onclick = () => {
+  const id = idVideo($('link').value);
+  if (!id) { $('linkmsg').textContent = 'Non riconosco il link: copialo da YouTube con Condividi.'; return; }
+  if (![...VIDEO, ...pref.miei].some(v => v[0] === id)) pref.miei.push([id, 'Video aggiunto']);
+  pref.video = id; salva(); elencoVideo(); $('link').value = ''; $('linkmsg').textContent = 'Video aggiunto e selezionato.';
+};
+
+const limita = n => Math.min(16, Math.max(1, n));
+const fasi = () => PROGRAMMI[pref.prog].fasi.map(f => ({ nome: f[0], sec: f[1], liv: f[2] === null ? null : limita(f[2] + pref.duro), spm: f[3] }));
+function barre(el, ff) {
+  el.replaceChildren(...ff.map(f => { const i = document.createElement('i'); i.style.flex = f.sec + ' 1 0'; i.style.height = (f.liv || 4) / Math.max(10, ...ff.map(x => x.liv || 0)) * 100 + '%'; return i; }));
+}
+function anteprima() {
+  const p = PROGRAMMI[pref.prog]; $('descr').textContent = p.descr;
+  $('durov').textContent = pref.duro ? (pref.duro > 0 ? '+' : '−') + Math.abs(pref.duro) + (Math.abs(pref.duro) === 1 ? ' livello' : ' livelli') : 'normale';
+  $('duro').disabled = !!p.libero; barre($('ante'), fasi());
+}
+PROGRAMMI.forEach((p, i) => $('prog').add(new Option(p.nome, i)));
+if (!PROGRAMMI[pref.prog]) pref.prog = 0;
+$('prog').value = pref.prog; $('duro').value = pref.duro; $('auto').checked = pref.auto; $('formato').value = pref.formato; $('velo').value = pref.velo;
+$('autobox').hidden = !pref.auto;
+$('prog').onchange = e => { pref.prog = +e.target.value; salva(); anteprima(); };
+$('duro').oninput = e => { pref.duro = +e.target.value; salva(); anteprima(); };
+$('auto').onchange = e => { pref.auto = e.target.checked; $('autobox').hidden = !pref.auto; salva(); };
+$('formato').onchange = e => { pref.formato = e.target.value; salva(); };
+$('velo').onchange = e => { pref.velo = e.target.value; salva(); };
+elencoVideo(); anteprima();
+
+/* ---------- Bluetooth ---------- */
+function parseRower(v) {
+  const f = v.getUint16(0, true), r = {}; let i = 2;
+  const u8 = () => v.getUint8(i++), u16 = () => { i += 2; return v.getUint16(i - 2, true); };
+  if (!(f & 1)) { r.spm = u8() / 2; r.colpi = u16(); }
+  return r;
+}
+const dati = { spm: 0, hr: null, colpi: 0, ultimo: 0, base: null, finto: false };
+let cp = null, codaCmd = Promise.resolve(), attesaRisp = null;
+const pausaMs = ms => new Promise(r => setTimeout(r, ms));
+const stato = t => { $('stato').textContent = t; if (S) avviso(t); };
+
+function daVogatore(e) {
+  let r; try { r = parseRower(e.target.value); } catch (_) { return; }
+  if (r.spm === undefined || dati.finto) return;
+  const ora = performance.now();
+  if (dati.base !== null && r.colpi !== dati.base) {
+    const d = r.colpi - dati.base;
+    if (d > 0 && d < 20) dati.colpi += d;
+    dati.ultimo = ora;
+  }
+  dati.base = r.colpi; dati.spm = r.spm;
+}
+function daFascia(e) { const v = e.target.value; dati.hr = v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1); dati.hrT = performance.now(); }
+
+async function agganciaVogatore(d) {
+  const s = await (await d.gatt.connect()).getPrimaryService(FTMS);
+  const c = await s.getCharacteristic(ROWER);
+  c.addEventListener('characteristicvaluechanged', daVogatore); await c.startNotifications();
+  dati.base = null; cp = null;
+  try {
+    const k = await s.getCharacteristic(CTRL);
+    k.addEventListener('characteristicvaluechanged', e => { const v = e.target.value; if (v.byteLength > 2 && v.getUint8(0) === 0x80 && attesaRisp) attesaRisp(v.getUint8(1), v.getUint8(2)); });
+    await k.startNotifications(); cp = k;
+  } catch (_) {}
+}
+async function agganciaFascia(d) {
+  const c = await (await (await d.gatt.connect()).getPrimaryService(HR)).getCharacteristic(HRM);
+  c.addEventListener('characteristicvaluechanged', daFascia); await c.startNotifications();
+}
+async function collega(servizio, aggancia, bottone, nome) {
+  if (!navigator.bluetooth) { stato(isSecureContext ? 'Questo browser non ha il Bluetooth: usa Chrome su Android o PC.' : 'Il Bluetooth funziona solo da un indirizzo https.'); return; }
+  try {
+    const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [servizio] }] });
+    stato('Collego ' + nome + '…');
+    await aggancia(d);
+    $(bottone).textContent = nome + ': collegat' + (bottone === 'cv' ? 'o' : 'a'); stato(nome + ' ok');
+    if (!d._seguito) {
+      d._seguito = true;
+      d.addEventListener('gattserverdisconnected', async () => {
+        if (bottone === 'cv') { cp = null; dati.spm = 0; } else dati.hr = null;
+        $(bottone).textContent = nome; stato(nome + ': collegamento perso, riprovo…');
+        for (let i = 0; i < 8; i++) {
+          await pausaMs(1500 + i * 1000);
+          try {
+            await aggancia(d); $(bottone).textContent = nome + ' di nuovo ok'; stato(nome + ' di nuovo ok');
+            if (bottone === 'cv' && S && S.partito) mandaLivello(); return;
+          } catch (_) {}
+        }
+        stato(nome + ': non riesco a ricollegarmi.');
+      });
+    }
+  } catch (e) { stato(e.name === 'NotFoundError' ? 'Nessun dispositivo scelto.' : nome + ': ' + e.message); }
+}
+$('cv').onclick = () => collega(FTMS, agganciaVogatore, 'cv', 'Vogatore');
+$('cf').onclick = () => collega(HR, agganciaFascia, 'cf', 'Fascia cardio');
+
+function scrivi(k, bytes) {
+  return new Promise((ok, no) => {
+    const t = setTimeout(() => { attesaRisp = null; no(new Error('nessuna risposta')); }, 3000);
+    attesaRisp = (op, ris) => { if (op !== bytes[0]) return; clearTimeout(t); attesaRisp = null; ris === 1 ? ok() : no(new Error('rifiutato')); };
+    k.writeValueWithResponse(Uint8Array.from(bytes)).catch(e => { clearTimeout(t); attesaRisp = null; no(e); });
+  });
+}
+function mandaLivello() {
+  const n = S && S.fasi[S.k].liv; if (!n) return;
+  if (dati.finto) { avviso('Livello ' + n); return; }
+  const aMano = () => avviso('Metti il livello ' + n + ' dalla maniglia', true);
+  if (!pref.auto || !cp) { aMano(); return; }
+  const x = n * 10, cmd = pref.formato === 'B' ? [4, n] : pref.formato === 'C' ? [4, x & 255, x >> 8] : [4, x];
+  codaCmd = codaCmd.then(async () => {
+    if (!S || S.fasi[S.k].liv !== n || !cp) return;
+    try { await scrivi(cp, [0]); await scrivi(cp, cmd); avviso('Livello ' + n + ' impostato'); }
+    catch (_) { if (S) aMano(); }
+  });
+}
+
+/* ---------- Video ---------- */
+let yt = null, ytPronto = false, rate = 1, cambioRate = 0, muto = true, apiYT = null;
+function caricaApi() {
+  return apiYT ||= new Promise((ok, no) => {
+    window.onYouTubeIframeAPIReady = ok;
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { apiYT = null; no(); }; document.head.append(s);
+  });
+}
+/* Fiume disegnato: segue ogni colpo */
+const ALBERI = Array.from({ length: 60 }, (_, i) => ({ z: i / 60 * 30, s: i % 2 ? 1 : -1, o: .3 + (i * 37 % 17) / 7, h: .7 + (i * 13 % 7) / 9, c: i % 3 }));
+let suolo = 0, fase = 0;
+function apriFiume(sess) {
+  const cv = document.createElement('canvas'), c = cv.getContext('2d');
+  cv.style.cssText = 'width:100%;height:100%;display:block'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Fiume tra le colline visto dalla barca');
+  $('schermo').replaceChildren(cv); let prima = performance.now(), v = 0;
+  const forma = (col, ...p) => { c.fillStyle = col; c.beginPath(); p.forEach(q => c.lineTo(q[0], q[1])); c.fill(); };
+  const giro = ora => {
+    if (S !== sess) return;
+    const W = cv.clientWidth, H = cv.clientHeight, q = Math.min(devicePixelRatio, 2);
+    if (cv.width !== Math.round(W * q) || cv.height !== Math.round(H * q)) { cv.width = Math.round(W * q); cv.height = Math.round(H * q); }
+    c.setTransform(q, 0, 0, q, 0, 0);
+    const dt = Math.min(.05, (ora - prima) / 1000); prima = ora;
+    fase += dt * S.liscio / 60 * 6.283; v += (S.liscio / 22 * (1 + .5 * Math.sin(fase)) - v) * dt * 4; suolo += Math.max(0, v) * dt * 1.7;
+    const y0 = H * .42, cx = W / 2 + Math.sin(suolo * .05) * W * .04, g = H * .3, u = Math.min(W * .3, H * .62), fondo = g / (H - y0);
+    c.fillStyle = '#cfe3e8'; c.fillRect(0, 0, W, H);
+    const colle = (col, base, amp, k, sp) => { const p = [[0, y0 + 1]]; for (let x = 0; x <= W + 12; x += 12) p.push([x, y0 - H * (base + amp * (Math.sin(x / H * k + sp) + .5 * Math.sin(x / H * k * 2.3 + sp * 2)))]); p.push([W, y0 + 1]); forma(col, ...p); };
+    colle('#a9c6cc', .19, .06, 3.1, 1 + suolo * .002); colle('#86aca6', .11, .035, 4.3, 3 + suolo * .004); colle('#6d9a78', .05, .018, 6.1, 5 + suolo * .008);
+    c.fillStyle = '#6f9a4b'; c.fillRect(0, y0, W, H - y0);
+    forma('#8c7a55', [cx - u / 28, y0], [cx + u / 28, y0], [cx + u * 1.12 / fondo, H], [cx - u * 1.12 / fondo, H]);
+    forma('#4f8fa8', [cx - u / 30, y0], [cx + u / 30, y0], [cx + u / fondo, H], [cx - u / fondo, H]);
+    c.fillStyle = '#86b8c9';
+    for (let i = 0; i < 46; i++) { const z = ((i * .65 - suolo) % 30 + 30) % 30 + .4; c.fillRect(cx + Math.sin(i * 7.3) * u * .78 / z - u * .1 / z, y0 + g / z, u * .2 / z, Math.max(.7, H * .003 / z)); }
+    ALBERI.map(a => [((a.z - suolo) % 30 + 30) % 30 + .4, a]).sort((a, b) => b[0] - a[0]).forEach(([z, a]) => {
+      const x = cx + a.s * u * (1.25 + a.o) / z, y = y0 + g / z, h = u * a.h * 1.1 / z;
+      c.fillStyle = '#5b4630'; c.fillRect(x - h * .04, y - h * .4, h * .08, h * .4);
+      c.fillStyle = ['#48702f', '#5a8237', '#3c6130'][a.c];
+      for (const [dx, dy, rr] of [[-.17, .5, .2], [.17, .52, .2], [0, .72, .24]]) { c.beginPath(); c.arc(x + dx * h, y - dy * h, rr * h, 0, 7); c.fill(); }
+    });
+    const b = Math.sin(fase) * H * .008, m = W / 2;
+    forma('#e9dcc3', [m - H * .11, H], [m, H * .72 + b], [m + H * .11, H]); forma('#9a5b33', [m - H * .075, H], [m, H * .78 + b], [m + H * .075, H]);
+    requestAnimationFrame(giro);
+  };
+  requestAnimationFrame(giro);
+}
+/* Video dal telefono: velocità continua, in sequenza */
+let film = null, filmUrl = null;
+function apriFile(sess) {
+  let i = 0; film = document.createElement('video'); film.muted = muto; film.playsInline = true; film.preload = 'auto';
+  const carica = () => { if (filmUrl) URL.revokeObjectURL(filmUrl); filmUrl = URL.createObjectURL(clip[i]); film.src = filmUrl; };
+  let errori = 0;
+  const avanti = () => { if (S !== sess) return; i = (i + 1) % clip.length; carica(); };
+  film.onended = avanti; film.onplaying = () => { errori = 0; };
+  film.onerror = () => { if (S !== sess) return; avviso('Non riesco a riprodurre ' + clip[i].name); if (++errori < clip.length) avanti(); };
+  $('schermo').replaceChildren(film); carica();
+}
+async function apriVideo(sess) {
+  ytPronto = false; rate = 1; $('schermo').replaceChildren();
+  if (pref.video === 'fiume') { apriFiume(sess); return; }
+  if (pref.video === 'file') { apriFile(sess); return; }
+  try { await caricaApi(); } catch (_) { avviso('Video non disponibile: controlla la connessione.'); return; }
+  if (S !== sess) return;
+  const d = document.createElement('div'); $('schermo').append(d);
+  yt = new YT.Player(d, {
+    width: '100%', height: '100%', videoId: pref.video,
+    playerVars: { playsinline: 1, rel: 0, mute: 1, origin: location.origin },
+    events: {
+      onReady: () => { if (S !== sess) return; ytPronto = true; muto ? yt.mute() : yt.unMute(); },
+      onStateChange: e => {
+        if (e.data === 0) { yt.seekTo(0, true); yt.playVideo(); }
+        if (e.data === 1) {
+          const m = pref.miei.find(v => v[0] === pref.video), t = yt.getVideoData && yt.getVideoData().title;
+          if (m && t && m[1] !== t) { m[1] = t; salva(); }
+        }
+      },
+      onPlaybackRateChange: e => { rate = e.data; },
+      onError: e => avviso(e.data === 101 || e.data === 150 ? 'L\'autore non permette questo video fuori da YouTube: scegline un altro.'
+        : e.data === 153 ? 'YouTube richiede che l\'app sia aperta da un indirizzo https.' : 'Questo video non si può riprodurre (errore ' + e.data + ').')
+    }
+  });
+}
+function guidaVideo(attivo, spm, ora) {
+  if (film) {
+    if (!attivo || spm < 3) { if (!film.paused) film.pause(); return; }
+    film.playbackRate = Math.min(3, Math.max(.25, spm / 22 * +pref.velo));
+    if (film.paused && !film.error) film.play().catch(() => {});
+    return;
+  }
+  if (!ytPronto || !yt.getPlayerState) return;
+  const st = yt.getPlayerState();
+  if (!attivo) { if (st === 1 || st === 3) yt.pauseVideo(); return; }
+  if (st !== 1 && st !== 3 && ora - (S.play || 0) > 2500) { S.play = ora; S.tent = (S.tent || 0) + 1; yt.playVideo(); if (S.tent === 3) avviso('Se il video non parte, tocca Play sul video.'); }
+  if (st === 1) S.tent = 0;
+  const vuole = spm / 22 * +pref.velo, ok = yt.getAvailablePlaybackRates();
+  const n = ok.reduce((a, b) => Math.abs(b - vuole) < Math.abs(a - vuole) ? b : a);
+  if (n !== rate && Math.abs(rate - vuole) > .16 && ora - cambioRate > 2500) { cambioRate = ora; yt.setPlaybackRate(n); }
+}
+
+/* ---------- Allenamento ---------- */
+let S = null, blocco = null, suono = null;
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function avviso(t, forte) { $('msg').textContent = t; $('msg').classList.toggle('forte', !!forte); if (S) S.avvisoT = performance.now(); }
+function bip(f) {
+  if (!suono) return;
+  const o = suono.createOscillator(), g = suono.createGain(); o.frequency.value = f; g.gain.value = .12;
+  o.connect(g).connect(suono.destination); o.start(); o.stop(suono.currentTime + .14);
+}
+async function schermoAcceso() { try { blocco = await navigator.wakeLock.request('screen'); } catch (_) {} }
+document.addEventListener('visibilitychange', () => { if (S && !document.hidden) schermoAcceso(); });
+
+function inizia(finto) {
+  if (!finto && !(dati.base !== null)) { stato('Prima collega il vogatore e dai un colpo, oppure usa la prova senza vogatore.'); return; }
+  Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 });
+  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: PROGRAMMI[pref.prog].libero };
+  $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
+  $('audio').textContent = muto ? 'Audio' : 'Muto';
+  const sopra = pref.video === 'fiume' || pref.video === 'file';
+  $('rema').classList.toggle('sopra', sopra); $('audio').hidden = pref.video === 'fiume'; $('salta').hidden = !!S.libero; mostraTasti();
+  scrollTo(0, 0); barre($('bar'), S.fasi); avviso(finto ? 'Prova: sposta il cursore del ritmo' : 'Inizia a remare per partire', true);
+  try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
+  schermoAcceso(); apriVideo(S);
+  const fs = document.documentElement.requestFullscreen;
+  if (fs) fs.call(document.documentElement).then(() => screen.orientation.lock('landscape')).catch(() => {});
+  disegna(); S.timer = setInterval(passo, 200);
+}
+function passo() {
+  const ora = performance.now(), dt = Math.min(5, (ora - S.last) / 1000); S.last = ora;
+  if (dati.finto) {
+    dati.spm = +$('finto').value;
+    if (dati.spm > 0 && !S.pausa) { dati.ultimo = ora; dati.resto += dt * dati.spm / 60; const n = Math.floor(dati.resto); dati.colpi += n; dati.resto -= n; }
+    dati.hr = Math.round(85 + dati.spm * 1.5 + (S.fasi[S.k].liv || 4) * 3); dati.hrT = ora;
+  }
+  const attivo = !S.pausa && ora - dati.ultimo < 5000;
+  if (dati.hr && ora - dati.hrT > 8000) dati.hr = null;
+  if (attivo && !S.partito) { S.partito = true; S.liscio = dati.spm; avviso(''); mandaLivello(); }
+  S.liscio += ((attivo ? dati.spm : 0) - S.liscio) * Math.min(1, dt * .8);
+  if (S.partito && !S.pausa) {
+    const prima = S.fasi[S.k].sec - S.t;
+    S.t += dt; S.tot += dt;
+    if (attivo) S.attivoT += dt;
+    if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); }
+    const resta = S.fasi[S.k].sec - S.t, poi = S.fasi[S.k + 1];
+    if (poi && prima > 10 && resta <= 10) avviso('Tra 10 secondi: ' + poi.nome.toLowerCase() + ', livello ' + poi.liv, true);
+    if (!S.libero) for (const s of [3, 2, 1]) if (prima > s && resta <= s) bip(660);
+    if (resta <= 0) {
+      if (!poi) { finisci(); return; }
+      S.k++; S.t = -resta; bip(990); mandaLivello();
+    }
+  }
+  if (S.avvisoT && S.partito && ora - S.avvisoT > 12000) { avviso(''); S.avvisoT = 0; }
+  guidaVideo(attivo, S.liscio, ora); disegna();
+}
+function disegna() {
+  const f = S.fasi[S.k];
+  $('fnome').textContent = f.nome; $('ftempo').textContent = mmss(S.libero ? S.tot : Math.ceil(Math.max(0, f.sec - S.t)));
+  $('nl').textContent = f.liv || '–';
+  $('nsl').textContent = S.libero ? 'Colpi/min' : 'Colpi/min (' + f.spm + ')'; $('ns').textContent = Math.round(S.liscio);
+  $('nb').textContent = dati.hr || '–'; $('nt').textContent = mmss(S.tot);
+  [...$('bar').children].forEach((e, i) => e.className = i < S.k ? 'fatta' : i === S.k ? 'ora' : '');
+}
+function finisci() {
+  clearInterval(S.timer); const s = S; S = null;
+  if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
+  try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } $('schermo').replaceChildren(); clearTimeout(tastiT);
+  if (blocco) blocco.release().catch(() => {}); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  const r = [['Tempo', mmss(s.tot)], ['Vogate', dati.colpi], ['Ritmo medio', s.attivoT > 5 ? (dati.colpi / s.attivoT * 60).toFixed(1).replace('.', ',') + ' colpi/min' : '–'],
+    ['Battiti medi', s.hrT ? Math.round(s.hrS / s.hrT) : '–'], ['Battiti massimi', s.hrM || '–']];
+  $('riep').replaceChildren(...r.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
+  $('rema').hidden = true; $('fine').hidden = false;
+}
+$('via').onclick = () => inizia(false);
+$('demo').onclick = () => inizia(true);
+$('pausa').onclick = () => { S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; };
+$('audio').onclick = () => { muto = !muto; if (film) film.muted = muto; $('audio').textContent = muto ? 'Audio' : 'Muto'; if (ytPronto) muto ? yt.mute() : yt.unMute(); };
+$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.k++; S.t = 0; mandaLivello(); };
+$('stop').onclick = finisci;
+/* Con i dati sopra al video i pulsanti compaiono al tocco */
+let tastiT = 0;
+function mostraTasti() { $('rema').classList.add('tasti'); clearTimeout(tastiT); tastiT = setTimeout(() => $('rema').classList.remove('tasti'), 5000); }
+$('rema').addEventListener('pointerdown', mostraTasti); $('rema').addEventListener('input', mostraTasti); $('rema').addEventListener('focusin', mostraTasti);
+$('nuovo').onclick = () => { $('fine').hidden = true; $('avvio').hidden = false; elencoVideo(); scrollTo(0, 0); };
+</script>
+</body>
+</html>
