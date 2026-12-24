@@ -1,6 +1,6 @@
-/* Canale inglese in 3D, con momento della giornata e stagione a scelta. Tutto è disegnato dal codice: nessuna immagine o modello da scaricare.
-   Uso: const c = creaCanale(elemento, { momento, stagione }); a ogni fotogramma c.passo(secondi, colpiAlMinuto); alla fine c.chiudi().
-   La barca resta ferma all'origine e guarda verso -z: è il canale, a pezzi lunghi L metri, che le scorre incontro. */
+/* Paesaggi in 3D visti dalla barca, con momento della giornata e stagione a scelta. Tutto è disegnato dal codice: nessuna immagine o modello da scaricare.
+   Uso: const c = creaCanale(elemento, { paesaggio, momento, stagione }); a ogni fotogramma c.passo(secondi, colpiAlMinuto); alla fine c.chiudi().
+   La barca resta ferma all'origine e guarda verso -z: è il fiume, a pezzi lunghi L metri, che le scorre incontro. */
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 
 const L = 48, MEZZO = 5, ATTIVI = 7;
@@ -128,14 +128,14 @@ function salice(m, x, y, z, h) {
 function siepe(m, x, y, z0, z1, h) {
   for (let z = z0; z > z1; z -= 1.7) chioma(m, x + m.r.tra(-.12, .12), y + h * .45, z, .75, h * m.r.tra(.5, .62), 1.15, 75, .36, SIEPE);
 }
+function filo(m, x, yy, z, h, colori) {
+  const r = m.r, a = r() * 6.283, w = h * .12, k = h * r.tra(.6, 1.3), c = r.uno(colori).clone().multiplyScalar(r.tra(.8, 1.2)), b = c.clone().multiplyScalar(.6), nn = [0, 1, 0];
+  const A = [x - Math.cos(a) * w, yy, z - Math.sin(a) * w], B = [x + Math.cos(a) * w, yy, z + Math.sin(a) * w], D = [x + r.tra(-.3, .3) * h, yy + k, z + r.tra(-.3, .3) * h];
+  m.tri(A, B, D, [b, b, c], 3, nn, nn, nn); m.tri(B, A, D, [b, b, c], 3, nn, nn, nn);
+}
 function erba(m, x0, x1, y, n, h, colori) {
-  const r = m.r;
   if (STAG === 'inverno') { n *= .3; h *= .8; }
-  for (let i = 0; i < n; i++) {
-    const x = r.tra(x0, x1), z = -r() * L, a = r() * 6.283, w = h * .12, k = h * r.tra(.6, 1.3), yy = typeof y === 'function' ? y(x) : y, c = r.uno(colori).clone().multiplyScalar(r.tra(.8, 1.2)), b = c.clone().multiplyScalar(.6), nn = [0, 1, 0];
-    const A = [x - Math.cos(a) * w, yy, z - Math.sin(a) * w], B = [x + Math.cos(a) * w, yy, z + Math.sin(a) * w], D = [x + r.tra(-.3, .3) * h, yy + k, z + r.tra(-.3, .3) * h];
-    m.tri(A, B, D, [b, b, c], 3, nn, nn, nn); m.tri(B, A, D, [b, b, c], 3, nn, nn, nn);
-  }
+  for (let i = 0; i < n; i++) { const x = m.r.tra(x0, x1), z = -m.r() * L; filo(m, x, typeof y === 'function' ? y(x) : y, z, h, colori); }
 }
 function canne(m, z, x) {
   const r = m.r;
@@ -206,9 +206,9 @@ function anatra(m, x, z, capo) {
 }
 
 /* Foglie cadute, sui prati, sul sentiero e a galla */
-function cadute(m) {
+function cadute(m, X, alt) {
   const r = m.r; for (let i = 0; i < 420; i++) {
-    const acqua = i % 6 === 0, x = acqua ? r.tra(-4.9, 4.9) : r() < .5 ? r.tra(-8.8, -5.4) : r.tra(6.2, 13), z = -r() * L, y = acqua ? .02 : x < 0 ? .46 : .56, a = r() * 6.28, w = r.tra(.05, .12), P = k => [x + Math.cos(a + k) * w, y, z - Math.sin(a + k) * w], n = [0, 1, 0];
+    const acqua = i % 6 === 0, x = acqua ? r.tra(-4.9, 4.9) : r() < .5 ? r.tra(-8.8, -5.4) : r.tra(6.2, 13), z = -r() * L, y = acqua ? .02 : x < 0 ? .46 : .56, a = r() * 6.28, w = r.tra(.05, .12), l = Math.sign(x), d = r.tra(1.4, 9), px = X && !acqua ? X(l, d, z) : x, py = X && !acqua ? alt(l, d, z) + .05 : y, P = k => [px + Math.cos(a + k) * w, py, z - Math.sin(a + k) * w], n = [0, 1, 0];
     m.tri(P(0), P(2), P(4.2), r.uno(VERDI), 0, n, n, n);
   }
 }
@@ -254,6 +254,114 @@ function pezzo(i, mat) {
   return m.oggetto(mat);
 }
 
+/* ---------- Fiume nella campagna inglese ---------- */
+function ponteArchi(m, z, col, bordoCol) {
+  const y0 = .2, prof = 4.4, archi = [[-11.4, 4.2, 2.6], [0, 5.3, 3.5], [11.4, 4.2, 2.6]], cima = x => 1.7 + 3.7 * Math.exp(-(x * x) / 430), s = new T.Shape(), giro = (cx, a, h, su, f) => { for (let i = 0; i <= 16; i++) { const q = Math.PI * (su ? i / 16 : 1 - i / 16); f(cx + Math.cos(q) * a, y0 + Math.sin(q) * h, i); } };
+  const est = (forma, d, zz, c) => m.forma(new T.ExtrudeGeometry(forma, { depth: d, bevelEnabled: false }), new T.Matrix4().setPosition(0, 0, zz), c, 1, .8, .03);
+  s.moveTo(-34, -.5); for (const [cx, a, h] of archi) { s.lineTo(cx - a, -.5); giro(cx, a, h, false, (x, y) => s.lineTo(x, y)); s.lineTo(cx + a, -.5); } s.lineTo(34, -.5);
+  for (let i = 0; i <= 34; i++) s.lineTo(34 - i * 2, cima(34 - i * 2)); est(s, prof, z - prof / 2, col);
+  for (const [cx, a, h] of archi) { const g = new T.Shape(); giro(cx, a + .4, h + .4, false, (x, y, i) => g[i ? 'lineTo' : 'moveTo'](x, y)); giro(cx, a, h, true, (x, y) => g.lineTo(x, y)); est(g, prof + .24, z - prof / 2 - .12, bordoCol); }
+  const b = new T.Shape(); for (let i = 0; i <= 34; i++) b[i ? 'lineTo' : 'moveTo'](34 - i * 2, cima(34 - i * 2) + .2); for (let i = 34; i >= 0; i--) b.lineTo(34 - i * 2, cima(34 - i * 2) - .04);
+  est(b, .5, z - prof / 2 - .1, bordoCol); est(b, .5, z + prof / 2 - .4, bordoCol);
+  /* Rostri dei piloni, verso di noi */
+  for (const x of [-6.25, 6.25]) m.forma(new T.CylinderGeometry(.95, 1.15, 2.3, 3), new T.Matrix4().makeRotationY(Math.PI).setPosition(x, .7, z + prof / 2 + .3), bordoCol, 1, .7);
+}
+function passerella(m, z) {
+  const c = tinta('#8a6c4a'), y = x => 2.7 + .9 * (1 - (x / 13) * (x / 13));
+  for (let i = -13; i < 13; i++) { const x = i + .5; m.scatola(x, y(x), z, 1.02, .1, 1.7, c); for (const l of [-.8, .8]) { m.scatola(x, y(x) + 1, z + l, 1.05, .09, .08, c); if (i % 2 === 0) m.scatola(x, y(x), z + l, .09, 1.05, .09, c); m.scatola(x, y(x) - .22, z + l, 1.05, .24, .14, LEGNO); } }
+  for (const x of [-7.4, 7.4]) for (const l of [-.7, .7]) m.scatola(x, -.5, z + l, .22, 3.6, .22, LEGNO);
+  for (const q of [-1, 1]) for (let i = 0; i < 8; i++) { const x = q * (13.4 + i * .8), h = 2.55 - i * .27; m.scatola(x, h, z, .82, .1, 1.7, c); for (const l of [-.8, .8]) { m.scatola(x, h - .22, z + l, .82, .24, .14, LEGNO); m.scatola(x, h + .95, z + l, .84, .09, .08, c); m.scatola(x, h, z + l, .09, 1, .09, c); if (i % 3 === 0) m.scatola(x, 0, z + l, .2, h, .2, LEGNO); } }
+}
+function mucca(m, x, y, z) {
+  const r = m.r, g = r() * 6.28, base = tinta(r.uno(['#f1ebdf', '#7a4a2c', '#2e2a28', '#8c5a36'])), M = new T.Matrix4().makeRotationY(g).setPosition(x, y, z), E = (a, b, c, px, py, pz, col) => m.forma(new T.IcosahedronGeometry(1, 1), M.clone().multiply(new T.Matrix4().makeScale(a, b, c).setPosition(px, py, pz)), col, 0, .7);
+  E(.42, .42, .95, 0, 1.05, 0, base); E(.36, .34, .4, 0, 1.12, .62, base); E(.2, .2, .34, 0, r() < .6 ? .45 : 1.35, 1.2, base); E(.44, .3, .34, .02, 1.12, -.25, tinta('#f1ebdf'));
+  for (const a of [-.25, .25]) for (const b of [-.6, .6]) m.forma(new T.BoxGeometry(.13, .75, .13), M.clone().multiply(new T.Matrix4().makeTranslation(a, .37, b)), base, 0, .7);
+}
+function cigno(m, x, z, k = 1) {
+  const b = tinta(k < 1 ? '#a89f92' : '#f7f4ec'), E = (a, c, d, px, py, pz, col = b) => m.forma(new T.IcosahedronGeometry(1, 1), new T.Matrix4().makeScale(a * k, c * k, d * k).setPosition(x + px * k, py * k, z + pz * k), col, 0, .8);
+  E(.25, .2, .48, 0, .13, 0); E(.2, .16, .3, 0, .27, .16); for (let i = 0; i < 6; i++) { const t = i / 5; E(.065, .11, .065, 0, .28 + t * .5, -.38 - Math.sin(t * 3) * .1); } E(.075, .07, .13, 0, .83, -.42); E(.03, .025, .08, 0, .81, -.57, tinta('#e08a2c'));
+}
+function ninfee(m, x, z) {
+  const r = m.r; if (STAG === 'inverno') return;
+  for (let i = 0; i < 16; i++) { const a = x + r.tra(-1, 1), b = z + r.tra(-2.4, 2.4), q = r.tra(.14, .3), c = r.uno(ERBA).clone().multiplyScalar(r.tra(.6, .9)), g = r() * 6, P = k => [a + Math.cos(g + k * .95) * q, .02, b - Math.sin(g + k * .95) * q], n = [0, 1, 0];
+    for (let k = 0; k < 6; k++) m.tri([a, .025, b], P(k), P(k + 1), c, 0, n, n, n); if (i % 4 === 0 && STAG !== 'autunno') chioma(m, a, .08, b, .09, .07, .09, 10, .1, [tinta('#fbf3f0'), tinta('#f2b8cc')]); }
+}
+function airone(m, x, y, z) {
+  const c = tinta('#9aa7b0'), E = (a, b, d, px, py, pz, q = c) => m.forma(new T.IcosahedronGeometry(1, 1), new T.Matrix4().makeScale(a, b, d).setPosition(x + px, y + py, z + pz), q, 0, .8);
+  for (const l of [-.06, .06]) m.scatola(x + l, y - .3, z, .03, .95, .03, tinta('#6b5f3e'));
+  E(.15, .17, .34, 0, .82, 0); for (let i = 0; i < 5; i++) E(.045, .1, .045, 0, 1 + i * .11, -.26 - Math.sin(i * .9) * .06, tinta('#d9dde0')); E(.055, .055, .11, 0, 1.52, -.3, tinta('#e6e9ea')); E(.018, .018, .15, 0, 1.51, -.5, tinta('#d99a2b'));
+}
+function tronco(m, x, y, z, l) {
+  const g = new T.CylinderGeometry(.16, .3, 6.5, 7), M = new T.Matrix4().makeRotationY(m.r.tra(-.5, .5)).multiply(new T.Matrix4().makeRotationZ(l * 1.38)).setPosition(x - l * 1.6, y + .25, z); m.forma(g, M, LEGNO, 0, .7);
+  for (let i = 0; i < 3; i++) ramo(m, new T.Vector3(x - l * (2.4 + i * .8), y + .2, z), new T.Vector3(-l * .4, .8, m.r.tra(-.6, .6)).normalize(), .8, .06, 2);
+}
+function lampione(m, x, y, z) { const f = tinta('#23282b'); m.scatola(x, y, z, .1, 2.7, .1, f); m.scatola(x, y + 2.7, z, .3, .06, .3, f); m.scatola(x, y + 2.76, z, .24, .34, .24, tinta('#d8d2b8'), 4); m.scatola(x, y + 3.1, z, .34, .1, .34, f); }
+const DISTF = [0, .5, 1.1, 2, 3.6, 5.6, 9, 15, 24, 38, 58, 84, 118, 165];
+function pezzoCampagna(i, mat) {
+  const r = caso(5000 + i * 91), m = new Mucchio(r), pietra = tinta('#cdb687'), chiara = tinta('#dccba4'), ponte = i === 0 || i === 6, selva = [2, 7, 12, 13, 14, 15].includes(i), borgo = [4, 5, 8, 11, 16, 17].includes(i), zp = -L / 2;
+  const onda = z => .5 - .5 * Math.cos(-z / L * 6.283), am = ponte ? [0, 0] : [r.tra(-.2, 4.2), r.tra(-.2, 4.2)], f = [r.tra(0, 6), r.tra(0, 6)], colle = [r.tra(-3, 9), r.tra(-3, 9)], idx = l => l < 0 ? 0 : 1;
+  const largo = (l, z) => 7 + onda(z) * (am[idx(l)] + (ponte ? 0 : 1.15 * Math.sin(z * .33 + f[idx(l)]) + .45 * Math.sin(z * .81 + f[1 - idx(l)]))), X = (l, d, z) => l * (largo(l, z) + d);
+  const PR = [[0, -.4], [.5, -.08], [1.1, .16], [2, .42], [3.6, .6], [5.6, .7]];
+  const alt = (l, d, z) => {
+    if (d < 5.6) { for (let k = 1; k < PR.length; k++) if (d <= PR[k][0]) { const [a, b] = PR[k - 1], [c, e] = PR[k]; return b + (e - b) * (d - a) / (c - a); } }
+    const t = Math.min(1, (d - 5.6) / 40), q = (d - 5.6) / 160; return .7 + 30 * Math.pow(q, 1.45) + onda(z) * t * (colle[idx(l)] * Math.min(1, q * 1.6) + 1.3 * Math.sin(d * .06 + f[idx(l)]));
+  };
+  const N = 20, campi = Array.from({ length: 24 }, () => r.uno([...ERBA, ...ERBA, ...CAMPI]));
+  for (const l of [-1, 1]) for (let k = 0; k < DISTF.length - 1; k++) for (let j = 0; j < N; j++) {
+    const z0 = -j * L / N, z1 = z0 - L / N, d0 = DISTF[k], d1 = DISTF[k + 1], V = (d, z, e) => { const mosso = d > .4 && d < 4 && !e ? Math.sin(z * 2.3 + d * 5 + i) * .22 : 0; return [X(l, d + mosso, z), alt(l, d, z), z]; };
+    const a = V(d0, z0, !j), b = V(d1, z0, !j), c = V(d1, z1, j === N - 1), e = V(d0, z1, j === N - 1), col = k < 2 ? tinta('#75694a') : k === 2 ? tinta('#8a8053').lerp(ERBA[2], .7) : k < 7 ? ERBA[1] : campi[(k - 7) * 2 + (j >= N / 2 ? 1 : 0) + (l > 0 ? 12 : 0)];
+    l < 0 ? m.quad(a, e, c, b, col, 2) : m.quad(a, b, c, e, col, 2);
+  }
+  const su = (l, d, z) => [X(l, d, z), alt(l, d, z), z], libero = z => !ponte || Math.abs(z - zp) > 5.5, dado = () => r() < .5 ? -1 : 1;
+  /* Siepi basse tra i campi, sulle colline */
+  const ciuffo = (l, d, z) => { const [x, y] = su(l, d, z), h = r.tra(1, 1.7); m.forma(new T.IcosahedronGeometry(1, 0), new T.Matrix4().makeRotationY(r() * 6).multiply(new T.Matrix4().makeScale(2.5, h, 1.7)).setPosition(x, y + h * .4, z), r.uno(SIEPE.slice(0, 2)).clone().multiplyScalar(.8), 3, .6, .15); };
+  if (!selva) for (const l of [-1, 1]) { for (const d of [24, 38, 58, 84]) for (let z = -1.5; z > -L; z -= 3.4) ciuffo(l, d, z); for (let d = 26; d < 116; d += 3.6) ciuffo(l, d, -L / 2); }
+  /* Erba alta, fiori, canne, ninfee */
+  const inv = STAG === 'inverno', pri = STAG === 'primavera';
+  for (let k = 0; k < (inv ? 260 : selva ? 1700 : borgo ? 700 : 1000); k++) { const l = dado(), z = -r() * L, d = r.tra(1.3, 7.5); filo(m, ...su(l, d, z), (d < 3 ? .55 : .38) * (selva ? 1.75 : borgo ? .75 : 1), ERBA); }
+  for (let k = 0; k < (inv ? 0 : pri ? 330 : 130); k++) filo(m, ...su(dado(), r.tra(1.8, 11), -r() * L), .42, FIORI);
+  for (let k = 0; k < (i === 10 || i === 12 ? 18 : selva ? 11 : borgo ? 3 : 7); k++) { const z = -r.tra(2, L - 2), l = dado(); if (libero(z)) canne(m, z, X(l, .55, z)); }
+  if (i === 1 || i === 10 || selva) for (let k = 0; k < 3; k++) { const z = -r.tra(5, L - 5), l = dado(); ninfee(m, X(l, -1.5, z), z); }
+  if (STAG === 'autunno') cadute(m, X, alt);
+  /* Cespugli che scendono fino all'acqua */
+  for (let k = 0; k < (selva ? 20 : borgo ? 3 : 9); k++) { const l = dado(), z = -r.tra(1.5, L - 1.5), p = su(l, selva && k > 9 ? r.tra(2, 9) : r.tra(.7, 1.8), z), h = r.tra(.5, selva ? 1.5 : 1.15); if (libero(z)) chioma(m, p[0], p[1] + h * .55, z, h * 1.25, h, h * 1.5, inv ? 26 : 85, .3, r.uno([SIEPE, SIEPE, VERDI])); }
+  /* Alberi lungo la riva e oltre */
+  const vuoto = { 4: -1, 5: -1, 8: 1, 11: 1, 17: -1 }[i], fitto = i === 7 || i === 13 ? 6 : selva ? 5 : i === 16 ? 0 : borgo ? 2 : 3;
+  if ([2, 3, 8, 10, 12, 15].includes(i)) { const l = i === 8 ? -1 : i === 2 ? 1 : dado(), z = -L * .36, p = su(l, 2.6, z); salice(m, p[0], p[1], z, r.tra(7.5, 9)); }
+  for (const l of [-1, 1]) for (let k = 0; k < fitto; k++) { const z = -(k + r.tra(.2, .8)) * L / fitto, d = selva ? r.tra(2.4, 6.5) : r.tra(3.4, 10); if (libero(z) && vuoto !== l) albero(m, ...su(l, d, z), r.tra(6, 10), r.uno([VERDI, VERDI, SCURI, SCURI, ORO])); }
+  for (let k = 0; k < (selva ? 30 : 12); k++) { const l = dado(), d = r.tra(selva ? 13 : 20, selva ? 75 : 120), z = -r() * L, p = su(l, d, z); albero(m, p[0], p[1] - .4, z, r.tra(7, 11), r.uno([VERDI, SCURI, SCURI]), false); }
+  /* Quello che rende diverso ogni tratto */
+  if (i === 0) ponteArchi(m, zp, pietra, chiara);
+  if (i === 6) passerella(m, zp);
+  if (i === 1 || i === 10) for (let k = 0; k < 7; k++) { const l = i === 1 ? -1 : 1; mucca(m, ...su(l, r.tra(5, 22), -r.tra(4, L - 4))); }
+  if (i === 1) mucca(m, ...su(-1, 1.6, -L * .55));
+  if (i === 9 || i === 3) { for (let k = 0; k < 9; k++) pecora(m, ...su(1, r.tra(9, 34), -r.tra(4, L - 4)));
+    for (const l of [-1, 1]) for (let j = 0; j < 12; j++) { const z0 = -j * L / 12, z1 = z0 - L / 12, a = su(l, 7.6, z0), b = su(l, 7.6, z1), t = .28, Q = (p, dx, h) => [p[0] + dx, p[1] + h, p[2]], c = tinta('#a59c86'); for (const q of [-t, t]) q > 0 ? m.quad(Q(a, q, -.1), Q(b, q, -.1), Q(b, q, .95), Q(a, q, .95), c, 1) : m.quad(Q(b, q, -.1), Q(a, q, -.1), Q(a, q, .95), Q(b, q, .95), c, 1); m.quad(Q(a, -t, .95), Q(a, t, .95), Q(b, t, .95), Q(b, -t, .95), chiara, 1); } }
+  const abita = (l, d, z, g, muro, tetto) => { const p = su(l, d, z); casa(m, p[0], p[1] - .15, z, g, muro, tetto); };
+  if (i === 4) { abita(-1, 13, -9, .3, '#d6bf90', '#8a8272'); abita(-1, 15, -22, -.2, '#cdb687', '#7f7768'); abita(-1, 25, -37, .5, '#dccba4', '#8a8272'); const p = su(-1, 40, -20); chiesa(m, p[0], p[1] - .3, -20); }
+  if (i === 5) { abita(-1, 5.6, -20, 1.57, '#c98f6c', '#6d5a4c'); const p = su(-1, .6, -20), c = tinta('#5d4632');
+    for (const q of [-.45, .45]) m.forma(new T.TorusGeometry(2, .1, 5, 22), new T.Matrix4().makeRotationY(Math.PI / 2).setPosition(p[0] + q, 1.35, -20), c, 0, .7);
+    for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; m.forma(new T.BoxGeometry(1, .06, .5), new T.Matrix4().makeRotationX(-a).setPosition(p[0], 1.35 + Math.sin(a) * 1.85, -20 + Math.cos(a) * 1.85), c, 0, .8); if (k % 2) m.forma(new T.BoxGeometry(.08, .08, 1.9), new T.Matrix4().makeRotationX(-a).setPosition(p[0], 1.35 + Math.sin(a) * .95, -20 + Math.cos(a) * .95), c, 0, .8); }
+    m.scatola(p[0], 1.27, -20, 1.8, .16, .16, c); }
+  if (i === 8) { abita(1, 11, -17, -.3, '#efe6d0', '#b0935c'); const z = -25, x = X(1, -1.6, z); m.scatola(x + 1.2, .32, z, 4.6, .1, 1.5, tinta('#8a6c4a')); for (const a of [-.9, 1, 3]) for (const b of [-.65, .65]) m.scatola(x + a, -.5, z + b, .14, 1.15, .14, LEGNO);
+    const s = new T.Shape(); s.moveTo(-.55, -1.9); s.lineTo(.55, -1.9); s.lineTo(.6, 1.1); s.lineTo(0, 2.2); s.lineTo(-.6, 1.1); s.closePath(); const g = c => new T.ExtrudeGeometry(s, { depth: c, bevelEnabled: false }); m.forma(g(.36), new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(x - .2, -.06, z + 3.2), tinta('#2f6a52'), 0, .7); m.forma(g(.02), new T.Matrix4().makeScale(.84, 1, .86).multiply(new T.Matrix4().makeRotationX(-Math.PI / 2)).setPosition(x - .2, .3, z + 3.2), tinta('#b98a56'), 0); }
+  if (selva) { if (i === 2 || i === 13) airone(m, ...su(1, .75, -L * .6)); if (i === 12) airone(m, ...su(-1, .7, -L * .4)); if (i === 7 || i === 14 || i === 15) { const l = i === 14 ? -1 : 1, p = su(l, .9, -L * .7); tronco(m, ...p, l); } }
+  /* Villaggio sulle due rive, e villaggio con la chiesa vicina */
+  const muri = ['#d6bf90', '#cdb687', '#dccba4', '#efe6d0', '#c98f6c'], tetti = ['#8a8272', '#7f7768', '#b0935c', '#7a5648'];
+  if (i === 16) { [[-1, 8, -7], [-1, 8.6, -17.5], [-1, 7.8, -28], [-1, 9, -39.5], [1, 9, -10], [1, 8.2, -22], [1, 9.4, -36]].forEach(([l, d, z], k) => abita(l, d, z, 1.57 + r.tra(-.12, .12), muri[k % 5], tetti[k % 4])); [[-1, 21, -14], [-1, 24, -33], [1, 23, -17], [1, 25, -34]].forEach(([l, d, z], k) => abita(l, d, z, r.tra(0, 3), muri[(k + 2) % 5], tetti[(k + 1) % 4])); }
+  if (i === 17) { const p = su(-1, 15, -30); chiesa(m, p[0] - 4, p[1] - .3, -30); abita(-1, 8.5, -8, 1.5, muri[1], tetti[0]); abita(1, 9, -14, 1.62, muri[3], tetti[2]); abita(1, 9, -29, 1.5, muri[0], tetti[1]); abita(1, 22, -21, .4, muri[4], tetti[3]); }
+  if (borgo || i === 0) for (const l of i === 16 || i === 17 ? [-1, 1] : [{ 4: -1, 5: -1, 8: 1, 11: 1 }[i] || 1]) for (const z of [-6, -22, -40]) lampione(m, ...su(l, 3.4, z));
+  if (i === 11) { abita(1, 12, -13, .2, '#efe6d0', '#b0935c'); abita(1, 14, -33, -.35, '#d6bf90', '#b0935c'); }
+  return m.oggetto(mat);
+}
+
+/* ---------- Paesaggi ----------
+   curve: [ampiezza, frequenza, sfasamento]; riva: dove l'acqua si scurisce contro il muretto; colline: [distanza, altezza, visibilità, colore, forma] */
+export const PAESAGGI = {
+  canale: { nome: 'Canale inglese', pezzo, mezzo: MEZZO + .1, riva: [5.08, 4.55], fondo: [3.2, 5.1], curve: [[.00055, .0071, 0], [.0004, .0173, 1]], animali: 'anatre', lati: 1, colline: [[420, 50, .16, '#7f9f97', 1], [330, 30, .32, '#76966f', 4], [270, 15, .5, '#6d8f55', 9]] },
+  campagna: { nome: 'Campagna inglese', pezzo: pezzoCampagna, mezzo: 11.5, riva: [90, 80], fondo: [4, 10], curve: [[.0019, .0083, 0], [.0012, .0191, 1]], numero: 18, zone: [[[2, 3, 6, 7, 10, 12, 13, 14, 15], 6, 9], [[1, 9, 10, 3], 1, 2], [[0], 1, 1], [[4, 5, 8, 11, 16, 17], 4, 5], [[1, 9, 10], 1, 2]], animali: 'cigni', lati: 1.7, colline: [[430, 92, .2, '#7f9f97', 2], [350, 66, .34, '#7b9a68', 5], [290, 48, .5, '#74964f', 11]] }
+};
+
 /* ---------- Colori, foschia e curva, uguali per tutti i materiali ---------- */
 const COMUNE = `
 uniform vec3 uSole,uAriaF,uAriaC; uniform vec2 uNebbia; varying vec3 vMondo;
@@ -269,14 +377,15 @@ function rumore() {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
-export function creaCanale(el, { momento = 'mattino', stagione = 'estate' } = {}) {
+export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stagione = 'estate' } = {}) {
+  const PA = PAESAGGI[paesaggio] || PAESAGGI.canale;
   const M = MOMENTI[momento] || MOMENTI.mattino, neve = stagione === 'inverno'; SOLE = new T.Vector3(...M.sole).normalize(); scegliStagione(TAVOLE[stagione] ? stagione : 'estate');
   const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), tela = R.domElement;
-  tela.style.cssText = 'display:block;width:100%;height:100%'; tela.setAttribute('role', 'img'); tela.setAttribute('aria-label', 'Canale inglese visto dalla barca, ' + M.nome.toLowerCase() + ', ' + STAG); el.replaceChildren(tela);
+  tela.style.cssText = 'display:block;width:100%;height:100%'; tela.setAttribute('role', 'img'); tela.setAttribute('aria-label', PA.nome + ' visto dalla barca, ' + M.nome.toLowerCase() + ', ' + STAG); el.replaceChildren(tela);
   const scena = new T.Scene(), occhio = new T.PerspectiveCamera(58, 1, .1, 900), sotto = new T.PerspectiveCamera(), rum = rumore();
   occhio.rotation.order = sotto.rotation.order = 'YXZ';
   const U = { uSole: { value: SOLE }, uCurva: { value: 0 }, uT: { value: 0 }, uS: { value: 0 }, uRum: { value: rum }, uRes: { value: new T.Vector2() }, uRif: { value: null },
-    uAriaF: { value: new T.Vector3(...M.f) }, uAriaC: { value: new T.Vector3(...M.c) }, uZen: { value: new T.Vector3(...M.z) }, uNubi: { value: new T.Vector3(...M.nubi) }, uBag: { value: new T.Vector3(...M.bagliore) }, uNebbia: { value: new T.Vector2(M.nebbia * (neve ? 1.25 : 1), M.bassa) }, uAcqua: { value: M.acqua }, uNotte: { value: M.notte }, uNeve: { value: neve ? 1 : 0 } };
+    uAriaF: { value: new T.Vector3(...M.f) }, uAriaC: { value: new T.Vector3(...M.c) }, uZen: { value: new T.Vector3(...M.z) }, uNubi: { value: new T.Vector3(...M.nubi) }, uBag: { value: new T.Vector3(...M.bagliore) }, uNebbia: { value: new T.Vector2(M.nebbia * (neve ? 1.25 : 1), M.bassa) }, uAcqua: { value: M.acqua }, uRiva: { value: new T.Vector4(...PA.riva, ...PA.fondo) }, uNotte: { value: M.notte }, uNeve: { value: neve ? 1 : 0 } };
   scena.add(new T.HemisphereLight(M.su, M.giu, M.amb)); const luce = new T.DirectionalLight(M.luce, M.forza); luce.position.copy(SOLE); scena.add(luce);
 
   /* Un solo materiale per tutto quello che è solido */
@@ -311,7 +420,7 @@ export function creaCanale(el, { momento = 'mattino', stagione = 'estate' } = {}
       #include <colorspace_fragment>
     }` }));
   cielo.renderOrder = -2; lontano.add(cielo);
-  [[420, 50, .16, '#7f9f97', 1], [330, 30, .32, '#76966f', 4], [270, 15, .5, '#6d8f55', 9]].forEach(([dist, alto, vel, col, f]) => {
+  PA.colline.forEach(([dist, alto, vel, col, f]) => {
     const p = [], n = 160, c = tinta(neve ? '#c9d3dc' : STAG === 'autunno' ? '#9a7f4e' : col).multiplyScalar({ notte: .1, tramonto: .6 }[momento] || 1), h = a => alto * (.55 + .3 * Math.sin(a * 5 + f) + .2 * Math.sin(a * 11 + f * 2) + .06 * Math.sin(a * 37 + f)), P = (a, y) => [Math.sin(a) * dist, y, -Math.cos(a) * dist];
     for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; p.push(...P(a, -4), ...P(b, -4), ...P(b, h(b)), ...P(a, -4), ...P(b, h(b)), ...P(a, h(a))); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
@@ -321,22 +430,27 @@ export function creaCanale(el, { momento = 'mattino', stagione = 'estate' } = {}
   });
 
   /* Pezzi di canale, riusati in ordine casuale */
-  const pezzi = Array.from({ length: 12 }, (_, i) => { const o = pezzo(i, mat); o.userData.i = i; scena.add(o); return o; });
-  const scelta = caso(Date.now() & 0xffff); let fila = [], daPonte = 0;
+  const pezzi = Array.from({ length: PA.numero || 12 }, (_, i) => { const o = PA.pezzo(i, mat); o.userData.i = i; scena.add(o); return o; });
+  const scelta = caso(Date.now() & 0xffff); let fila = [], daPonte = 0, zona = -1, resta = 0;
+  /* Con le zone si passa da tratti selvaggi a villaggi: [pezzi ammessi, quanti almeno, quanti al massimo] */
   const prossimo = () => {
+    if (PA.zone) for (let giri = 0; giri < 10; giri++) {
+      if (resta <= 0) { zona = (zona + 1) % PA.zone.length; const [, a, b] = PA.zone[zona]; resta = a + Math.floor(scelta() * (b - a + 1)); }
+      const buoni = PA.zone[zona][0].filter(k => !fila.includes(pezzi[k])); if (buoni.length) { resta--; return pezzi[scelta.uno(buoni)]; } resta = 0;
+    }
     const liberi = pezzi.filter(o => !fila.includes(o)), ponti = liberi.filter(o => o.userData.i % 6 === 0), altri = liberi.filter(o => o.userData.i % 6);
     daPonte++; if (ponti.length && daPonte > 3) { daPonte = 0; return scelta.uno(ponti); } return scelta.uno(altri);
   };
 
   /* Acqua: riflette davvero la scena, disegnata una seconda volta a bassa risoluzione */
   const specchio = new T.WebGLRenderTarget(256, 256, { type: T.HalfFloatType }); U.uRif.value = specchio.texture;
-  const ga = new T.PlaneGeometry(MEZZO * 2 + .2, 340, 1, 90); ga.rotateX(-Math.PI / 2); ga.translate(0, 0, -150);
+  const ga = new T.PlaneGeometry(PA.mezzo * 2, 340, 1, 90); ga.rotateX(-Math.PI / 2); ga.translate(0, 0, -150);
   const acqua = new T.Mesh(ga, new T.ShaderMaterial({ uniforms: U, vertexShader: CURVA + 'varying vec3 vPiano; void main(){ vec4 w=modelMatrix*vec4(position,1.); vPiano=w.xyz; w=curva(w); vMondo=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: COMUNE + `uniform sampler2D uRum,uRif; uniform vec2 uRes; uniform float uT,uS,uAcqua; uniform vec3 uBag; varying vec3 vPiano; void main(){
+    fragmentShader: COMUNE + `uniform sampler2D uRum,uRif; uniform vec2 uRes; uniform float uT,uS,uAcqua; uniform vec4 uRiva; uniform vec3 uBag; varying vec3 vPiano; void main(){
       vec2 p=vec2(vPiano.x,vPiano.z-uS); vec2 n=texture2D(uRum,p*vec2(.125,.0625)+vec2(uT*.012,uT*.02)).rg+texture2D(uRum,p*vec2(.5,.25)-vec2(uT*.03,uT*.017)).gb-1.;
       vec3 v=cameraPosition-vMondo; float d=length(v); v/=d; vec2 uv=gl_FragCoord.xy/uRes; uv.y=1.-uv.y; uv+=n*vec2(.035,.075)*(.35+.65*exp(-d*.03));
       vec3 rif=texture2D(uRif,clamp(uv,.002,.998)).rgb; float fr=.3+.7*pow(1.-clamp(v.y+n.x*.12,0.,1.),3.);
-      vec3 fondo=mix(vec3(.035,.06,.035),vec3(.07,.075,.035),smoothstep(3.2,5.1,abs(vPiano.x)))*uAcqua; vec3 c=mix(fondo,rif,fr); c*=.45+.55*smoothstep(5.08,4.55,abs(vPiano.x));
+      vec3 fondo=mix(vec3(.035,.06,.035),vec3(.07,.075,.035),smoothstep(uRiva.z,uRiva.w,abs(vPiano.x)))*uAcqua; vec3 c=mix(fondo,rif,fr); c*=.45+.55*(1.-smoothstep(uRiva.y,uRiva.x,abs(vPiano.x)));
       vec3 nn=normalize(vec3(n.x*.5,1.,n.y*.5)); c+=uBag*pow(max(dot(reflect(-v,nn),uSole),0.),140.)*.9;
       gl_FragColor=vec4(foschia(c),1.);
       #include <colorspace_fragment>
@@ -356,7 +470,7 @@ export function creaCanale(el, { momento = 'mattino', stagione = 'estate' } = {}
   const remi = [-1, 1].map(s => { const m = new Mucchio(caso(4)); m.asciutto = true; const leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.5, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * .95, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mat); o.position.set(s * .42, .5, -2); o.rotation.order = 'YZX'; barca.add(o); return o; });
   const cerchi = Array.from({ length: 10 }, () => { const o = new T.Mesh(new T.RingGeometry(.82, 1, 28), new T.MeshBasicMaterial({ color: { notte: '#5f7396', tramonto: '#f0b48c' }[momento] || '#f5f1e4', transparent: true, opacity: 0, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = .012; o.visible = false; o.userData.eta = 9; scena.add(o); return o; }); let nc = 0;
   /* Anatre che nuotano piano e si spostano al nostro arrivo */
-  const anatre = [0, 1].map(k => { const m = new Mucchio(caso(20 + k)); m.asciutto = true; [[0, 0, '#1f5a45'], [.55, .7, '#7a6248'], [-.4, 1.1, '#7a6248']].forEach(q => anatra(m, ...q)); const o = m.oggetto(mat); o.position.set(k ? 2.2 : -2.1, 0, -40 - k * 75); scena.add(o); return o; });
+  const anatre = [0, 1].map(k => { const m = new Mucchio(caso(20 + k)); m.asciutto = true; if (PA.animali === 'cigni') { cigno(m, 0, 0); if (k) { cigno(m, .9, .8); for (const q of [[.2, 1.4], [-.3, 1.9], [.5, 2.1]]) cigno(m, ...q, .45); } } else [[0, 0, '#1f5a45'], [.55, .7, '#7a6248'], [-.4, 1.1, '#7a6248']].forEach(q => anatra(m, ...q)); const o = m.oggetto(mat); o.position.set(k ? 2.2 : -2.1, 0, -40 - k * 75); scena.add(o); return o; });
 
   /* Neve, petali o foglie portati dal vento */
   const volo = { inverno: [420, '#ffffff', .09, 1.1], primavera: [70, '#f8d3de', .08, .5], autunno: [60, '#d98a2f', .12, .8] }[STAG]; let fiocchi = null;
@@ -397,15 +511,15 @@ export function creaCanale(el, { momento = 'mattino', stagione = 'estate' } = {}
     const ds = Math.max(0, vel) * dt; s += ds; testa += ds;
     if (testa > L) { testa -= L; const via = fila.shift(); via.visible = false; const n = prossimo(); n.visible = true; fila.push(n); }
     posa();
-    U.uT.value = tempo % 3600; if (fiocchi) fiocchi.material.uniforms.uPasso.value = s % 34; U.uS.value = s % 64; U.uCurva.value = .00055 * Math.sin(s * .0071) + .0004 * Math.sin(s * .0173 + 1);
-    lontano.rotation.y = .16 * Math.cos(s * .0071) + .05 * Math.cos(s * .0173 + 1);
+    U.uT.value = tempo % 3600; if (fiocchi) fiocchi.material.uniforms.uPasso.value = s % 34; U.uS.value = s % 64; U.uCurva.value = PA.curve.reduce((a, [k, w, f]) => a + k * Math.sin(s * w + f), 0);
+    lontano.rotation.y = PA.curve.reduce((a, [k, w, f]) => a + 2 * k / w * Math.cos(s * w + f), 0);
     /* Remi: in acqua si spinge, fuori si torna avanti */
     const mor = t => t * t * (3 - 2 * t), a = spinge ? .62 - 1.2 * mor(q / .4) : -.58 + 1.2 * mor((q - .4) / .6), su = spinge ? -.21 : -.21 + .3 * Math.sin((q - .4) / .6 * Math.PI);
     remi.forEach((o, i) => { const l = i ? 1 : -1; o.rotation.set(spinge ? 0 : 1.2 * Math.sin((q - .4) / .6 * Math.PI), l * a, l * su); });
     if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (.42 + Math.cos(an) * 2.35), .012, -2 - Math.sin(an) * 2.35); o.userData.eta = 0; }
     dentro = spinge;
     cerchi.forEach(o => { const e = o.userData.eta += dt * .55; o.visible = e < 1 && colpi > 2; if (o.visible) { o.position.z += ds; o.scale.setScalar(.14 + e * .75); o.material.opacity = .38 * (1 - e); } });
-    anatre.forEach((o, i) => { o.position.z += ds - dt * .35; const l = i ? 1 : -1; if (o.position.z > -22) o.position.x += (l * 3.3 - o.position.x) * dt * .35; o.position.y = Math.sin(tempo * 2.1 + i) * .012; if (o.position.z > 6) { o.position.z = -150 - scelta() * 120; o.position.x = l * 2; } });
+    anatre.forEach((o, i) => { o.position.z += ds - dt * .35; const l = i ? 1 : -1; if (o.position.z > -22) o.position.x += (l * 3.3 * PA.lati - o.position.x) * dt * .35; o.position.y = Math.sin(tempo * 2.1 + i) * .012; if (o.position.z > 6) { o.position.z = -150 - scelta() * 120; o.position.x = l * 2; } });
     /* Dondolio leggero */
     const onda = Math.sin(giro * 6.283) * Math.min(1, vel / 2); barca.position.y = Math.sin(tempo * 1.3) * .012 + onda * .012; barca.rotation.x = onda * .008; barca.rotation.z = Math.sin(tempo * .9) * .012;
     occhio.position.set(Math.sin(tempo * .7) * .02, 1.42 + barca.position.y, .55 + onda * .07); occhio.rotation.set(-.075 + onda * .003, -U.uCurva.value * 45, barca.rotation.z * .45);
