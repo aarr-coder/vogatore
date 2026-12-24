@@ -4,143 +4,202 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#0c1f2b">
+<meta name="theme-color" content="#0e1113">
 <title>Vogatore</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&display=swap">
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-:root{--notte:#0c1f2b;--acqua:#17323f;--riva:#2b4a58;--nebbia:#b4cbd3;--luce:#eaf4f6;--sole:#f4b860}
-body{margin:0;background:var(--notte);color:var(--luce);font:16px/1.45 system-ui,sans-serif}
-button,select,input{font:inherit;color:inherit}
-button{min-height:46px;padding:0 14px;border:1px solid #4d7282;border-radius:10px;background:transparent;font-weight:600}
-button.main{background:var(--sole);border-color:var(--sole);color:#1d1505}
-button:disabled{opacity:.5}
+/* Colori per livello: blu, giallo e rosso si distinguono anche con daltonismo protano. Il rosso ha testo bianco. */
+:root{--ink:#0e1113;--lastra:#1d2226;--fatto:#333b41;--testo2:#b9c2c7;--z1:#a8d1ff;--z2:#4a9bff;--z3:#ffd91f;--z4:#ff4d4d;--giallo:#ffd91f}
+[data-z="1"]{--c:var(--z1);--t:var(--ink)}[data-z="2"]{--c:var(--z2);--t:var(--ink)}[data-z="3"]{--c:var(--z3);--t:var(--ink)}[data-z="4"]{--c:var(--z4);--t:#fff}
+body{margin:0;background:var(--ink);color:#fff;font:500 16px/1.35 Archivo,system-ui,sans-serif}
+button,select,input,summary{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+button{min-height:48px;padding:0 18px;border:0;border-radius:14px;background:var(--lastra);font-weight:600}
+button.main{background:var(--giallo);color:var(--ink);font-size:19px;font-weight:700}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
-select,input[type=text]{width:100%;min-height:46px;padding:0 12px;border:1px solid #4d7282;border-radius:10px;background:var(--acqua)}
-input[type=range]{width:100%;accent-color:var(--sole)}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--sole);flex:none}
-#avvio{max-width:680px;margin:auto;padding:20px 16px 40px}
-h1{font-size:26px;margin:0 0 18px}
-h2{font-size:19px;margin:28px 0 10px}
-p{margin:6px 0;color:var(--nebbia)}
-.due{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.spunta{display:flex;gap:12px;align-items:center;margin:14px 0 4px}
-label.t{display:block;margin:14px 0 6px}
-#video{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.v{position:relative}
-.v button{padding:0;overflow:hidden;text-align:left;background:var(--acqua)}
-.v .scegli{width:100%;height:100%;display:flex;flex-direction:column}
-.v .scegli[aria-pressed=true]{border-color:var(--sole);box-shadow:0 0 0 2px var(--sole)}
-.v img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--riva)}
-.v span{display:block;padding:8px 10px 0;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
-.v small{display:block;padding:2px 10px 10px;font-weight:400;color:var(--nebbia)}
-.v .via{position:absolute;right:4px;top:4px;width:44px;min-height:44px;text-align:center;background:var(--notte)}
-.agg{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:12px}
-.barre{display:flex;align-items:flex-end;gap:2px;height:52px}
-.barre i{display:block;background:#5b93a8;border-radius:2px 2px 0 0;min-width:2px}
-.barre i.ora{background:var(--sole)}.barre i.fatta{background:var(--riva)}
-#via{width:100%;min-height:56px;font-size:18px;margin-top:26px}
-#demo{width:100%;margin-top:10px}
+.num{font-weight:700;font-stretch:80%;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums}
+.soloVoce{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.barre{display:flex;align-items:flex-end;gap:1px}
+.barre i{display:block;min-width:0;background:var(--c);border-radius:3px 3px 0 0}
 
-#rema{height:100dvh;display:grid;grid-template-rows:minmax(200px,1fr) auto 34px;gap:0;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#schermo{background:#000;min-width:0;min-height:200px}
-#schermo iframe,#schermo>div{width:100%;height:100%;border:0;display:block}
-#pan{padding:10px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
-#pan b{font:600 34px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
-#fase{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#fase span{font-weight:600;line-height:1.2}
-#fase b{font-size:46px;color:var(--sole)}
-#num{display:grid;grid-template-columns:1fr 1.5fr 1fr 1fr;gap:8px}
-#num small{display:block;font-size:13px;color:var(--nebbia);line-height:1.2;white-space:nowrap}
-#msg{min-height:40px;margin:0;font-size:15px;line-height:1.3;color:var(--luce)}
-#msg.forte{color:var(--sole);font-weight:600}
-#tasti{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}
-#tasti button{padding:0 4px;min-height:44px;font-size:15px}
-#rema .barre{height:34px;padding:4px 10px 0;background:var(--acqua)}
-#prova{display:flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}
-@media (orientation:landscape){
- #rema{grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:minmax(0,1fr) 28px}
- #num{grid-template-columns:1fr 1fr}
- #fase{display:block}#fase span{display:block}
- #pan{overflow:auto;padding:8px 12px;gap:5px}
- #rema .barre{grid-column:1/-1;height:28px}
- #msg{font-size:14px;min-height:0;margin-top:auto}
- #rema:not(.sopra) #fase b{font-size:38px}
+/* ---------- Inizio ---------- */
+#avvio{max-width:1100px;margin:auto;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+#scena{display:flex;gap:12px;padding:14px 0 8px 14px}
+#tipo{flex:0 0 116px;display:grid;gap:8px;align-content:start}
+#tipo button{min-height:50px;padding:0 10px;line-height:1.15}
+#tipo [aria-pressed=true]{background:#fff;color:var(--ink)}
+#video{flex:1;min-width:0;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-right:14px}
+@media (hover:hover){#video{cursor:grab;scrollbar-width:thin;scrollbar-color:var(--testo2) transparent}}
+.v{position:relative;flex:0 0 196px;min-width:0}
+.v .scegli{display:block;width:100%;padding:0;border-radius:12px;background:none;text-align:left;font-size:15px;font-weight:500;line-height:1.25;color:var(--testo2)}
+.v img{display:block;width:100%;aspect-ratio:16/8;object-fit:cover;border-radius:12px;border:3px solid transparent;background:var(--lastra)}
+.v span,.v small{display:block;padding:3px 3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v small{padding-top:0;font-size:14px}
+.v [aria-pressed=true]{color:#fff}.v [aria-pressed=true] img{border-color:var(--giallo)}.v [aria-pressed=true] span{font-weight:700}
+.v .via{position:absolute;right:6px;top:6px;width:44px;min-height:44px;padding:0;background:var(--ink)}
+#prog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:4px 14px 10px}
+.p{border:3px solid transparent;padding:9px 12px 11px;text-align:left;display:flex;flex-direction:column;font-weight:500}
+.p b{font-size:19px;line-height:1.15;font-stretch:90%}.p small{font-size:15px;color:var(--testo2)}
+.p .barre{height:72px;margin-top:auto;padding-top:9px}
+.p[aria-pressed=true]{border-color:var(--giallo)}
+#parti{position:sticky;bottom:0;background:var(--ink);padding:8px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px 10px}
+#parti .main{flex:1}
+#stato{flex:1 0 100%;margin:0;font-size:14px;color:var(--testo2)}
+#altro{padding:10px 16px 28px;display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;align-items:start}
+#altro p{margin:4px 0;color:var(--testo2)}
+#altro label.t{display:block;margin:10px 0 4px}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--giallo);display:block}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--giallo);flex:none}
+select,input[type=text]{width:100%;min-height:48px;padding:0 12px;border:0;border-radius:12px;background:var(--lastra)}
+summary{min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
+.agg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.spunta{display:flex;gap:12px;align-items:center;min-height:48px;margin-top:8px}
+@media (max-height:380px) and (orientation:landscape){
+ #scena{padding:10px 0 4px 14px}#tipo button{min-height:44px}.v{flex-basis:150px}.v small{display:none}
+ .p{padding:5px 10px 8px}.p b{font-size:16px;white-space:nowrap}.p .barre{height:42px;padding-top:4px}
+ #prog{padding-bottom:4px}#parti{padding-top:4px;padding-bottom:6px}#parti button{padding:0 13px}
 }
-@media (orientation:landscape) and (min-height:600px){#rema{grid-template-columns:minmax(0,1fr) 300px}#fase b{font-size:64px}#pan b{font-size:48px}#pan{gap:18px}}
-#rema.sopra{display:block;position:relative}
+@media (orientation:portrait){
+ #scena{display:block}#tipo{grid-template-columns:1fr 1fr;margin:0 14px 12px 0}
+ .v{flex-basis:min(260px,68vw)}.v img{aspect-ratio:16/9}
+ #prog{grid-template-columns:repeat(2,minmax(0,1fr))}.p .barre{height:84px}
+ #parti{position:static}#parti .main{order:-1;flex:1 0 100%;min-height:56px}#parti button{flex:1}#parti #demo{flex:1 0 100%;margin-top:4px}
+ #altro{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---------- Allenamento: video 16:9 a tutta altezza, dati nella striscia ----------
+   --u è un centesimo dell'altezza della striscia: tutto cresce insieme allo schermo. */
+#rema{height:100dvh;overflow:hidden;position:relative;display:grid;grid-template-columns:minmax(0,177.78dvh) minmax(40dvh,1fr);grid-template-rows:minmax(0,1fr);background:#000;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#schermo{min-width:0;min-height:0;background:#000}
+#schermo iframe,#schermo>div{width:100%;height:100%;border:0;display:block}
+#pan{container-type:size;min-width:0;min-height:0;background:var(--ink)}
+#col{--u:min(1cqh,2.27cqw);height:100cqh;padding:calc(2*var(--u));display:grid;gap:calc(1.8*var(--u));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;cursor:pointer}
+#lastra{background:var(--c);color:var(--t);transition:background .5s;border-radius:calc(4*var(--u));padding:calc(2.2*var(--u)) calc(2.6*var(--u)) calc(1.8*var(--u));display:flex;flex-direction:column;min-width:0;min-height:0}
+#fnome{font-weight:700;font-size:calc(4.8*var(--u));line-height:1.15;font-stretch:88%;white-space:nowrap}
+#ftempo{font-size:calc(19*var(--u));line-height:1}
+#ftempo[data-n="5"]{font-size:calc(14.6*var(--u));line-height:1.3}
+#ftempo[data-n="6"]{font-size:calc(12*var(--u));line-height:1.55}
+#liv{flex:1;display:flex;align-items:center;justify-content:space-between;min-height:0}
+#lnome{font-weight:700;font-size:calc(4.4*var(--u));line-height:1.1;font-stretch:85%;white-space:pre-line}
+#nl{font-size:calc(29*var(--u));line-height:.86}
+#nl[data-n="2"]{font-size:calc(21*var(--u))}
+#liv.mano{background:var(--giallo);color:var(--ink);border-radius:calc(2.6*var(--u));margin:0 calc(-1.2*var(--u)) calc(-.6*var(--u));padding:0 calc(1.8*var(--u))}
+[data-z="3"] #liv.mano{background:var(--ink);color:#fff}
+#liv.mano #nl{font-size:calc(24*var(--u))}#liv.mano #nl[data-n="2"]{font-size:calc(19*var(--u))}
+#num,#msg{height:calc(17.5*var(--u));margin:0;padding:0 calc(.8*var(--u))}
+#num{display:grid;grid-template-columns:1fr 1.15fr;gap:calc(1.4*var(--u));align-content:center}
+#num small{display:block;font-weight:600;font-size:calc(3.8*var(--u));line-height:1.1;font-stretch:80%;white-space:nowrap;color:var(--testo2)}
+#num .num{font-size:calc(13*var(--u));line-height:1}
+#msg{align-content:center;font-weight:600;font-size:calc(4.4*var(--u));line-height:1.12;font-stretch:88%}
+#msg.lungo{font-size:calc(3.6*var(--u))}
+#msg b{display:block;font-weight:700;font-size:calc(6.6*var(--u));font-stretch:80%}
+#msg.forte{color:var(--giallo)}
+#msg:empty{display:none}#msg:not(:empty)+#num{display:none}
+#comandi{display:none;grid-template-rows:minmax(0,1fr) auto;gap:calc(1*var(--u));min-height:0}
+#tasti{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:calc(1.6*var(--u));min-height:0}
+#tasti button{min-height:0;padding:0;border-radius:calc(3*var(--u));background:#30373c;font-size:calc(4.5*var(--u));font-stretch:88%}
+#prova{font-weight:600;font-size:calc(3.8*var(--u));color:var(--testo2)}
+#prova input{min-height:calc(9*var(--u))}
+.tasti #col{grid-template-rows:auto minmax(0,1fr) auto}
+.tasti #comandi{display:grid}.tasti #liv,.tasti #num,.tasti #msg{display:none!important}
+.tasti #prova:not([hidden]){display:block}.tasti.finto #corso{display:none}
+/* Profilo: spento = già fatto, a colori = da fare, linea bianca = sei qui */
+#bar{height:calc(16*var(--u))}
+#bar i{border-radius:calc(.5*var(--u)) calc(.5*var(--u)) 0 0}
+#bar i.fatta{background:var(--fatto)}
+#bar i.ora{position:relative;border-radius:0;background:linear-gradient(90deg,var(--fatto) calc(var(--avanza)*100%),var(--c) 0)}
+#bar i.ora::after{content:"";position:absolute;bottom:0;left:calc(var(--avanza)*100%);width:calc(.8*var(--u));height:calc(16*var(--u));margin-left:calc(-.4*var(--u));background:#fff;border-radius:calc(.4*var(--u));box-shadow:0 0 0 calc(.35*var(--u)) var(--ink)}
+#corso p{margin:calc(1*var(--u)) calc(.8*var(--u)) 0;font-weight:600;font-size:calc(4*var(--u));line-height:1.1;color:var(--testo2);font-variant-numeric:tabular-nums}
+#corso p b{color:#fff}
+@media (orientation:portrait){#rema{grid-template-columns:minmax(0,1fr);grid-template-rows:56.25vw minmax(0,1fr)}}
+/* Fiume disegnato e video dal telefono: schermo intero con i dati sopra */
+#rema.sopra{display:block}
 .sopra #schermo{position:absolute;inset:0}
 .sopra #schermo video{width:100%;height:100%;object-fit:cover;display:block}
-.sopra #pan{position:absolute;inset:0 0 34px;padding:10px;display:block;overflow:hidden}
-.sopra #fase,.sopra #num>div,.sopra #msg,.sopra #prova{background:rgba(12,31,43,.76);border-radius:10px;padding:7px 12px}
-.sopra #fase{position:absolute;left:10px;top:10px;display:block}
-.sopra #fase span{display:block}
-.sopra #num{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;gap:6px}
-.sopra #num>div{padding:7px 10px}
-.sopra #num small{color:var(--luce)}
-.sopra #msg{position:absolute;right:10px;top:10px;max-width:calc(100% - 170px);min-height:0;margin:0;font-size:16px}
-.sopra #msg:empty{display:none}
-.sopra #tasti,.sopra #prova{position:absolute;left:10px;right:10px;max-width:460px;margin:auto;visibility:hidden}
-.sopra #tasti{bottom:84px}.sopra #prova{bottom:136px}
-.sopra #tasti button{background:var(--notte)}
-.sopra.tasti #tasti,.sopra.tasti #prova{visibility:visible}
-#rema.sopra .barre{position:absolute;left:0;right:0;bottom:0;background:rgba(12,31,43,.76)}
-@media (orientation:landscape){.sopra #pan{inset:0 0 28px}}
-#fine{max-width:520px;margin:auto;padding:32px 16px}
-#fine dl{display:grid;grid-template-columns:1fr auto;gap:12px;margin:0 0 24px;font-size:18px}
-#fine dt{color:var(--nebbia)}#fine dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
-#fine button{width:100%}
+.sopra #pan{position:absolute;top:0;bottom:0;right:env(safe-area-inset-right);width:44dvh;background:none}
+.sopra #num,.sopra #msg,.sopra #corso,.sopra #prova{background:rgba(14,17,19,.8);border-radius:calc(3*var(--u))}
+.sopra #prova{padding:calc(.8*var(--u)) calc(1.4*var(--u))}
+.sopra #corso{padding:calc(1.2*var(--u))}
+.sopra #liv:not(.mano) #nl:not([data-n="2"]){font-size:calc(25*var(--u))}
+@media (orientation:portrait){.sopra #pan{top:auto;left:0;right:0;width:auto;height:60dvh}}
+
+/* ---------- Riepilogo ---------- */
+#fine{min-height:100dvh;max-width:1100px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px}
+#riep{margin:0;display:grid;grid-template-columns:1.5fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
+#riep>div{background:var(--lastra);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between}
+#riep>div:first-child{grid-row:1/3}
+#riep dt{font-weight:600;color:var(--testo2)}
+#riep h1{margin:0;font-size:21px;line-height:1.1;color:#fff}
+#riep dd{margin:0;font-size:clamp(44px,16vh,72px);line-height:1}
+#riep>div:first-child dd{font-size:clamp(80px,29vh,132px)}
+#riep .barre{height:clamp(40px,16vh,76px)}
+#riep .barre .manca{background:var(--fatto)}
+@media (orientation:portrait){
+ #riep{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1.6fr 1fr 1fr}#riep>div:first-child{grid-row:auto;grid-column:1/-1}
+ #riep dd{font-size:min(72px,17vw)}#riep>div:first-child dd{font-size:min(140px,32vw)}#riep .barre{height:110px}
+}
 </style>
 </head>
 <body>
 <main id="avvio">
-<h1>Dove remi oggi?</h1>
-<div id="video"></div>
+<h1 class="soloVoce">Vogatore</h1>
+<div id="scena">
+<div id="tipo" role="group" aria-label="Scenario"><button id="tv">Video</button><button id="tp">Paesaggio virtuale</button></div>
+<div id="video" role="group" aria-label="Scelta"></div>
+</div>
 <input type="file" id="file" accept="video/*" multiple hidden>
-<div class="agg"><input type="text" id="link" aria-label="Link di un video YouTube" placeholder="Incolla un link YouTube" inputmode="url"><button id="aggiungi">Aggiungi</button></div>
+<div id="prog" role="group" aria-label="Allenamento"></div>
+<div id="parti">
+<p id="stato" role="status">Chiudi l'app Merach e dai qualche colpo prima di collegare.</p>
+<button id="cv">Vogatore</button><button id="cf">Fascia cardio</button>
+<button class="main" id="via">Inizia</button>
+<button id="demo">Prova senza vogatore</button>
+</div>
+<div id="altro">
+<div>
+<p id="descr"></p>
+<label class="t" for="duro">Difficoltà: <output id="durov"></output></label>
+<input type="range" id="duro" min="-3" max="5" step="1" value="0">
+</div>
+<details><summary>Altre impostazioni</summary>
+<label class="t" for="link">Aggiungi un video YouTube</label>
+<div class="agg"><input type="text" id="link" placeholder="Incolla il link" inputmode="url"><button id="aggiungi">Aggiungi</button></div>
 <p id="linkmsg" role="status"></p>
 <label class="t" for="velo">Velocità dei video a 22 colpi al minuto</label>
 <select id="velo"><option value="1">Reale</option><option value="1.5">Più veloce (canali lenti)</option><option value="0.75">Più lenta</option></select>
-
-<h2>Allenamento</h2>
-<select id="prog" aria-label="Allenamento"></select>
-<p id="descr"></p>
-<div class="barre" id="ante" aria-hidden="true"></div>
-<label class="t" for="duro">Difficoltà: <output id="durov"></output></label>
-<input type="range" id="duro" min="-3" max="5" step="1" value="0">
-
-<h2>Collegamenti</h2>
-<div class="due"><button id="cv">Vogatore</button><button id="cf">Fascia cardio</button></div>
-<p id="stato" role="status">Chiudi l'app Merach e dai qualche colpo prima di collegare.</p>
 <label class="spunta"><input type="checkbox" id="auto"><span>Cambia il livello da solo</span></label>
 <div id="autobox" hidden>
 <p>Attivalo solo dopo aver trovato il formato giusto con la pagina di test.</p>
 <select id="formato" aria-label="Formato del comando"><option value="A">Formato A</option><option value="B">Formato B</option><option value="C">Formato C</option></select>
 </div>
-<button class="main" id="via">Inizia</button>
-<button id="demo">Prova senza vogatore</button>
+</details>
+</div>
 </main>
 
 <main id="rema" hidden>
 <div id="schermo"></div>
-<section id="pan" aria-label="Dati dell'allenamento">
-<div id="fase"><span id="fnome"></span><b id="ftempo"></b></div>
-<div id="num">
-<div><small>Livello</small><b id="nl"></b></div>
-<div><small id="nsl"></small><b id="ns"></b></div>
-<div><small>Battiti</small><b id="nb"></b></div>
-<div><small>Totale</small><b id="nt"></b></div>
+<section id="pan" aria-label="Dati dell'allenamento"><div id="col">
+<div id="lastra">
+<div id="fnome"></div>
+<div class="num" id="ftempo"></div>
+<div id="liv" role="status"><span id="lnome"></span><b class="num" id="nl"></b></div>
 </div>
 <p id="msg" role="status"></p>
-<div id="prova" hidden><label for="finto">Ritmo di prova</label><input type="range" id="finto" min="0" max="36" value="20"></div>
+<div id="num">
+<div><small id="nsl"></small><div class="num" id="ns"></div></div>
+<div><small>Battiti</small><div class="num" id="nb"></div></div>
+</div>
+<div id="comandi">
 <div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="stop">Fine</button></div>
-</section>
-<div class="barre" id="bar" aria-hidden="true"></div>
+<div id="prova" hidden><label for="finto">Ritmo di prova</label><input type="range" id="finto" min="0" max="36" value="20"></div>
+</div>
+<div id="corso"><div class="barre" id="bar" aria-hidden="true"></div><p><b id="nt"></b> <span id="ntd"></span></p></div>
+</div></section>
 </main>
 
 <main id="fine" hidden>
-<h1>Allenamento finito</h1>
 <dl id="riep"></dl>
 <button class="main" id="nuovo">Torna all'inizio</button>
 </main>
@@ -163,15 +222,15 @@ const PROGRAMMI = [
 ];
 const MINI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#cfe3e8"/><path d="M0 40L35 22L70 40L110 18L160 38V90H0z" fill="#8fb3b5"/><path d="M0 42h160v48H0z" fill="#6f9a4b"/><path d="M76 42h8L140 90H20z" fill="#4f8fa8"/></svg>');
 const VIDEO = [
-  ['fiume', 'Fiume tra le colline', 'Disegnato, dati sopra'],
-  ['file', 'Video dal telefono', 'Scegli uno o più file'],
   ['IpNZToR1_2g', 'Canale inglese in barca elettrica', 'In avanti'],
   ['PXFC6ml8Sts', 'Canale Trent & Mersey', 'In avanti'],
   ['9KP6PJxUUzw', 'Canale Gloucester & Sharpness', 'In avanti'],
   ['HhSUZRZPHp0', 'Canale Macclesfield', 'In avanti'],
   ['sEQCJNJ-Pss', 'Canale di Oxford', 'In tempo reale'],
   ['GnpU9WD_7YI', 'Loch Achray, colline scozzesi', 'Vista del vogatore'],
-  ['01CU5zQCNPc', 'Loch Lubnaig, Scozia', 'Vista del vogatore']
+  ['01CU5zQCNPc', 'Loch Lubnaig, Scozia', 'Vista del vogatore'],
+  ['fiume', 'Fiume tra le colline', 'Si muove con i tuoi colpi'],
+  ['file', 'Video dal telefono', 'Scegli uno o più file']
 ];
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
@@ -193,7 +252,10 @@ function idVideo(t) {
 }
 let clip = [];
 function elencoVideo() {
-  if (![...VIDEO, ...pref.miei].some(v => v[0] === pref.video) || (pref.video === 'file' && !clip.length)) pref.video = 'fiume';
+  if (![...VIDEO, ...pref.miei].some(v => v[0] === pref.video) || (pref.video === 'file' && !clip.length)) pref.video = VIDEO[0][0];
+  const paesaggio = pref.video === 'fiume', scorri = $('video').scrollLeft;
+  if (!paesaggio) pref.ultimo = pref.video;
+  $('tv').setAttribute('aria-pressed', !paesaggio); $('tp').setAttribute('aria-pressed', paesaggio);
   $('video').replaceChildren();
   const voce = (id, nome, nota, mio) => {
     const d = document.createElement('div'), b = document.createElement('button'), i = document.createElement('img'), s = document.createElement('span'), n = document.createElement('small');
@@ -210,8 +272,20 @@ function elencoVideo() {
     }
     $('video').append(d);
   };
-  VIDEO.forEach(v => voce(...v)); pref.miei.forEach(v => voce(v[0], v[1], 'Aggiunto da te', true));
+  if (paesaggio) { voce(...VIDEO.find(v => v[0] === 'fiume')); return; }
+  VIDEO.filter(v => v[0].length === 11).forEach(v => voce(...v)); pref.miei.forEach(v => voce(v[0], v[1], 'Aggiunto da te', true));
+  voce(...VIDEO.find(v => v[0] === 'file'));
+  $('video').scrollLeft = scorri;
 }
+$('tv').onclick = () => { if (pref.video !== 'fiume') return; pref.video = pref.ultimo || VIDEO[0][0]; salva(); elencoVideo(); };
+$('tp').onclick = () => { pref.video = 'fiume'; salva(); elencoVideo(); };
+/* Con il mouse la fila dei video si trascina; con il dito scorre da sola */
+let presa = null, trascinato = false;
+$('video').addEventListener('pointerdown', e => { trascinato = false; if (e.pointerType === 'mouse' && e.button === 0) presa = { x: e.clientX, s: $('video').scrollLeft }; });
+addEventListener('pointermove', e => { if (!presa) return; const d = e.clientX - presa.x; if (Math.abs(d) > 6) trascinato = true; if (trascinato) $('video').scrollLeft = presa.s - d; });
+addEventListener('pointerup', () => { presa = null; });
+$('video').addEventListener('click', e => { if (trascinato) { e.preventDefault(); e.stopPropagation(); trascinato = false; } }, true);
+$('video').addEventListener('dragstart', e => e.preventDefault());
 $('file').onchange = e => { if (!e.target.files.length) return; clip = [...e.target.files]; pref.video = 'file'; salva(); elencoVideo(); };
 $('aggiungi').onclick = () => {
   const id = idVideo($('link').value);
@@ -221,20 +295,26 @@ $('aggiungi').onclick = () => {
 };
 
 const limita = n => Math.min(16, Math.max(1, n));
-const fasi = () => PROGRAMMI[pref.prog].fasi.map(f => ({ nome: f[0], sec: f[1], liv: f[2] === null ? null : limita(f[2] + pref.duro), spm: f[3] }));
+const fasi = (n = pref.prog) => PROGRAMMI[n].fasi.map(f => ({ nome: f[0], sec: f[1], liv: f[2] === null ? null : limita(f[2] + pref.duro), spm: f[3] }));
+const zona = l => !l ? 2 : l <= 3 ? 1 : l <= 5 ? 2 : l <= 7 ? 3 : 4;
 function barre(el, ff) {
-  el.replaceChildren(...ff.map(f => { const i = document.createElement('i'); i.style.flex = f.sec + ' 1 0'; i.style.height = (f.liv || 4) / Math.max(10, ...ff.map(x => x.liv || 0)) * 100 + '%'; return i; }));
+  const alto = Math.max(10, ...ff.map(x => x.liv || 0));
+  el.replaceChildren(...ff.map(f => { const i = document.createElement('i'); i.dataset.z = zona(f.liv); i.style.flex = f.sec + ' 1 0'; i.style.height = (f.liv || 4) / alto * 100 + '%'; return i; }));
 }
 function anteprima() {
   const p = PROGRAMMI[pref.prog]; $('descr').textContent = p.descr;
   $('durov').textContent = pref.duro ? (pref.duro > 0 ? '+' : '−') + Math.abs(pref.duro) + (Math.abs(pref.duro) === 1 ? ' livello' : ' livelli') : 'normale';
-  $('duro').disabled = !!p.libero; barre($('ante'), fasi());
+  $('duro').disabled = !!p.libero;
+  [...$('prog').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === pref.prog); barre(b.lastChild, fasi(i)); });
 }
-PROGRAMMI.forEach((p, i) => $('prog').add(new Option(p.nome, i)));
+PROGRAMMI.forEach((p, i) => {
+  const b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), g = document.createElement('div'), [nome, durata] = p.nome.split(', ');
+  b.className = 'p'; n.textContent = nome; d.textContent = durata || 'Senza fine'; g.className = 'barre'; g.setAttribute('aria-hidden', 'true');
+  b.append(n, d, g); b.onclick = () => { pref.prog = i; salva(); anteprima(); }; $('prog').append(b);
+});
 if (!PROGRAMMI[pref.prog]) pref.prog = 0;
-$('prog').value = pref.prog; $('duro').value = pref.duro; $('auto').checked = pref.auto; $('formato').value = pref.formato; $('velo').value = pref.velo;
+$('duro').value = pref.duro; $('auto').checked = pref.auto; $('formato').value = pref.formato; $('velo').value = pref.velo;
 $('autobox').hidden = !pref.auto;
-$('prog').onchange = e => { pref.prog = +e.target.value; salva(); anteprima(); };
 $('duro').oninput = e => { pref.duro = +e.target.value; salva(); anteprima(); };
 $('auto').onchange = e => { pref.auto = e.target.checked; $('autobox').hidden = !pref.auto; salva(); };
 $('formato').onchange = e => { pref.formato = e.target.value; salva(); };
@@ -317,13 +397,13 @@ function scrivi(k, bytes) {
 }
 function mandaLivello() {
   const n = S && S.fasi[S.k].liv; if (!n) return;
-  if (dati.finto) { avviso('Livello ' + n); return; }
-  const aMano = () => avviso('Metti il livello ' + n + ' dalla maniglia', true);
+  const aMano = () => livello('Metti\nlivello', true);
+  if (dati.finto) { pref.auto ? livello('Livello\nimpostato') : aMano(); return; }
   if (!pref.auto || !cp) { aMano(); return; }
   const x = n * 10, cmd = pref.formato === 'B' ? [4, n] : pref.formato === 'C' ? [4, x & 255, x >> 8] : [4, x];
   codaCmd = codaCmd.then(async () => {
     if (!S || S.fasi[S.k].liv !== n || !cp) return;
-    try { await scrivi(cp, [0]); await scrivi(cp, cmd); avviso('Livello ' + n + ' impostato'); }
+    try { await scrivi(cp, [0]); await scrivi(cp, cmd); livello('Livello\nimpostato'); }
     catch (_) { if (S) aMano(); }
   });
 }
@@ -429,7 +509,13 @@ function guidaVideo(attivo, spm, ora) {
 /* ---------- Allenamento ---------- */
 let S = null, blocco = null, suono = null;
 const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-function avviso(t, forte) { $('msg').textContent = t; $('msg').classList.toggle('forte', !!forte); if (S) S.avvisoT = performance.now(); }
+function avviso(t, forte, poi) {
+  $('msg').textContent = t; $('msg').classList.toggle('forte', !!forte); $('msg').classList.toggle('lungo', t.length > 45);
+  if (poi) { const b = document.createElement('b'); b.textContent = poi.nome.replace(/ \d+ di \d+$/, ''); $('msg').append(b, 'livello ' + poi.liv); }
+  if (S) S.avvisoT = performance.now();
+}
+/* Etichetta accanto al numero: in evidenza quando il livello va messo dalla maniglia */
+function livello(t, mano) { $('lnome').textContent = t; $('liv').classList.toggle('mano', !!mano); if (S) S.livT = performance.now(); }
 function bip(f) {
   if (!suono) return;
   const o = suono.createOscillator(), g = suono.createGain(); o.frequency.value = f; g.gain.value = .12;
@@ -445,8 +531,8 @@ function inizia(finto) {
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
   const sopra = pref.video === 'fiume' || pref.video === 'file';
-  $('rema').classList.toggle('sopra', sopra); $('audio').hidden = pref.video === 'fiume'; $('salta').hidden = !!S.libero; mostraTasti();
-  scrollTo(0, 0); barre($('bar'), S.fasi); avviso(finto ? 'Prova: sposta il cursore del ritmo' : 'Inizia a remare per partire', true);
+  $('rema').classList.toggle('sopra', sopra); $('audio').hidden = pref.video === 'fiume'; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
+  scrollTo(0, 0); barre($('bar'), S.fasi); livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   schermoAcceso(); apriVideo(S);
   const fs = document.documentElement.requestFullscreen;
@@ -462,7 +548,7 @@ function passo() {
   }
   const attivo = !S.pausa && ora - dati.ultimo < 5000;
   if (dati.hr && ora - dati.hrT > 8000) dati.hr = null;
-  if (attivo && !S.partito) { S.partito = true; S.liscio = dati.spm; avviso(''); mandaLivello(); }
+  if (attivo && !S.partito) { S.partito = true; S.liscio = dati.spm; avviso(dati.finto ? 'Tocca i dati per i pulsanti e il ritmo di prova' : 'Tocca i dati per i pulsanti'); mandaLivello(); }
   S.liscio += ((attivo ? dati.spm : 0) - S.liscio) * Math.min(1, dt * .8);
   if (S.partito && !S.pausa) {
     const prima = S.fasi[S.k].sec - S.t;
@@ -470,22 +556,27 @@ function passo() {
     if (attivo) S.attivoT += dt;
     if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); }
     const resta = S.fasi[S.k].sec - S.t, poi = S.fasi[S.k + 1];
-    if (poi && prima > 10 && resta <= 10) avviso('Tra 10 secondi: ' + poi.nome.toLowerCase() + ', livello ' + poi.liv, true);
+    if (poi && prima > 10 && resta <= 10) avviso('Tra 10 secondi', true, poi);
     if (!S.libero) for (const s of [3, 2, 1]) if (prima > s && resta <= s) bip(660);
     if (resta <= 0) {
       if (!poi) { finisci(); return; }
       S.k++; S.t = -resta; bip(990); mandaLivello();
     }
   }
-  if (S.avvisoT && S.partito && ora - S.avvisoT > 12000) { avviso(''); S.avvisoT = 0; }
+  if (S.avvisoT && S.partito && ora - S.avvisoT > 10000) { avviso(''); S.avvisoT = 0; }
+  if (S.livT && ora - S.livT > 15000) { livello('Livello'); S.livT = 0; }
   guidaVideo(attivo, S.liscio, ora); disegna();
 }
+const cifre = (id, t) => { $(id).textContent = t; $(id).dataset.n = String(t).length; };
 function disegna() {
   const f = S.fasi[S.k];
-  $('fnome').textContent = f.nome; $('ftempo').textContent = mmss(S.libero ? S.tot : Math.ceil(Math.max(0, f.sec - S.t)));
-  $('nl').textContent = f.liv || '–';
-  $('nsl').textContent = S.libero ? 'Colpi/min' : 'Colpi/min (' + f.spm + ')'; $('ns').textContent = Math.round(S.liscio);
-  $('nb').textContent = dati.hr || '–'; $('nt').textContent = mmss(S.tot);
+  $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; cifre('ftempo', mmss(S.libero ? S.tot : Math.ceil(Math.max(0, f.sec - S.t))));
+  $('lastra').dataset.z = zona(f.liv); cifre('nl', f.liv || '–');
+  $('nsl').textContent = S.libero ? 'Colpi/min' : 'Colpi (' + f.spm + ')'; $('ns').textContent = Math.round(S.liscio);
+  $('nb').textContent = dati.hr || '–';
+  const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
+  $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.fasi.reduce((a, x) => a + x.sec, 0));
+  $('bar').style.setProperty('--avanza', Math.min(1, S.t / f.sec));
   [...$('bar').children].forEach((e, i) => e.className = i < S.k ? 'fatta' : i === S.k ? 'ora' : '');
 }
 function finisci() {
@@ -493,21 +584,32 @@ function finisci() {
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
   try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } $('schermo').replaceChildren(); clearTimeout(tastiT);
   if (blocco) blocco.release().catch(() => {}); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  const r = [['Tempo', mmss(s.tot)], ['Vogate', dati.colpi], ['Ritmo medio', s.attivoT > 5 ? (dati.colpi / s.attivoT * 60).toFixed(1).replace('.', ',') + ' colpi/min' : '–'],
+  const r = [['Tempo', mmss(s.tot)], ['Vogate', dati.colpi], ['Colpi/min, media', s.attivoT > 5 ? (dati.colpi / s.attivoT * 60).toFixed(1).replace('.', ',') : '–'],
     ['Battiti medi', s.hrT ? Math.round(s.hrS / s.hrT) : '–'], ['Battiti massimi', s.hrM || '–']];
-  $('riep').replaceChildren(...r.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
+  $('riep').replaceChildren(...r.map(([a, b], i) => {
+    const g = document.createElement('div'), t = document.createElement('dt'), d = document.createElement('dd');
+    t.textContent = a; d.textContent = b; d.className = 'num'; g.append(t, d);
+    if (!i) {
+      const h = document.createElement('h1'); h.textContent = 'Allenamento finito'; t.className = 'soloVoce'; g.prepend(h);
+      if (!s.libero) { const p = document.createElement('div'); p.className = 'barre'; p.setAttribute('aria-hidden', 'true'); barre(p, s.fasi); [...p.children].forEach((e, n) => e.classList.toggle('manca', n > s.k)); g.append(p); }
+    }
+    return g;
+  }));
   $('rema').hidden = true; $('fine').hidden = false;
 }
 $('via').onclick = () => inizia(false);
 $('demo').onclick = () => inizia(true);
-$('pausa').onclick = () => { S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; };
+$('pausa').onclick = () => { S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; disegna(); };
 $('audio').onclick = () => { muto = !muto; if (film) film.muted = muto; $('audio').textContent = muto ? 'Audio' : 'Muto'; if (ytPronto) muto ? yt.mute() : yt.unMute(); };
 $('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.k++; S.t = 0; mandaLivello(); };
 $('stop').onclick = finisci;
-/* Con i dati sopra al video i pulsanti compaiono al tocco */
+/* Un tocco sui dati mostra i pulsanti al posto di livello e colpi; in pausa restano visibili */
 let tastiT = 0;
-function mostraTasti() { $('rema').classList.add('tasti'); clearTimeout(tastiT); tastiT = setTimeout(() => $('rema').classList.remove('tasti'), 5000); }
-$('rema').addEventListener('pointerdown', mostraTasti); $('rema').addEventListener('input', mostraTasti); $('rema').addEventListener('focusin', mostraTasti);
+function nascondiTasti() { clearTimeout(tastiT); $('rema').classList.remove('tasti'); }
+function mostraTasti() { $('rema').classList.add('tasti'); clearTimeout(tastiT); tastiT = setTimeout(() => S && S.pausa ? mostraTasti() : nascondiTasti(), 5000); }
+$('rema').addEventListener('click', e => { if (!S) return; e.target.closest('#comandi') || !$('rema').classList.contains('tasti') ? mostraTasti() : nascondiTasti(); });
+$('rema').addEventListener('input', mostraTasti);
+document.addEventListener('keydown', () => { if (S) mostraTasti(); });
 $('nuovo').onclick = () => { $('fine').hidden = true; $('avvio').hidden = false; elencoVideo(); scrollTo(0, 0); };
 </script>
 </body>
