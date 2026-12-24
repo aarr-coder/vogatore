@@ -37,7 +37,7 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 - Grafica: fondo scuro, riquadro grande con il colore della fase, tempo e livello; sotto colpi, battiti e il profilo dell'allenamento a barre alte e basse (grigio = fatto, linea bianca = sei qui). Un tocco sui dati mostra i pulsanti.
 - Colori per livello: azzurro fino a 6, blu fino a 9, giallo fino a 11, rosso da 12 (9 = ritmo tranquillo). Devono distinguersi anche con daltonismo protano: niente coppie rosso/verde, rosso chiaro con testo bianco.
 - Allenamenti personalizzati: salvati solo sul telefono (`localStorage`, `pref.programmi`) come blocchi `{ volte, fasi }`; ogni fase è `[nome, secondi, livello, colpi/min]`. La difficoltà generale non li modifica.
-- Battiti a cui puntare: calcolati dalla frequenza massima (`pref.fcmax`, solo sul telefono, mai nel codice) in base al nome della fase: Forte, Medio, Costante. Riscaldamento e recuperi non hanno obiettivo.
+- Battiti a cui puntare: calcolati dalla frequenza massima (`pref.fcmax`, solo sul telefono, mai nel codice) per ogni fase, in base al nome e, se il nome non è noto, al livello scritto nel programma. La difficoltà non li cambia. Sotto il valore attuale di colpi e battiti c'è sempre l'obiettivo.
 - Misure della striscia in `--u`, un centesimo della sua altezza: usare quella, non i pixel.
 - Livelli da 1 a 16. Se il comando fallisce, l'app dice quale livello mettere dalla maniglia.
 

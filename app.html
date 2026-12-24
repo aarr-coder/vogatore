@@ -122,15 +122,15 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #ftempo[data-n="6"]{font-size:calc(12*var(--u));line-height:1.55}
 #liv{flex:1;display:flex;align-items:center;justify-content:space-between;min-height:0}
 #lnome{font-weight:700;font-size:calc(4.4*var(--u));line-height:1.1;font-stretch:85%;white-space:pre-line}
-#nl{font-size:calc(29*var(--u));line-height:.86}
-#nl[data-n="2"]{font-size:calc(21*var(--u))}
+#nl{font-size:calc(21*var(--u));line-height:.86}
 #liv.mano{background:var(--giallo);color:var(--ink);border-radius:calc(2.6*var(--u));margin:0 calc(-1.2*var(--u)) calc(-.6*var(--u));padding:0 calc(1.8*var(--u))}
 [data-z="3"] #liv.mano{background:var(--ink);color:#fff}
-#liv.mano #nl{font-size:calc(24*var(--u))}#liv.mano #nl[data-n="2"]{font-size:calc(19*var(--u))}
-#num,#msg{height:calc(17.5*var(--u));margin:0;padding:0 calc(.8*var(--u))}
-#num{display:grid;grid-template-columns:1fr 1.15fr;gap:calc(1.4*var(--u));align-content:center}
+#liv.mano #nl{font-size:calc(19*var(--u))}
+#num,#msg{height:calc(24*var(--u));margin:0;padding:0 calc(.8*var(--u))}
+#num{display:grid;grid-template-columns:1fr 1.45fr;gap:calc(1.4*var(--u));align-content:center}
 #num small{display:block;font-weight:600;font-size:calc(3.8*var(--u));line-height:1.1;font-stretch:80%;white-space:nowrap;color:var(--testo2)}
 #num .num{font-size:calc(13*var(--u));line-height:1}
+#num .meta{margin:0;min-height:1.1em;font-weight:700;font-size:calc(5*var(--u));line-height:1.1;font-stretch:80%;white-space:nowrap;font-variant-numeric:tabular-nums}
 #msg{align-content:center;font-weight:600;font-size:calc(4.4*var(--u));line-height:1.12;font-stretch:88%}
 #msg.lungo{font-size:calc(3.6*var(--u))}
 #msg b{display:block;font-weight:700;font-size:calc(6.6*var(--u));font-stretch:80%}
@@ -161,7 +161,6 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .sopra #num,.sopra #msg,.sopra #corso,.sopra #prova{background:rgba(14,17,19,.8);border-radius:calc(3*var(--u))}
 .sopra #prova{padding:calc(.8*var(--u)) calc(1.4*var(--u))}
 .sopra #corso{padding:calc(1.2*var(--u))}
-.sopra #liv:not(.mano) #nl:not([data-n="2"]){font-size:calc(25*var(--u))}
 @media (orientation:portrait){.sopra #pan{top:auto;left:0;right:0;width:auto;height:60dvh}}
 
 /* ---------- Riepilogo ---------- */
@@ -241,8 +240,8 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 </div>
 <p id="msg" role="status"></p>
 <div id="num">
-<div><small id="nsl"></small><div class="num" id="ns"></div></div>
-<div><small id="nbl">Battiti</small><div class="num" id="nb"></div></div>
+<div><small>Colpi/min</small><div class="num" id="ns"></div><p class="meta" id="nsm"></p></div>
+<div><small>Battiti</small><div class="num" id="nb"></div><p class="meta" id="nbm"></p></div>
 </div>
 <div id="comandi">
 <div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="stop">Fine</button></div>
@@ -366,13 +365,18 @@ const limita = n => Math.min(16, Math.max(1, n));
 const espandi = blocchi => blocchi.flatMap(b => b.volte > 1 ? ripeti(b.volte, ...b.fasi) : b.fasi);
 const suo = id => pref.programmi.find(p => p.id === id);
 const programma = id => { const p = suo(id); return p ? { nome: p.nome, scopo: p.scopo, descr: 'Creato da te.', mio: true, fasi: espandi(p.blocchi) } : PROGRAMMI[id]; };
-const inFasi = (ff, duro = 0) => ff.map(f => ({ nome: f[0], sec: f[1], liv: f[2] === null ? null : limita(f[2] + duro), spm: f[3] }));
+const inFasi = (ff, duro = 0) => ff.map(f => ({ nome: f[0], sec: f[1], base: f[2], liv: f[2] === null ? null : limita(f[2] + duro), spm: f[3] }));
 const fasi = (id = pref.prog) => { const p = programma(id); return inFasi(p.fasi, p.mio ? 0 : pref.duro); };
-/* Battiti a cui puntare, in parti della frequenza massima. Riscaldamento e recuperi non hanno obiettivo. */
+/* Battiti a cui puntare, in parti della frequenza massima: prima il nome della fase, poi il livello scritto nel programma.
+   La difficoltà non li cambia. Nei recuperi brevi i battiti non fanno in tempo a scendere. */
 const obiettivo = f => {
-  const m = +pref.fcmax, n = f.nome.replace(/ \d+ di \d+$/, '').trim().toLowerCase();
+  const m = +pref.fcmax, n = f.nome.replace(/ \d+ di \d+$/, '').trim().toLowerCase(), l = f.base;
   if (!(m >= 120 && m <= 220)) return '';
-  const q = n === 'forte' ? (f.sec < 180 ? [.85, .92] : [.88, .95]) : n === 'medio' ? [.8, .87] : n === 'costante' || n === 'passo costante' ? [.65, .75] : null;
+  const q = n === 'riscaldamento' || n === 'defaticamento' ? [.55, .7]
+    : ['recupero', 'piano', 'leggero', 'discesa'].includes(n) ? (f.sec < 60 ? [.8, .9] : f.sec <= 90 ? [.7, .85] : [.65, .75])
+    : n === 'forte' ? (f.sec < 180 ? [.85, .92] : [.88, .95]) : n === 'medio' ? [.8, .87]
+    : n === 'costante' || n === 'passo costante' ? [.65, .75]
+    : !l ? null : l <= 6 ? [.6, .7] : l <= 9 ? [.7, .8] : l <= 11 ? [.8, .87] : [.85, .92];
   return q ? q.map(x => Math.round(m * x)).join('–') : '';
 };
 const zona = l => !l ? 2 : l <= 6 ? 1 : l <= 9 ? 2 : l <= 11 ? 3 : 4;
@@ -725,13 +729,13 @@ function passo() {
   guidaVideo(attivo, S.liscio, ora); disegna();
 }
 const cifre = (id, t) => { $(id).textContent = t; $(id).dataset.n = String(t).length; };
+const meta = (id, t) => { $(id).textContent = t ? '→ ' + t : ''; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + t : ''); };
 function disegna() {
   const f = S.fasi[S.k];
   $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; cifre('ftempo', mmss(S.libero ? S.tot : Math.ceil(Math.max(0, f.sec - S.t))));
   $('lastra').dataset.z = zona(f.liv); cifre('nl', f.liv || '–');
-  $('nsl').textContent = S.libero ? 'Colpi/min' : 'Colpi (' + f.spm + ')'; $('ns').textContent = Math.round(S.liscio);
-  const ob = obiettivo(f); $('nbl').textContent = ob ? '♥\uFE0E ' + ob : 'Battiti'; $('nbl').setAttribute('aria-label', ob ? 'Battiti, obiettivo ' + ob : 'Battiti');
-  $('nb').textContent = dati.hr || '–';
+  $('ns').textContent = Math.round(S.liscio); meta('nsm', S.libero ? '' : f.spm);
+  $('nb').textContent = dati.hr || '–'; meta('nbm', obiettivo(f));
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.fasi.reduce((a, x) => a + x.sec, 0));
   $('bar').style.setProperty('--avanza', Math.min(1, S.t / f.sec));
