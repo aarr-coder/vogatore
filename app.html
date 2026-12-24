@@ -147,13 +147,15 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .tasti #comandi{display:grid}.tasti #liv,.tasti #num,.tasti #msg{display:none!important}
 .tasti #prova:not([hidden]){display:block}.tasti.finto #corso{display:none}
 /* Profilo: spento = già fatto, a colori = da fare, linea bianca = sei qui */
-#bar{height:calc(16*var(--u))}
+#corso{--hb:16}#corso.gara{--hb:10.5}
+#bar{height:calc(var(--hb)*var(--u))}
 #bar i{border-radius:calc(.5*var(--u)) calc(.5*var(--u)) 0 0}
 #bar i.fatta{background:var(--fatto)}
 #bar i.ora{position:relative;border-radius:0;background:linear-gradient(90deg,var(--fatto) calc(var(--avanza)*100%),var(--c) 0)}
-#bar i.ora::after{content:"";position:absolute;bottom:0;left:calc(var(--avanza)*100%);width:calc(.8*var(--u));height:calc(16*var(--u));margin-left:calc(-.4*var(--u));background:#fff;border-radius:calc(.4*var(--u));box-shadow:0 0 0 calc(.35*var(--u)) var(--ink)}
+#bar i.ora::after{content:"";position:absolute;bottom:0;left:calc(var(--avanza)*100%);width:calc(.8*var(--u));height:calc(var(--hb)*var(--u));margin-left:calc(-.4*var(--u));background:#fff;border-radius:calc(.4*var(--u));box-shadow:0 0 0 calc(.35*var(--u)) var(--ink)}
 #corso p{margin:calc(1*var(--u)) calc(.8*var(--u)) 0;font-weight:600;font-size:calc(4*var(--u));line-height:1.1;color:var(--testo2);font-variant-numeric:tabular-nums}
 #corso p b{color:#fff}
+#corso #ombra{display:flex;justify-content:space-between;gap:calc(1*var(--u));white-space:nowrap;font-stretch:80%;color:#fff}#corso #ombra[hidden]{display:none}#omdist{min-width:0;overflow:hidden;text-overflow:ellipsis}#ombra.avanti b{color:var(--giallo)}
 @media (orientation:portrait){#rema{grid-template-columns:minmax(0,1fr);grid-template-rows:56.25vw minmax(0,1fr)}}
 /* Paesaggi e video dal telefono: schermo intero con i dati sopra */
 #rema.sopra{display:block}
@@ -230,6 +232,9 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <p id="descr"></p>
 <label class="t" for="duro">Difficoltà: <output id="durov"></output></label>
 <input type="range" id="duro" min="-3" max="5" step="1" value="0">
+<label class="t" for="sfida">Gara contro la tua ombra</label>
+<select id="sfida"><option value="no">Nessuna gara</option><option value="meglio">Il tuo migliore</option><option value="ultimo">Il tuo ultimo</option></select>
+<p id="sfidamsg" role="status"></p>
 </div>
 <details><summary>Altre impostazioni</summary>
 <label class="t" for="link">Aggiungi un video YouTube</label>
@@ -277,7 +282,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="stop">Fine</button></div>
 <div id="prova" hidden><label for="finto">Ritmo di prova</label><input type="range" id="finto" min="0" max="36" value="20"></div>
 </div>
-<div id="corso"><div class="barre" id="bar" aria-hidden="true"></div><p><b id="nt"></b> <span id="ntd"></span></p></div>
+<div id="corso"><div class="barre" id="bar" aria-hidden="true"></div><p><b id="nt"></b> <span id="ntd"></span></p><p id="ombra" hidden><b id="omdist"></b><span id="omvog"></span></p></div>
 </div></section>
 </main>
 
@@ -345,7 +350,8 @@ const PAESAGGI = ['campagna', 'canale', 'fiume'], in3D = id => id === 'campagna'
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate' };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no' };
+let storicoPronto = false;
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 const salva = () => { try { localStorage.setItem('vogatore', JSON.stringify(pref)); } catch (_) {} };
 
@@ -362,7 +368,7 @@ function idVideo(t) {
 }
 /* Il 3D si scarica solo se lo si sceglie, già dalla pagina iniziale */
 let modulo3D = null;
-function carica3D() { return modulo3D ||= import('./canale3d.js?v=3').catch(e => { modulo3D = null; throw e; }); }
+function carica3D() { return modulo3D ||= import('./canale3d.js?v=4').catch(e => { modulo3D = null; throw e; }); }
 let clip = [];
 function elencoVideo() {
   if (![...VIDEO, ...pref.miei].some(v => v[0] === pref.video) || (pref.video === 'file' && !clip.length)) pref.video = VIDEO[0][0];
@@ -440,7 +446,7 @@ const minuti = ff => { const t = ff.reduce((a, f) => a + f[1], 0); return t % 60
 function anteprima() {
   const p = programma(pref.prog), fermo = !!(p.libero || p.mio), scorri = $('prog').scrollLeft; $('descr').textContent = p.descr;
   $('durov').textContent = p.mio ? 'come l\'hai creato' : pref.duro ? (pref.duro > 0 ? '+' : '−') + Math.abs(pref.duro) + (Math.abs(pref.duro) === 1 ? ' livello' : ' livelli') : 'normale';
-  $('duro').disabled = fermo;
+  $('duro').disabled = fermo; if (storicoPronto) dilloSfida();
   $('prog').replaceChildren($('crea'), ...[...pref.programmi.map(x => x.id), ...[...PROGRAMMI.keys()].sort((a, b) => !!PROGRAMMI[b].primo - !!PROGRAMMI[a].primo)].map(id => {
     const x = programma(id), q = document.createElement('div'), b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), g = document.createElement('div'), o = document.createElement('small');
     q.className = 'q'; o.className = 'scopo'; o.textContent = x.scopo || ''; b.className = 'p'; n.textContent = x.mio ? x.nome : x.nome.split(', ')[0]; d.textContent = x.libero ? 'Senza fine' : minuti(x.fasi);
@@ -537,17 +543,69 @@ $('edsalva').onclick = () => {
 
 /* ---------- Storico e record ----------
    Una riga per allenamento: d inizio (ms), n nome, t secondi, v vogate, a secondi remati, m e x battiti medi e massimi,
-   l livello previsto più alto, f completato senza saltare fasi. Resta solo sul telefono. */
+   l livello previsto più alto, f completato senza saltare fasi, o vogate in ogni tratto di 10 secondi,
+   g impronta di durate e livelli (per la gara contro l'ombra). Resta solo sul telefono. */
 const leggi = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
 const scriviDati = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); return true; } catch (_) { return false; } };
 const num = (x, max) => typeof x === 'number' && isFinite(x) && x >= 0 && x <= max;
 const rigaOk = x => !!x && num(x.d, 1e14) && x.d > 0 && typeof x.n === 'string' && num(x.t, 86400) && num(x.v, 1e5) && num(x.a, 86400) && num(x.m, 260) && num(x.x, 260) && num(x.l, 16);
-const pulita = x => ({ d: x.d, n: x.n.slice(0, 40), t: x.t, v: x.v, a: x.a, m: x.m, x: x.x, l: x.l, f: !!x.f });
+const pulita = x => {
+  const y = { d: x.d, n: x.n.slice(0, 40), t: x.t, v: x.v, a: x.a, m: x.m, x: x.x, l: x.l, f: !!x.f };
+  if (typeof x.g === 'string' && /^[a-z0-9]{1,16}$/.test(x.g) && Array.isArray(x.o) && x.o.length && x.o.length <= 1440 && x.o.every(n => Number.isInteger(n) && n >= 0 && n <= 60)) { y.g = x.g; y.o = [...x.o]; }
+  return y;
+};
 let storico = (Array.isArray(leggi('vogatore-storico')) ? leggi('vogatore-storico') : []).filter(rigaOk).sort((a, b) => b.d - a.d);
 const salvaStorico = () => scriviDati('vogatore-storico', storico);
-const riga = (s, f) => ({ d: s.inizio, n: s.nome, t: Math.round(s.tot), v: dati.colpi, a: Math.round(s.attivoT), m: s.hrT ? Math.round(s.hrS / s.hrT) : 0, x: s.hrM, l: Math.max(0, ...s.fasi.map(q => q.liv || 0)), f });
+const riga = (s, f) => ({ d: s.inizio, n: s.nome, t: Math.round(s.tot), v: dati.colpi, a: Math.round(s.attivoT), m: s.hrT ? Math.round(s.hrS / s.hrT) : 0, x: s.hrM, l: Math.max(0, ...s.fasi.map(q => q.liv || 0)), f, ...(s.libero ? {} : { g: impronta(s.fasi), o: s.via.map((n, i) => n - (i ? s.via[i - 1] : 0)) }) });
 /* Se Chrome si chiude durante un allenamento, l'ultimo salvataggio provvisorio entra nello storico */
 { const c = leggi('vogatore-corso'); if (rigaOk(c) && c.t >= 60 && !storico.some(x => x.d === c.d)) { storico.unshift(pulita(c)); salvaStorico(); } try { localStorage.removeItem('vogatore-corso'); } catch (_) {} }
+
+/* ---------- Gara contro l'ombra ----------
+   Si confrontano le vogate con un allenamento completato con le stesse durate e gli stessi livelli.
+   Un'ombra è una linea spezzata: t secondi, v vogate fatte fin lì, m battiti medi. */
+const impronta = ff => { let h = 5381; for (const c of ff.map(f => f.sec + '/' + (f.liv || 0)).join(' ')) h = Math.imul(h, 33) + c.charCodeAt(0) >>> 0; return h.toString(36); };
+const avversari = () => { const g = impronta(fasi()); return programma(pref.prog).libero ? [] : storico.filter(x => x.f && x.o && x.g === g); };
+const avversario = () => { const ll = avversari(); return pref.ombra === 'no' || !ll.length ? null : pref.ombra === 'ultimo' ? ll[0] : migliore(ll, x => x.v); };
+function ombraDa(x) {
+  const t = [0], v = [1]; let n = 0;
+  /* I colpi interi stanno in media mezzo colpo sotto il valore vero */
+  x.o.forEach((q, i) => { n += q; if ((i + 1) * 10 < x.t) { t.push((i + 1) * 10); v.push(n + .5); } }); t.push(x.t); v.push(x.v);
+  return { t, v, m: x.m, tot: x.v };
+}
+/* Con la prova, se manca un allenamento da sfidare, l'ombra segue i ritmi del programma */
+function ombraFinta(ff) { const t = [0], v = [0]; ff.forEach((f, i) => { t.push(t[i] + f.sec); v.push(v[i] + f.sec * f.spm / 60); }); return { t, v, m: 0, tot: Math.round(v[v.length - 1]) }; }
+function lungo(a, b, x) {
+  const n = a.length - 1; if (x <= a[0]) return b[0];
+  if (x >= a[n]) return b[n] + (a[n] > 0 ? (x - a[n]) * b[n] / a[n] : 0);
+  let i = 1; while (a[i] < x) i++; return b[i - 1] + (b[i] - b[i - 1]) * (x - a[i - 1]) / (a[i] - a[i - 1] || 1);
+}
+const conta = (n, segno) => (segno ? n > 0 ? '+' : n < 0 ? '−' : '' : '') + Math.abs(n) + (Math.abs(n) === 1 ? ' vogata' : ' vogate');
+function dilloSfida() {
+  const p = programma(pref.prog), ll = avversari(), x = avversario(); $('sfida').value = pref.ombra; $('sfida').disabled = !!p.libero;
+  $('sfidamsg').textContent = p.libero ? 'Con Libero non c\'è un programma da confrontare.' : pref.ombra === 'no' ? (ll.length ? 'Puoi sfidare ' + (ll.length === 1 ? 'il tuo allenamento già completato.' : 'uno dei tuoi ' + ll.length + ' allenamenti completati.') : 'Rivedi un tuo allenamento come una barca da battere.')
+    : x ? 'Sfidi: ' + giorno(x.d, true) + ', ' + conta(x.v) + '.' : 'Prima completa questo allenamento con questi livelli: diventerà la tua ombra. Con "Prova senza vogatore" ne vedi una di esempio.';
+}
+function gara(ora) {
+  const o = S.ombra; if (!o) return;
+  const mie = dati.colpi + (dati.finto ? dati.resto : dati.colpi ? Math.min(.95, (ora - dati.ultimo) / 60000 * dati.spm) : 0);
+  S.gap = S.partito ? mie - lungo(o.t, o.v, S.tot) : 0;
+  const sec = Math.round(Math.abs(lungo(o.v, o.t, mie) - S.tot)), pari = Math.abs(S.gap) < 1 || !sec, n = Math.round(S.gap);
+  const nota = S.interT && ora - S.interT < 8000;
+  if (!nota && ora - (S.garaT || 0) < 900) return; S.garaT = ora;
+  $('ombra').classList.toggle('avanti', !nota && !pari && S.gap > 0);
+  $('omdist').textContent = nota ? S.inter[0] : pari ? 'Pari con l\'ombra' : (S.gap > 0 ? 'Avanti ' : 'Dietro ') + (sec < 60 ? sec + ' s' : mmss(sec)); $('omvog').textContent = nota ? S.inter[1] : pari ? '' : Math.abs(n) > 9 ? conta(n, true).replace('vogate', 'vog.') : conta(n, true);
+}
+/* A fine fase: le tue vogate in quel tratto contro quelle dell'ombra */
+function intermedio(f, ora) {
+  const o = S.ombra, fine = S.tot - S.t, mie = dati.colpi - S.colpiFase; S.colpiFase = dati.colpi; if (!o || f.sec < 60) return;
+  S.inter = [f.nome, conta(Math.round(mie - lungo(o.t, o.v, fine) + lungo(o.t, o.v, fine - f.sec)), true).split(' ')[0]]; S.interT = ora;
+}
+function esitoGara(s, completo) {
+  const o = s.ombra; if (!o || !s.partito) return '';
+  if (!completo) { const n = Math.round(s.gap || 0); return ' Gara interrotta: eri ' + (n ? (n > 0 ? 'avanti di ' : 'dietro di ') + conta(n) : 'pari') + '.'; }
+  const n = dati.colpi - o.tot, b = s.hrT && o.m ? Math.round(s.hrS / s.hrT) - o.m : null;
+  return ' ' + (n > 0 ? 'Hai battuto l\'ombra di ' + conta(n) + '.' : n < 0 ? 'L\'ombra ha vinto di ' + conta(n) + '.' : 'Pari con l\'ombra.') + (b === null ? '' : b ? ' Battiti medi: ' + Math.abs(b) + ' in ' + (b < 0 ? 'meno' : 'più') + ' dell\'altra volta.' : ' Battiti medi uguali all\'altra volta.');
+}
 
 const ritmo = x => x.a >= 600 ? x.v / x.a * 60 : 0;
 const migliore = (ll, val) => ll.reduce((a, x) => val(x) > (a ? val(a) : 0) ? x : a, null);
@@ -576,6 +634,7 @@ function archivia(s, completo, finto) {
 }
 const crea = (tag, testo, classe) => { const e = document.createElement(tag); if (testo !== undefined) e.textContent = testo; if (classe) e.className = classe; return e; };
 let tutteRighe = false;
+storicoPronto = true; dilloSfida(); $('sfida').onchange = e => { pref.ombra = e.target.value; salva(); dilloSfida(); };
 function disegnaStoria() {
   const vuoto = !storico.length, tot = storico.reduce((a, x) => a + x.t, 0), min = Math.round(tot / 60);
   $('stdati').hidden = vuoto;
@@ -775,11 +834,11 @@ async function apri3D(sess) {
   try {
     const m = await Promise.race([carica3D(), pausaMs(15000).then(() => { throw new Error('scaricamento troppo lento'); })]);
     await pausaMs(60); if (S !== sess) return;
-    const x = scena3D = m.creaCanale($('schermo'), { paesaggio: pref.video, momento: pref.momento, stagione: pref.stagione }); let prima = performance.now();
+    const x = scena3D = m.creaCanale($('schermo'), { paesaggio: pref.video, momento: pref.momento, stagione: pref.stagione, ombra: !!sess.ombra }); let prima = performance.now();
     $('schermo').firstChild.addEventListener('webglcontextlost', () => { if (scena3D === x) riserva('scheda grafica persa'); });
     const giro = ora => {
       if (S !== sess || scena3D !== x) return;
-      try { x.passo((ora - prima) / 1000, S.liscio); } catch (e) { riserva(e); return; }
+      try { const o = S.ombra; x.passo((ora - prima) / 1000, S.liscio, o && { d: -(S.gap || 0), colpi: S.partito && !S.pausa ? (lungo(o.t, o.v, S.tot + 5) - lungo(o.t, o.v, Math.max(0, S.tot - 5))) * 60 / Math.min(10, S.tot + 5) : 0 }); } catch (e) { riserva(e); return; }
       prima = ora; requestAnimationFrame(giro);
     };
     requestAnimationFrame(giro);
@@ -859,7 +918,9 @@ document.addEventListener('visibilitychange', () => { if (S && !document.hidden)
 function inizia(finto) {
   if (!finto && !(dati.base !== null)) { stato('Prima collega il vogatore e dai un colpo, oppure usa la prova senza vogatore.'); return; }
   Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 });
-  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0 };
+  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], colpiFase: 0, ombra: null };
+  { const x = avversario(); if (pref.ombra !== 'no' && !S.libero) S.ombra = x ? ombraDa(x) : finto ? ombraFinta(S.fasi) : null; }
+  $('ombra').hidden = !S.ombra; $('corso').classList.toggle('gara', !!S.ombra);
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
   const paesaggio = PAESAGGI.includes(pref.video), sopra = paesaggio || pref.video === 'file';
@@ -884,7 +945,7 @@ function passo() {
   S.liscio += ((attivo ? dati.spm : 0) - S.liscio) * Math.min(1, dt * .8);
   if (S.partito && !S.pausa) {
     const prima = S.fasi[S.k].sec - S.t;
-    S.t += dt; S.tot += dt;
+    S.t += dt; S.tot += dt; while (S.tot >= (S.via.length + 1) * 10) S.via.push(dati.colpi);
     if (attivo) S.attivoT += dt;
     if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); }
     if (!dati.finto && S.tot >= 60 && S.tot - S.bozzaT >= 15) { S.bozzaT = S.tot; scriviDati('vogatore-corso', riga(S, false)); }
@@ -893,12 +954,12 @@ function passo() {
     if (!S.libero) for (const s of [3, 2, 1]) if (prima > s && resta <= s) bip(660);
     if (resta <= 0) {
       if (!poi) { finisci(true); return; }
-      S.k++; S.t = -resta; bip(990); mandaLivello();
+      const f = S.fasi[S.k]; S.k++; S.t = -resta; bip(990); mandaLivello(); intermedio(f, ora);
     }
   }
   if (S.avvisoT && S.partito && ora - S.avvisoT > 10000) { avviso(''); S.avvisoT = 0; }
   if (S.livT && ora - S.livT > 15000) { livello('Livello'); S.livT = 0; }
-  guidaVideo(attivo, S.liscio, ora); disegna();
+  gara(ora); guidaVideo(attivo, S.liscio, ora); disegna();
 }
 const cifre = (id, t) => { $(id).textContent = t; $(id).dataset.n = String(t).length; };
 const meta = (id, t) => { $(id).textContent = t ? '→ ' + t : ''; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + t : ''); };
@@ -915,7 +976,7 @@ function disegna() {
 }
 function finisci(completo) {
   clearInterval(S.timer); const s = S; S = null;
-  $('esito').textContent = archivia(s, completo === true && !s.saltato, dati.finto);
+  const intero = completo === true && !s.saltato; $('esito').textContent = archivia(s, intero, dati.finto) + esitoGara(s, intero);
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
   try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } chiudi3D(); $('schermo').replaceChildren(); clearTimeout(tastiT);
   if (blocco) blocco.release().catch(() => {}); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -936,7 +997,7 @@ $('via').onclick = () => inizia(false);
 $('demo').onclick = () => inizia(true);
 $('pausa').onclick = () => { S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; disegna(); };
 $('audio').onclick = () => { muto = !muto; if (film) film.muted = muto; $('audio').textContent = muto ? 'Audio' : 'Muto'; if (ytPronto) muto ? yt.mute() : yt.unMute(); };
-$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; S.k++; S.t = 0; mandaLivello(); };
+$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('corso').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
 $('stop').onclick = finisci;
 /* Un tocco sui dati mostra i pulsanti al posto di livello e colpi; in pausa restano visibili */
 let tastiT = 0;
@@ -945,7 +1006,7 @@ function mostraTasti() { $('rema').classList.add('tasti'); clearTimeout(tastiT);
 $('rema').addEventListener('click', e => { if (!S) return; e.target.closest('#comandi') || !$('rema').classList.contains('tasti') ? mostraTasti() : nascondiTasti(); });
 $('rema').addEventListener('input', mostraTasti);
 document.addEventListener('keydown', () => { if (S) mostraTasti(); });
-$('nuovo').onclick = () => { $('fine').hidden = true; $('avvio').hidden = false; elencoVideo(); scrollTo(0, 0); };
+$('nuovo').onclick = () => { $('fine').hidden = true; $('avvio').hidden = false; elencoVideo(); dilloSfida(); scrollTo(0, 0); };
 </script>
 </body>
 </html>

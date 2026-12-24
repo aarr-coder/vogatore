@@ -377,7 +377,7 @@ function rumore() {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
-export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stagione = 'estate' } = {}) {
+export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stagione = 'estate', ombra = false } = {}) {
   const PA = PAESAGGI[paesaggio] || PAESAGGI.canale;
   const M = MOMENTI[momento] || MOMENTI.mattino, neve = stagione === 'inverno'; SOLE = new T.Vector3(...M.sole).normalize(); scegliStagione(TAVOLE[stagione] ? stagione : 'estate');
   const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), tela = R.domElement;
@@ -459,18 +459,31 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
 
   /* La nostra barca e i remi */
   const barca = new T.Group(); scena.add(barca);
-  { const m = new Mucchio(caso(3)); m.asciutto = true; const mog = tinta('#8a4a26'), chiaro = tinta('#c58a4e'), n = 14, w = t => .5 * Math.pow(1 - t, .62), z = t => .9 - t * 4.3, y = t => .36 + t * t * .16;
+  const scafo = (dove, mt) => { const m = new Mucchio(caso(3)); m.asciutto = true; const mog = tinta('#8a4a26'), chiaro = tinta('#c58a4e'), n = 14, w = t => .5 * Math.pow(1 - t, .62), z = t => .9 - t * 4.3, y = t => .36 + t * t * .16;
     for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n;
       for (let k = 0; k < 6; k++) { const u = k / 3 - 1, v = (k + 1) / 3 - 1, q = (t, s) => [w(t) * s, y(t) + .07 * (1 - s * s), z(t)]; const c = (k % 2 ? mog : chiaro.clone().lerp(mog, .45)); if (a > .28) { m.quad(q(a, u), q(a, v), q(b, v), q(b, u), c); } }
       for (const s of [-1, 1]) { const A = [w(a) * s, y(a), z(a)], B = [w(b) * s, y(b), z(b)], C = [w(b) * s * .7, -.05, z(b)], D = [w(a) * s * .7, -.05, z(a)]; s > 0 ? m.quad(A, D, C, B, mog) : m.quad(A, B, C, D, mog);
         const o = .045, E = [A[0] + s * o, A[1] + .05, A[2]], F = [B[0] + s * o, B[1] + .05, B[2]], G = [B[0] - s * o * .6, B[1] + .05, B[2]], H = [A[0] - s * o * .6, A[1] + .05, A[2]]; s > 0 ? m.quad(H, E, F, G, chiaro) : m.quad(E, H, G, F, chiaro);
         if (a <= .28) { const I = [w(a) * s * .8, .02, z(a)], J = [w(b) * s * .8, .02, z(b)]; s > 0 ? m.quad(H, G, J, I, mog.clone().multiplyScalar(.6)) : m.quad(H, I, J, G, mog.clone().multiplyScalar(.6)); } }
     }
-    m.scatola(0, .5, -2.95, .03, .16, .03, tinta('#e0b04a')); barca.add(m.oggetto(mat)); }
-  const remi = [-1, 1].map(s => { const m = new Mucchio(caso(4)); m.asciutto = true; const leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.5, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * .95, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mat); o.position.set(s * .42, .5, -2); o.rotation.order = 'YZX'; barca.add(o); return o; });
+    m.scatola(0, .5, -2.95, .03, .16, .03, tinta('#e0b04a')); dove.add(m.oggetto(mt)); };
+  scafo(barca, mat);
+  const REMI = -1.4; /* dove stanno gli scalmi: più è negativo, più sono verso prua */
+  const faiRemi = (dove, mt) => [-1, 1].map(s => { const m = new Mucchio(caso(4)); m.asciutto = true; const leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.5, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * .95, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mt); o.position.set(s * .42, .5, REMI); o.rotation.order = 'YZX'; dove.add(o); return o; });
+  const remi = faiRemi(barca, mat);
+  /* La barca ombra: un allenamento passato, trasparente e un po' luminosa, con chi rema a bordo */
+  let om = null;
+  if (ombra) {
+    const mt = new T.MeshLambertMaterial({ transparent: true, opacity: .86, color: '#cfe1ff', emissive: '#86b0ff', emissiveIntensity: M.notte > .5 ? .4 : .75 }); mt.onBeforeCompile = mat.onBeforeCompile;
+    const g = new T.Group(), busto = new T.Group(), m = new Mucchio(caso(6)), c = tinta('#f2f6ff'); m.asciutto = true; scafo(g, mt);
+    /* Una bandierina a poppa, per ritrovarla da lontano */
+    m.scatola(0, -.1, 1.9, .03, 1.75, .03, c); for (const q of [-1, 1]) m.tri([0, 1.62, 1.9], q > 0 ? [0, 1.2, 1.9] : [.75, 1.41, 1.9], q > 0 ? [.75, 1.41, 1.9] : [0, 1.2, 1.9], tinta('#ffd91f'), 0);
+    m.forma(new T.CylinderGeometry(.2, .15, .62, 8), new T.Matrix4().setPosition(0, .34, 0), c); m.forma(new T.IcosahedronGeometry(.14, 1), new T.Matrix4().setPosition(0, .84, 0), c);
+    busto.add(m.oggetto(mt)); busto.position.set(0, .42, -.8); g.add(busto); scena.add(g); om = { g, busto, remi: faiRemi(g, mt), giro: .1, z: -3.2 };
+  }
   const cerchi = Array.from({ length: 10 }, () => { const o = new T.Mesh(new T.RingGeometry(.82, 1, 28), new T.MeshBasicMaterial({ color: { notte: '#5f7396', tramonto: '#f0b48c' }[momento] || '#f5f1e4', transparent: true, opacity: 0, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = .012; o.visible = false; o.userData.eta = 9; scena.add(o); return o; }); let nc = 0;
   /* Anatre che nuotano piano e si spostano al nostro arrivo */
-  const anatre = [0, 1].map(k => { const m = new Mucchio(caso(20 + k)); m.asciutto = true; if (PA.animali === 'cigni') { cigno(m, 0, 0); if (k) { cigno(m, .9, .8); for (const q of [[.2, 1.4], [-.3, 1.9], [.5, 2.1]]) cigno(m, ...q, .45); } } else [[0, 0, '#1f5a45'], [.55, .7, '#7a6248'], [-.4, 1.1, '#7a6248']].forEach(q => anatra(m, ...q)); const o = m.oggetto(mat); o.position.set(k ? 2.2 : -2.1, 0, -40 - k * 75); scena.add(o); return o; });
+  const anatre = [0, 1].map(k => { const m = new Mucchio(caso(20 + k)); m.asciutto = true; if (PA.animali === 'cigni') { cigno(m, 0, 0); if (k) { cigno(m, .9, .8); for (const q of [[.2, 1.4], [-.3, 1.9], [.5, 2.1]]) cigno(m, ...q, .45); } } else [[0, 0, '#1f5a45'], [.55, .7, '#7a6248'], [-.4, 1.1, '#7a6248']].forEach(q => anatra(m, ...q)); const o = m.oggetto(mat); o.position.set(k || ombra ? 2.2 : -2.1, 0, -40 - k * 75); scena.add(o); return o; });
 
   /* Neve, petali o foglie portati dal vento */
   const volo = { inverno: [420, '#ffffff', .09, 1.1], primavera: [70, '#f8d3de', .08, .5], autunno: [60, '#d98a2f', .12, .8] }[STAG]; let fiocchi = null;
@@ -500,7 +513,8 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
   /* Il primo disegno mostra tutto, così ogni pezzo è già pronto nella scheda grafica e non ci sono scatti dopo */
   misura(); posa(); occhio.position.set(0, 1.42, .55); disegna(); pezzi.forEach(o => { o.visible = fila.includes(o); });
 
-  function passo(dt, colpi) {
+  /* fantasma: { d: vogate di vantaggio dell'ombra, colpi: il suo ritmo } */
+  function passo(dt, colpi, fantasma) {
     dt = Math.min(.1, Math.max(0, dt)); tempo += dt;
     if (el.clientWidth !== W || el.clientHeight !== H) misura();
     if (dt > 0 && dt < .1) { media += (dt * 1000 - media) * .03; conta += dt; }
@@ -514,12 +528,20 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     U.uT.value = tempo % 3600; if (fiocchi) fiocchi.material.uniforms.uPasso.value = s % 34; U.uS.value = s % 64; U.uCurva.value = PA.curve.reduce((a, [k, w, f]) => a + k * Math.sin(s * w + f), 0);
     lontano.rotation.y = PA.curve.reduce((a, [k, w, f]) => a + 2 * k / w * Math.cos(s * w + f), 0);
     /* Remi: in acqua si spinge, fuori si torna avanti */
-    const mor = t => t * t * (3 - 2 * t), a = spinge ? .62 - 1.2 * mor(q / .4) : -.58 + 1.2 * mor((q - .4) / .6), su = spinge ? -.21 : -.21 + .3 * Math.sin((q - .4) / .6 * Math.PI);
-    remi.forEach((o, i) => { const l = i ? 1 : -1; o.rotation.set(spinge ? 0 : 1.2 * Math.sin((q - .4) / .6 * Math.PI), l * a, l * su); });
-    if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (.42 + Math.cos(an) * 2.35), .012, -2 - Math.sin(an) * 2.35); o.userData.eta = 0; }
+    const mor = t => t * t * (3 - 2 * t), voga = (rr, q) => { const spinge = q < .4, a = spinge ? .62 - 1.2 * mor(q / .4) : -.58 + 1.2 * mor((q - .4) / .6), su = spinge ? -.21 : -.21 + .3 * Math.sin((q - .4) / .6 * Math.PI);
+      rr.forEach((o, i) => { const l = i ? 1 : -1; o.rotation.set(spinge ? 0 : 1.2 * Math.sin((q - .4) / .6 * Math.PI), l * a, l * su); }); };
+    voga(remi, q);
+    if (om && fantasma) {
+      /* Distanze accorciate, così l'ombra resta in vista: alla pari è di fianco alla prua, poi si allontana sempre meno */
+      const f = Math.max(-1e3, Math.min(1e3, fantasma.d)), meta = -3.2 - Math.sign(f) * 40 * (1 - Math.exp(-Math.abs(f) * 4 / 40)); om.z += (meta - om.z) * Math.min(1, dt * 1.6);
+      if (fantasma.colpi > 2) om.giro += dt * fantasma.colpi / 60; const p = om.giro % 1; voga(om.remi, p);
+      om.busto.rotation.x = p < .4 ? -.35 + .75 * mor(p / .4) : .4 - .75 * mor((p - .4) / .6);
+      om.g.position.set(-1.5 - 1.2 * Math.exp(-(om.z * om.z) / 90), Math.sin(tempo * 1.1 + 2) * .012, om.z); om.g.visible = om.z < 5;
+    }
+    if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (.42 + Math.cos(an) * 2.35), .012, REMI - Math.sin(an) * 2.35); o.userData.eta = 0; }
     dentro = spinge;
     cerchi.forEach(o => { const e = o.userData.eta += dt * .55; o.visible = e < 1 && colpi > 2; if (o.visible) { o.position.z += ds; o.scale.setScalar(.14 + e * .75); o.material.opacity = .38 * (1 - e); } });
-    anatre.forEach((o, i) => { o.position.z += ds - dt * .35; const l = i ? 1 : -1; if (o.position.z > -22) o.position.x += (l * 3.3 * PA.lati - o.position.x) * dt * .35; o.position.y = Math.sin(tempo * 2.1 + i) * .012; if (o.position.z > 6) { o.position.z = -150 - scelta() * 120; o.position.x = l * 2; } });
+    anatre.forEach((o, i) => { o.position.z += ds - dt * .35; const l = i || om ? 1 : -1; if (o.position.z > -22) o.position.x += (l * 3.3 * PA.lati - o.position.x) * dt * .35; o.position.y = Math.sin(tempo * 2.1 + i) * .012; if (o.position.z > 6) { o.position.z = -150 - scelta() * 120; o.position.x = l * 2; } });
     /* Dondolio leggero */
     const onda = Math.sin(giro * 6.283) * Math.min(1, vel / 2); barca.position.y = Math.sin(tempo * 1.3) * .012 + onda * .012; barca.rotation.x = onda * .008; barca.rotation.z = Math.sin(tempo * .9) * .012;
     occhio.position.set(Math.sin(tempo * .7) * .02, 1.42 + barca.position.y, .55 + onda * .07); occhio.rotation.set(-.075 + onda * .003, -U.uCurva.value * 45, barca.rotation.z * .45);
