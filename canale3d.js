@@ -272,9 +272,9 @@ function passerella(m, z) {
   for (const x of [-7.4, 7.4]) for (const l of [-.7, .7]) m.scatola(x, -.5, z + l, .22, 3.6, .22, LEGNO);
   for (const q of [-1, 1]) for (let i = 0; i < 8; i++) { const x = q * (13.4 + i * .8), h = 2.55 - i * .27; m.scatola(x, h, z, .82, .1, 1.7, c); for (const l of [-.8, .8]) { m.scatola(x, h - .22, z + l, .82, .24, .14, LEGNO); m.scatola(x, h + .95, z + l, .84, .09, .08, c); m.scatola(x, h, z + l, .09, 1, .09, c); if (i % 3 === 0) m.scatola(x, 0, z + l, .2, h, .2, LEGNO); } }
 }
-function mucca(m, x, y, z) {
-  const r = m.r, g = r() * 6.28, base = tinta(r.uno(['#f1ebdf', '#7a4a2c', '#2e2a28', '#8c5a36'])), M = new T.Matrix4().makeRotationY(g).setPosition(x, y, z), E = (a, b, c, px, py, pz, col) => m.forma(new T.IcosahedronGeometry(1, 1), M.clone().multiply(new T.Matrix4().makeScale(a, b, c).setPosition(px, py, pz)), col, 0, .7);
-  E(.42, .42, .95, 0, 1.05, 0, base); E(.36, .34, .4, 0, 1.12, .62, base); E(.2, .2, .34, 0, r() < .6 ? .45 : 1.35, 1.2, base); E(.44, .3, .34, .02, 1.12, -.25, tinta('#f1ebdf'));
+function mucca(m, x, y, z, mantelli) {
+  const r = m.r, g = r() * 6.28, base = tinta(r.uno(mantelli || ['#f1ebdf', '#7a4a2c', '#2e2a28', '#8c5a36'])), M = new T.Matrix4().makeRotationY(g).setPosition(x, y, z), E = (a, b, c, px, py, pz, col) => m.forma(new T.IcosahedronGeometry(1, 1), M.clone().multiply(new T.Matrix4().makeScale(a, b, c).setPosition(px, py, pz)), col, 0, .7);
+  E(.42, .42, .95, 0, 1.05, 0, base); E(.36, .34, .4, 0, 1.12, .62, base); E(.2, .2, .34, 0, r() < .6 ? .45 : 1.35, 1.2, base); if (!mantelli) E(.44, .3, .34, .02, 1.12, -.25, tinta('#f1ebdf'));
   for (const a of [-.25, .25]) for (const b of [-.6, .6]) m.forma(new T.BoxGeometry(.13, .75, .13), M.clone().multiply(new T.Matrix4().makeTranslation(a, .37, b)), base, 0, .7);
 }
 function cigno(m, x, z, k = 1) {
@@ -355,11 +355,138 @@ function pezzoCampagna(i, mat) {
   return m.oggetto(mat);
 }
 
+/* ---------- Letto del fiume, uguale per i paesaggi nuovi ----------
+   o: { dritto, larghezza [min, max] in più, ripido, colle [min, max], colore(k, j, lato) }. d è la distanza dall'acqua, l la riva (-1 sinistra, 1 destra) */
+function letto(m, r, o) {
+  const onda = z => .5 - .5 * Math.cos(-z / L * 6.283), am = [0, 1].map(() => o.dritto ? 0 : r.tra(...o.larghezza)), f = [r.tra(0, 6), r.tra(0, 6)], colle = [r.tra(...o.colle), r.tra(...o.colle)], q = l => l < 0 ? 0 : 1;
+  const X = (l, d, z) => l * (7 + onda(z) * (am[q(l)] + (o.dritto ? 0 : 1.15 * Math.sin(z * .33 + f[q(l)]) + .45 * Math.sin(z * .81 + f[1 - q(l)]))) + d), PR = [[0, -.4], [.5, -.08], [1.1, .16], [2, .42], [3.6, .6], [5.6, .7]];
+  const alt = (l, d, z) => {
+    if (d < 5.6) for (let k = 1; k < PR.length; k++) if (d <= PR[k][0]) { const [a, b] = PR[k - 1], [c, e] = PR[k]; return b + (e - b) * (d - a) / (c - a); }
+    const t = Math.min(1, (d - 5.6) / 40), u = (d - 5.6) / 160; return .7 + o.ripido * Math.pow(Math.max(0, u), 1.35) + onda(z) * t * (colle[q(l)] * Math.min(1, u * 1.6) + 1.5 * Math.sin(d * .06 + f[q(l)]));
+  };
+  const N = 20; for (const l of [-1, 1]) for (let k = 0; k < DISTF.length - 1; k++) for (let j = 0; j < N; j++) {
+    const z0 = -j * L / N, z1 = z0 - L / N, d0 = DISTF[k], d1 = DISTF[k + 1], V = (d, z, e) => [X(l, d + (d > .4 && d < 4 && !e ? Math.sin(z * 2.3 + d * 5 + f[0]) * .22 : 0), z), alt(l, d, z), z];
+    const a = V(d0, z0, !j), b = V(d1, z0, !j), c = V(d1, z1, j === N - 1), e = V(d0, z1, j === N - 1), col = o.colore(k, j / N, l); l < 0 ? m.quad(a, e, c, b, col, 2) : m.quad(a, b, c, e, col, 2);
+  }
+  return { X, alt, su: (l, d, z) => [X(l, d, z), alt(l, d, z), z] };
+}
+
+/* ---------- Fiume nella Spagna verde ---------- */
+const TEGOLA = ['#b5583a', '#a84f36', '#c0664a'];
+function masso(m, x, y, z, s, col = '#aeaa9d') {
+  const r = m.r, g = new T.IcosahedronGeometry(1, 1), P = g.attributes.position, h = {};
+  for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(2)).join(); h[k] ||= r.tra(.78, 1.16); P.setXYZ(i, P.getX(i) * h[k], P.getY(i) * h[k], P.getZ(i) * h[k]); }
+  m.forma(g, new T.Matrix4().makeRotationY(r() * 6).multiply(new T.Matrix4().makeScale(s * r.tra(.9, 1.4), s * r.tra(.6, .85), s)).setPosition(x, y, z), tinta(col), 0, .6, .1);
+}
+function eucalipto(m, x, y, z, h, vicino = true) {
+  const r = m.r, col = tinte(['#7d9a72', '#8ba67c', '#6c8b66', '#97ae80']), n = vicino ? 1 : .2, k = h / 12, cx = r.tra(-.06, .06), M = new T.Matrix4().makeRotationZ(cx).setPosition(x, y + h * .42, z);
+  m.forma(new T.CylinderGeometry(.09 * k, .24 * k, h * .9, 6, 1, true), M, tinta('#cbbda4'), 0, .75, .12); ombraTerra(m, x, y + .05, z, 1.1 * k, OMBRA);
+  for (let i = 0; i < 5; i++) { const a = i * 2.4 + r(), q = i / 4; chioma(m, x - cx * h * .4 + Math.cos(a) * 1.2 * k * (1 - q * .7), y + h * (.55 + q * .4), z + Math.sin(a) * 1.2 * k * (1 - q * .7), 1.15 * k, .95 * k, 1.15 * k, 120 * n, .42 * k / Math.sqrt(n), col, .25 * k); }
+}
+function felce(m, x, y, z, s) {
+  const r = m.r, c = r.uno(STAG === 'inverno' || STAG === 'autunno' ? tinte(['#a0703a', '#8a6a3c']) : VERDI), n = [0, 1, 0];
+  for (let i = 0; i < 11; i++) { const a = i * .57 + r() * .4, dx = Math.cos(a), dz = Math.sin(a), w = .055 * s, P = (t, q, h) => [x + dx * t * s - dz * q, y + h * s, z + dz * t * s + dx * q], A = P(.34, -w, .52), B = P(.34, w, .52), D = P(.85, 0, .4), O = P(0, 0, 0); m.tri(O, B, A, c, 3, n, n, n); m.tri(O, A, B, c, 3, n, n, n); m.tri(A, B, D, c, 3, n, n, n); m.tri(B, A, D, c, 3, n, n, n); }
+}
+function ponteMedievale(m, z) {
+  const col = tinta('#b3a68b'), chiaro = tinta('#cabd9f'), prof = 3.6, y0 = .1, archi = [[-13.6, 2.6, 2.5], [0, 6.9, 5.7], [13.6, 2.6, 2.5]], cima = x => 1.3 + 6.1 * Math.pow(Math.max(0, 1 - Math.abs(x) / 27), 1.15);
+  const arco = (g, cx, a, h, su, primo) => { for (let i = 0; i <= 22; i++) { const u = -Math.cos(Math.PI * i / 22) * (su ? -1 : 1); g[primo && !i ? 'moveTo' : 'lineTo'](cx + u * a, y0 + h * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 1.4)), .6)); } };
+  const est = (g, d, zz, c) => m.forma(new T.ExtrudeGeometry(g, { depth: d, bevelEnabled: false }), new T.Matrix4().setPosition(0, 0, zz), c, 1, .75, .05), s = new T.Shape(), n = 40;
+  s.moveTo(-28, -.5); for (const [cx, a, h] of archi) { s.lineTo(cx - a, -.5); arco(s, cx, a, h, false); s.lineTo(cx + a, -.5); } s.lineTo(28, -.5); for (let i = 0; i <= n; i++) { const x = 28 - i * 56 / n; s.lineTo(x, cima(x)); } est(s, prof, z - prof / 2, col);
+  for (const [cx, a, h] of archi) { const g = new T.Shape(); arco(g, cx, a + .42, h + .42, false, true); arco(g, cx, a, h, true); est(g, prof + .2, z - prof / 2 - .1, chiaro); }
+  for (const q of [-prof / 2 - .08, prof / 2 - .34]) { const b = new T.Shape(); for (let i = 0; i <= n; i++) { const x = 28 - i * 56 / n; b[i ? 'lineTo' : 'moveTo'](x, cima(x) + .75); } for (let i = n; i >= 0; i--) { const x = 28 - i * 56 / n; b.lineTo(x, cima(x) - .05); } est(b, .42, z + q, col); }
+  /* La croce appesa sotto l'arco grande */
+  const oro = tinta('#c99a3c'), y = 3.75; m.scatola(0, y + 1.25, z, .035, .85, .035, tinta('#3a3630')); m.scatola(0, y, z, .17, 1.35, .12, oro); m.scatola(0, y + .72, z, .95, .17, .12, oro); for (const q of [-.34, .34]) { m.scatola(q, y + .38, z, .02, .34, .02, oro); m.scatola(q, y + .26, z, .13, .13, .05, oro); }
+  if (STAG !== 'inverno') for (const q of [-1, 1]) for (let i = 0; i < 7; i++) chioma(m, q * m.r.tra(7.4, 11), m.r.tra(.8, 4.4), z + prof / 2 + .04, m.r.tra(.5, 1.1), m.r.tra(.5, 1.2), .16, 38, .32, SIEPE.slice(0, 2));
+}
+/* Pezzo girato: metti(geometria, x, y, z, colore, tipo) nel sistema della costruzione, con il davanti verso +z */
+const attrezzi = (m, x, y, z, giro) => { const M = new T.Matrix4().makeRotationY(giro).setPosition(x, y, z), g = (geo, px, py, pz, c, t = 0, R) => m.forma(geo, M.clone().multiply(new T.Matrix4().makeTranslation(px, py, pz)).multiply(R || new T.Matrix4()), typeof c === 'string' ? tinta(c) : c, t, .85); return { g, s: (px, py, pz, a, h, p, c, t) => g(new T.BoxGeometry(a, h, p), px, py + h / 2, pz, c, t) }; };
+/* Tetto a quattro falde, con la gronda */
+function falde(q, y, a, p, h, col) { q.g(new T.CylinderGeometry(.18, Math.SQRT1_2, 1, 4, 1), 0, y + h / 2, 0, col, 1, new T.Matrix4().makeScale(a, h, p).multiply(new T.Matrix4().makeRotationY(Math.PI / 4))); q.s(0, y - .08, 0, a, .1, p, LEGNO); }
+function horreo(m, x, y, z, giro) {
+  const q = attrezzi(m, x, y, z, giro), pietra = '#b9b09a', scuro = '#6b4a30', chiaro = '#8a6340';
+  for (const a of [-1.9, 1.9]) for (const b of [-1.9, 1.9]) { q.g(new T.CylinderGeometry(.2, .42, 1.9, 4), a, .95, b, pietra, 0, new T.Matrix4().makeRotationY(Math.PI / 4)); q.s(a, 1.9, b, .95, .16, .95, pietra); }
+  q.s(0, 2.06, 0, 5.4, .24, 5.4, scuro); q.s(0, 2.3, 0, 4.2, 2.1, 4.2, chiaro);
+  for (let i = -5; i <= 5; i++) for (const l of [-1, 1]) { q.s(i * .38, 2.3, l * 2.11, .05, 2.1, .03, scuro); q.s(l * 2.11, 2.3, i * .38, .03, 2.1, .05, scuro); }
+  q.s(0, 2.3, 2.13, .85, 1.7, .04, '#4a3322');
+  for (const l of [-1, 1]) { for (const h of [2.75, 3.15]) { q.s(0, h, l * 2.62, 5.3, .07, .07, scuro); q.s(l * 2.62, h, 0, .07, .07, 5.3, scuro); } for (let i = -6; i <= 6; i++) { q.s(i * .43, 2.3, l * 2.62, .05, .9, .05, scuro); q.s(l * 2.62, 2.3, i * .43, .05, .9, .05, scuro); } for (const b of [-1, 1]) q.s(l * 2.62, 2.3, b * 2.62, .13, 2.15, .13, scuro); }
+  /* Pannocchie appese ad asciugare */
+  if (STAG !== 'primavera') for (let i = -4; i <= 4; i++) if (i) q.s(i * .5, 3.35, 2.45, .16, .95, .12, '#d9a62e');
+  falde(q, 4.5, 6.6, 6.6, 1.9, m.r.uno(TEGOLA)); for (let i = 0; i < 4; i++) q.s(-.9, 0, 3.3 + i * .38, 1.3, 1.75 - i * .42, .4, pietra, 1);
+}
+function casona(m, x, y, z, giro, muro, balcone = true) {
+  const q = attrezzi(m, x, y, z, giro), r = m.r, pietra = '#b7a98c', leg = r.uno(['#6b4a30', '#3f6a4a', '#7a3f2c', '#3a5f78']);
+  q.s(0, -.4, 0, 8, 2.9, 5.8, r() < .5 ? pietra : muro, 1); q.s(0, 2.5, 0, 7.96, 2.7, 5.76, muro);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) q.s(a * 3.85, 0, b * 2.75, .5, 5.2, .5, pietra, 1);
+  falde(q, 5.25, 9.4, 7.2, 2, r.uno(TEGOLA)); q.s(2.4, 6.1, -.8, .7, 1.7, .7, muro); q.s(2.4, 7.8, -.8, .9, .12, .9, TEGOLA[1]);
+  const fin = (px, py, l) => { q.s(px, py, l * 2.9, 1.15, 1.35, .05, pietra); q.s(px, py + .12, l * 2.93, .85, 1.1, .06, '#3a5563', 4); for (const s of [-.72, .72]) q.s(px + s, py + .08, l * 2.95, .4, 1.18, .05, leg); };
+  for (const l of [-1, 1]) for (const px of [-2.4, 0, 2.4]) { fin(px, 3.2, l); if (px) fin(px, .9, l); } q.s(0, 0, 2.92, 1.2, 2.2, .08, leg);
+  if (balcone) {
+    q.s(0, 2.62, 3.5, 7.4, .14, 1.25, LEGNO); q.s(0, 3.5, 4.06, 7.4, .08, .08, leg); for (let i = -12; i <= 12; i++) q.s(i * .3, 2.7, 4.06, .05, .85, .05, leg); for (const a of [-3.6, -1.2, 1.2, 3.6]) q.s(a, 2.7, 4.06, .13, 2.6, .13, leg);
+    if (STAG !== 'inverno') for (let i = -5; i <= 5; i++) { const p = new T.Vector3(i * .62, 3.62, 4.12).applyMatrix4(new T.Matrix4().makeRotationY(giro)); chioma(m, x + p.x, y + p.y, z + p.z, .34, .24, .34, 16, .17, tinte(['#d8412f', '#5f8a3a', '#e86a7a'])); }
+  }
+}
+function espadana(m, x, y, z, giro) {
+  const q = attrezzi(m, x, y, z, giro), pietra = '#c2b596', s = new T.Shape(); s.moveTo(-2.9, 0); s.lineTo(2.9, 0); s.lineTo(2.9, 5.6); s.lineTo(1.9, 6.2); s.lineTo(1.9, 8.6); s.lineTo(0, 10); s.lineTo(-1.9, 8.6); s.lineTo(-1.9, 6.2); s.lineTo(-2.9, 5.6); s.closePath();
+  for (const a of [-.9, .9]) { const h = new T.Path(); h.moveTo(a - .5, 6.5); h.lineTo(a - .5, 7.7); h.absarc(a, 7.7, .5, Math.PI, 0, true); h.lineTo(a + .5, 6.5); h.closePath(); s.holes.push(h); }
+  q.g(new T.ExtrudeGeometry(s, { depth: .8, bevelEnabled: false }), 0, 0, 0, pietra, 1); for (const a of [-.9, .9]) q.g(new T.CylinderGeometry(.14, .34, .6, 8), a, 7.45, .4, '#8a6a2c');
+  q.s(0, 10, .4, .12, 1, .12, pietra); q.s(0, 10.5, .4, .6, .12, .12, pietra); q.s(0, 0, -5, 5.4, 4.6, 10, '#e9e1cd'); q.s(0, 0, -5, 5.6, .9, 10.2, pietra, 1);
+  const t = new T.Shape(); t.moveTo(-3.2, 0); t.lineTo(3.2, 0); t.lineTo(0, 1.7); t.closePath(); q.g(new T.ExtrudeGeometry(t, { depth: 10.4, bevelEnabled: false }), 0, 4.6, -10.4, TEGOLA[0], 1);
+  q.s(0, 0, .82, 1.5, 2.6, .06, '#5a3d26'); for (const b of [-2.5, -7.5]) for (const l of [-1, 1]) q.s(l * 2.72, 2, b, .06, 1.6, .7, '#3a5563', 4);
+}
+function covone(m, x, y, z) { m.forma(new T.CylinderGeometry(.35, 1.5, 2.6, 10), new T.Matrix4().setPosition(x, y + 1.3, z), tinta('#b79a55'), 0, .65, .14); m.forma(new T.ConeGeometry(.5, .9, 8), new T.Matrix4().setPosition(x, y + 2.9, z), tinta('#a88b4a'), 0, .7); m.scatola(x, y, z, .09, 3.9, .09, LEGNO); }
+function steccato(m, su, l, d) { const c = tinta('#7d6448'); for (let j = 0; j < 16; j++) { const z0 = -j * L / 16, z1 = z0 - L / 16, a = su(l, d, z0), b = su(l, d, z1); m.scatola(a[0], a[1] - .1, z0, .13, 1.25, .13, c); for (const h of [.5, .95]) for (const w of [0, 1]) { const P = (p, y) => [p[0] + (w ? .04 : -.04), p[1] + h + y, p[2]]; w ? m.quad(P(a, 0), P(b, 0), P(b, .1), P(a, .1), c) : m.quad(P(b, 0), P(a, 0), P(a, .1), P(b, .1), c); } } }
+function cascata(m, su, l, z) {
+  const r = m.r, x0 = su(l, .2, z)[0];
+  for (let i = 0; i < 26; i++) { const t = r(), h = 6.2 * r.tra(.15, 1), zz = z + r.tra(-5.5, 5.5), dd = 3.2 + h * .35 + Math.abs(zz - z) * .25; if (Math.abs(zz - z) < 1.5 && h > 1) continue; masso(m, x0 + l * (dd + t), h * .5, zz, r.tra(1.1, 1.9), r.uno(['#9c998d', '#aeaa9d', '#8d8c80'])); }
+  for (let k = 0; k < 3; k++) masso(m, x0 + l * (4.9 - k * .9), 4.1 - k * 1.7, z, 2 - k * .15, '#8d8c80');
+  for (let i = 0; i < 90; i++) { const k = i % 3, a = z + r.tra(-1.15, 1.15), w = r.tra(.05, .16), y1 = 5.6 - k * 1.75 + r.tra(-.2, .2), y0 = y1 - r.tra(1.5, 2.3), x1 = x0 + l * (3.5 - k * .9), xx = x1 - l * .55, c = tinta('#eaf3f6').multiplyScalar(r.tra(.8, 1.05)), n = [-l * .6, .6, .5], A = [x1, y1, a - w], B = [x1, y1, a + w], D = [xx, Math.max(-.05, y0), a + r.tra(-.1, .1)]; m.tri(A, B, D, c, 3, n, n, n); m.tri(B, A, D, c, 3, n, n, n); }
+  for (let i = 0; i < 24; i++) { const a = r() * 6.28, q = r() * 1.7; m.forma(new T.IcosahedronGeometry(r.tra(.06, .16), 0), new T.Matrix4().setPosition(x0 + l * .9 + Math.cos(a) * q * .7, .03, z + Math.sin(a) * q), tinta('#f3f8fa'), 0); }
+}
+function pezzoSpagna(i, mat) {
+  const r = caso(9000 + i * 83), m = new Mucchio(r), ponte = i === 0 || i === 6, selva = [2, 7, 12, 13, 14, 15].includes(i), borgo = [4, 5, 8, 11, 16, 17].includes(i), zp = -L / 2, inv = STAG === 'inverno', pri = STAG === 'primavera', caldo = !inv && STAG !== 'autunno';
+  const verde = ERBA.map(c => c.clone().lerp(tinta(inv ? '#6f8a5a' : STAG === 'autunno' ? '#6f9444' : '#4f9440'), inv ? .35 : .42)), prati = Array.from({ length: 24 }, () => r.uno(verde).clone().multiplyScalar(r.tra(.85, 1.12)));
+  const { X, alt, su } = letto(m, r, { dritto: ponte, larghezza: [-.4, 3], ripido: 58, colle: [0, 16], colore: (k, j, l) => k < 2 ? tinta('#8d8570') : k === 2 ? tinta('#8f8a6a').lerp(verde[2], .6) : k < 7 ? verde[1] : prati[(k - 7) * 2 + (j >= .5 ? 1 : 0) + (l > 0 ? 12 : 0)] });
+  const libero = z => !ponte || Math.abs(z - zp) > 5, dado = () => r() < .5 ? -1 : 1, sec = tinte(['#6a8f4a', '#5c8242', '#789a52']), BOSCO = caldo ? [...VERDI.map(c => c.clone().lerp(tinta('#3f7a35'), .35))] : VERDI;
+  /* Riva di sassi e massi, anche nell'acqua bassa */
+  for (let k = 0; k < (selva ? 34 : borgo ? 10 : 20); k++) { const l = dado(), z = -r.tra(1, L - 1), d = r.tra(-.7, 1.5), s = r.tra(.2, selva ? .95 : .6); if (libero(z)) masso(m, X(l, d, z), Math.max(-.05, alt(l, Math.max(0, d), z)) + s * .12, z, s, r.uno(['#aeaa9d', '#bdb8a8', '#96948a'])); }
+  for (let k = 0; k < (inv ? 260 : selva ? 1100 : borgo ? 650 : 950); k++) { const l = dado(), d = r.tra(1.5, 7.5); filo(m, ...su(l, d, -r() * L), selva ? .6 : .36, verde); }
+  for (let k = 0; k < (inv ? 0 : pri ? 300 : 120); k++) filo(m, ...su(dado(), r.tra(2, 11), -r() * L), .4, FIORI);
+  for (let k = 0; k < (selva ? 60 : borgo ? 6 : 18); k++) { const z = -r() * L; if (libero(z)) felce(m, ...su(dado(), r.tra(1.4, 8), z), r.tra(.7, 1.3)); }
+  if (STAG === 'autunno') cadute(m, X, alt);
+  /* Cespugli e ginestre gialle */
+  for (let k = 0; k < (selva ? 11 : borgo ? 2 : 7); k++) { const l = dado(), z = -r.tra(1.5, L - 1.5), p = su(l, r.tra(1.2, 9), z), h = r.tra(.5, 1.2), gin = k % 3 === 0 && caldo; if (libero(z)) chioma(m, p[0], p[1] + h * .55, z, h * 1.25, h, h * 1.4, inv ? 26 : 80, .3, gin ? tinte(['#e8c52e', '#7f9a3a', '#f0d84a']) : SIEPE.slice(0, 2)); }
+  /* Boschi: querce, castagni ed eucalipti */
+  const vuoto = { 4: -1, 5: 1, 8: 1, 11: -1, 13: 1 }[i], fitto = selva ? 6 : i === 16 || i === 17 ? 0 : borgo ? 2 : 3;
+  for (const l of [-1, 1]) for (let k = 0; k < fitto; k++) { const z = -(k + r.tra(.2, .8)) * L / fitto; if (!libero(z) || vuoto === l) continue; const euc = i === 7 || i === 15 ? r() < .75 : k % 4 === 3; euc ? eucalipto(m, ...su(l, r.tra(3, 8), z), r.tra(11, 16)) : albero(m, ...su(l, selva ? r.tra(2.6, 6.5) : r.tra(3.6, 10), z), r.tra(6, 9.5), r.uno([BOSCO, BOSCO, SCURI])); }
+  for (let k = 0; k < (selva ? 42 : 26); k++) { const l = dado(), z = -r() * L, d = selva ? r.tra(12, 80) : r.tra(34, 115), p = su(l, d, z); k % 3 ? albero(m, p[0], p[1] - .4, z, r.tra(7, 11), r.uno([BOSCO, SCURI, sec]), false) : eucalipto(m, p[0], p[1] - .4, z, r.tra(10, 15), false); }
+  if (i === 13) cascata(m, su, 1, -L * .55);
+  if (i === 2 || i === 14) airone(m, ...su(-1, .8, -L * .5)); if (i === 12) tronco(m, ...su(1, .9, -L * .6), 1);
+  /* Pascoli */
+  if (i === 0) ponteMedievale(m, zp); if (i === 6) passerella(m, zp);
+  const vacche = (l, n) => { for (let k = 0; k < n; k++) mucca(m, ...su(l, r.tra(6, 24), -r.tra(4, L - 4)), ['#a8703c', '#8f5a30', '#b98248']); };
+  if (i === 1) { vacche(-1, 7); steccato(m, su, -1, 4.4); const p = su(1, 13, -26); horreo(m, ...p, -1.35); }
+  if (i === 3) { for (const [l, d, z] of [[-1, 9, -10], [-1, 13, -19], [-1, 8, -31], [1, 15, -24]]) covone(m, ...su(l, d, z)); vacche(1, 5); steccato(m, su, 1, 4.6); }
+  if (i === 9) { vacche(1, 8); steccato(m, su, 1, 4.4); casona(m, ...su(-1, 17, -28), 1.3, '#ece2cb', false); }
+  if (i === 10) for (let a = 0; a < 3; a++) for (let b = 0; b < 6; b++) { const p = su(1, 6 + a * 5.5, -5 - b * 7.6); albero(m, p[0], p[1], p[2], 3.6, BOSCO, false); if (!inv && !pri) for (let k = 0; k < 14; k++) { const q = r() * 6.28; m.forma(new T.IcosahedronGeometry(.1, 0), new T.Matrix4().setPosition(p[0] + Math.cos(q) * 1.15, p[1] + r.tra(1.6, 3), p[2] + Math.sin(q) * 1.15), tinta('#c8382c'), 0); } }
+  /* Villaggi: il davanti delle case guarda il fiume */
+  const muri = ['#f1eadb', '#e8d9b4', '#f3ece0', '#dcb98a', '#e9e1cd'], verso = l => l < 0 ? 1.57 : -1.57, abita = (l, d, z, k, g = 0, b = true) => { const p = su(l, d, z); casona(m, p[0], p[1] - .1, z, verso(l) + g, muri[k % 5], b); }, grano = (l, d, z, g = 0) => { const p = su(l, d, z); horreo(m, p[0], p[1] - .05, z, verso(l) + g); };
+  const ortensie = (l, d, z) => { if (caldo) for (let k = 0; k < 4; k++) { const p = su(l, d, z + k * .9); chioma(m, p[0], p[1] + .45, p[2], .6, .5, .6, 40, .22, r.uno([tinte(['#6f86d8', '#8aa0e6', '#5f8a3a']), tinte(['#d77fb0', '#e39cc4', '#5f8a3a'])])); } };
+  if (i === 4) { abita(-1, 11, -10, 0, .1); grano(-1, 10, -23, .1); abita(-1, 13, -37, 3, -.15); ortensie(-1, 4, -14); }
+  if (i === 5) { const p = su(1, 9, -26); espadana(m, p[0], p[1] - .1, -26, verso(1) + .25); abita(1, 11, -9, 1); for (const z of [-17, -38]) albero(m, ...su(1, 5, z), 7, BOSCO); }
+  if (i === 8) { abita(1, 10, -11, 2, -.1); abita(1, 12, -24, 1, .12); grano(1, 9, -37); ortensie(1, 4, -20); }
+  if (i === 11) { grano(-1, 8.5, -11, -.1); abita(-1, 11, -25, 4); grano(-1, 9, -39, .2); }
+  if (i === 16) { [[-1, 9, -8, 0], [-1, 10, -20, 1], [-1, 9, -44, 3], [1, 10, -7, 2], [1, 9, -31, 1], [1, 10, -43, 4]].forEach(([l, d, z, k]) => abita(l, d, z, k, r.tra(-.1, .1))); grano(-1, 8.5, -32); grano(1, 8.5, -19); [[-1, 24, -14, 2], [-1, 27, -34, 4], [1, 25, -13, 3], [1, 26, -37, 0]].forEach(([l, d, z, k]) => abita(l, d, z, k, r.tra(-.5, .5), false)); ortensie(-1, 4, -14); ortensie(1, 4, -38); }
+  if (i === 17) { const p = su(-1, 10, -29); espadana(m, p[0], p[1] - .1, -29, verso(-1) - .2); abita(-1, 10, -9, 1); abita(1, 9, -12, 0); abita(1, 10, -25, 3); grano(1, 9, -38, .1); abita(1, 25, -20, 2, .4, false); ortensie(1, 4, -18); }
+  if (borgo) for (const l of i >= 16 ? [-1, 1] : [{ 4: -1, 5: 1, 8: 1, 11: -1 }[i]]) for (const z of [-5, -21, -39]) lampione(m, ...su(l, 3.3, z));
+  return m.oggetto(mat);
+}
+
 /* ---------- Paesaggi ----------
-   curve: [ampiezza, frequenza, sfasamento]; riva: dove l'acqua si scurisce contro il muretto; colline: [distanza, altezza, visibilità, colore, forma] */
+   curve: [ampiezza, frequenza, sfasamento]; riva: dove l'acqua si scurisce contro il muretto; colline: [distanza, altezza, visibilità, colore, forma, roccia: cime aguzze con la neve in alto] */
 export const PAESAGGI = {
   canale: { nome: 'Canale inglese', pezzo, mezzo: MEZZO + .1, riva: [5.08, 4.55], fondo: [3.2, 5.1], curve: [[.00055, .0071, 0], [.0004, .0173, 1]], animali: 'anatre', lati: 1, colline: [[420, 50, .16, '#7f9f97', 1], [330, 30, .32, '#76966f', 4], [270, 15, .5, '#6d8f55', 9]] },
-  campagna: { nome: 'Campagna inglese', pezzo: pezzoCampagna, mezzo: 11.5, riva: [90, 80], fondo: [4, 10], curve: [[.0019, .0083, 0], [.0012, .0191, 1]], numero: 18, zone: [[[2, 3, 6, 7, 10, 12, 13, 14, 15], 6, 9], [[1, 9, 10, 3], 1, 2], [[0], 1, 1], [[4, 5, 8, 11, 16, 17], 4, 5], [[1, 9, 10], 1, 2]], animali: 'cigni', lati: 1.7, colline: [[430, 92, .2, '#7f9f97', 2], [350, 66, .34, '#7b9a68', 5], [290, 48, .5, '#74964f', 11]] }
+  campagna: { nome: 'Campagna inglese', pezzo: pezzoCampagna, mezzo: 11.5, riva: [90, 80], fondo: [4, 10], curve: [[.0019, .0083, 0], [.0012, .0191, 1]], numero: 18, zone: [[[2, 3, 6, 7, 10, 12, 13, 14, 15], 6, 9], [[1, 9, 10, 3], 1, 2], [[0], 1, 1], [[4, 5, 8, 11, 16, 17], 4, 5], [[1, 9, 10], 1, 2]], animali: 'cigni', lati: 1.7, colline: [[430, 92, .2, '#7f9f97', 2], [350, 66, .34, '#7b9a68', 5], [290, 48, .5, '#74964f', 11]] },
+  spagna: { nome: 'Spagna verde', pezzo: pezzoSpagna, mezzo: 11.5, riva: [90, 80], fondo: [4, 10], curve: [[.0021, .0089, 0], [.0014, .0203, 1]], numero: 18, zone: [[[2, 3, 7, 12, 13, 14, 15], 6, 7], [[1, 3, 9, 10], 1, 3], [[0], 1, 1], [[4, 5, 8, 11, 16, 17], 4, 5], [[1, 6, 9, 10], 1, 2]], animali: 'anatre', lati: 1.6, colline: [[470, 160, .55, '#9fa4ab', 3, 1], [400, 104, .5, '#8a958c', 7, 1], [340, 84, .42, '#5f8a55', 5], [285, 58, .6, '#4f8a45', 12]] }
 };
 
 /* ---------- Colori, foschia e curva, uguali per tutti i materiali ---------- */
@@ -381,7 +508,7 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
   const PA = PAESAGGI[paesaggio] || PAESAGGI.canale;
   const M = MOMENTI[momento] || MOMENTI.mattino, neve = stagione === 'inverno'; SOLE = new T.Vector3(...M.sole).normalize(); scegliStagione(TAVOLE[stagione] ? stagione : 'estate');
   const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), tela = R.domElement;
-  tela.style.cssText = 'display:block;width:100%;height:100%'; tela.setAttribute('role', 'img'); tela.setAttribute('aria-label', PA.nome + ' visto dalla barca, ' + M.nome.toLowerCase() + ', ' + STAG); el.replaceChildren(tela);
+  tela.style.cssText = 'display:block;width:100%;height:100%'; tela.setAttribute('role', 'img'); tela.setAttribute('aria-label', PA.nome + ', vista dalla barca, ' + M.nome.toLowerCase() + ', ' + STAG); el.replaceChildren(tela);
   const scena = new T.Scene(), occhio = new T.PerspectiveCamera(58, 1, .1, 900), sotto = new T.PerspectiveCamera(), rum = rumore();
   occhio.rotation.order = sotto.rotation.order = 'YXZ';
   const U = { uSole: { value: SOLE }, uCurva: { value: 0 }, uT: { value: 0 }, uS: { value: 0 }, uRum: { value: rum }, uRes: { value: new T.Vector2() }, uRif: { value: null },
@@ -420,12 +547,12 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
       #include <colorspace_fragment>
     }` }));
   cielo.renderOrder = -2; lontano.add(cielo);
-  PA.colline.forEach(([dist, alto, vel, col, f]) => {
-    const p = [], n = 160, c = tinta(neve ? '#c9d3dc' : STAG === 'autunno' ? '#9a7f4e' : col).multiplyScalar({ notte: .1, tramonto: .6 }[momento] || 1), h = a => alto * (.55 + .3 * Math.sin(a * 5 + f) + .2 * Math.sin(a * 11 + f * 2) + .06 * Math.sin(a * 37 + f)), P = (a, y) => [Math.sin(a) * dist, y, -Math.cos(a) * dist];
+  PA.colline.forEach(([dist, alto, vel, col, f, roccia]) => {
+    const p = [], n = roccia ? 420 : 160, c = tinta(roccia ? col : neve ? '#c9d3dc' : STAG === 'autunno' ? '#9a7f4e' : col).multiplyScalar({ notte: .1, tramonto: .6 }[momento] || 1), punta = x => Math.acos(Math.cos(x)) / Math.PI, h = a => roccia ? alto * (.34 + .3 * punta(a * 9 + f) + .22 * punta(a * 20 + f * 2) + .13 * punta(a * 47 + f) + .05 * punta(a * 101)) : alto * (.55 + .3 * Math.sin(a * 5 + f) + .2 * Math.sin(a * 11 + f * 2) + .06 * Math.sin(a * 37 + f)), P = (a, y) => [Math.sin(a) * dist, y, -Math.cos(a) * dist];
     for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; p.push(...P(a, -4), ...P(b, -4), ...P(b, h(b)), ...P(a, -4), ...P(b, h(b)), ...P(a, h(a))); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-    const o = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, uCol: { value: c }, uV: { value: vel } }, vertexShader: 'varying vec3 vMondo; void main(){ vMondo=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vMondo,1.); }',
-      fragmentShader: COMUNE + 'uniform vec3 uCol; uniform float uV; void main(){ vec3 a=aria(normalize(vMondo)); gl_FragColor=vec4(mix(a,uCol,uV*smoothstep(-6.,40.,vMondo.y)),1.);\n#include <colorspace_fragment>\n}' }));
+    const o = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, uCol: { value: c }, uV: { value: vel }, uCima: { value: roccia ? new T.Vector2(alto * (neve ? .25 : .7), alto * (neve ? .5 : .92)) : new T.Vector2(1e4, 1e5) }, uBianco: { value: { notte: .05, tramonto: .75 }[momento] || 1 } }, vertexShader: 'varying vec3 vMondo; void main(){ vMondo=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vMondo,1.); }',
+      fragmentShader: COMUNE + 'uniform vec3 uCol; uniform float uV,uBianco; uniform vec2 uCima; void main(){ vec3 a=aria(normalize(vMondo)); vec3 k=mix(uCol,vec3(.93,.95,1.)*uBianco,smoothstep(uCima.x,uCima.y,vMondo.y)); gl_FragColor=vec4(mix(a,k,uV*smoothstep(-6.,40.,vMondo.y)),1.);\n#include <colorspace_fragment>\n}' }));
     o.frustumCulled = false; o.renderOrder = -1; lontano.add(o);
   });
 
