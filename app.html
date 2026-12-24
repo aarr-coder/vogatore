@@ -39,6 +39,8 @@ button.main{background:var(--giallo);color:var(--ink);font-size:19px;font-weight
 .v small{padding-top:0;font-size:14px}
 .v [aria-pressed=true]{color:#fff}.v [aria-pressed=true] img{border-color:var(--giallo)}.v [aria-pressed=true] span{font-weight:700}
 .v .via{position:absolute;right:6px;top:6px;width:44px;min-height:44px;padding:0;background:var(--ink)}
+#luce{flex:0 0 132px;margin-right:14px;display:grid;gap:8px;align-content:start}
+#luce[hidden]{display:none}#luce select{min-height:50px}#luce select:disabled{opacity:.4}
 #prog{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:4px 14px 10px}
 @media (hover:hover){#prog{cursor:grab;scrollbar-width:thin;scrollbar-color:var(--testo2) transparent}}
 .q{position:relative;flex:1 0 21%;min-width:0;display:grid}
@@ -63,12 +65,12 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .agg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .spunta{display:flex;gap:12px;align-items:center;min-height:48px;margin-top:8px}
 @media (max-height:380px) and (orientation:landscape){
- #scena{padding:10px 0 4px 14px}#tipo button{min-height:44px}.v{flex-basis:150px}.v small{display:none}
+ #scena{padding:10px 0 4px 14px}#tipo button,#luce select{min-height:44px}.v{flex-basis:150px}.v small{display:none}
  .p{padding:5px 10px 8px}.p b{font-size:16px;white-space:nowrap}.p .barre{height:32px;padding-top:4px}.p small{font-size:14px;line-height:1.25}
  #prog{padding-bottom:4px}#parti{padding-top:4px;padding-bottom:6px}#parti button{padding:0 13px}
 }
 @media (orientation:portrait){
- #scena{display:block}#tipo{grid-template-columns:1fr 1fr;margin:0 14px 12px 0}
+ #scena{display:block}#tipo{grid-template-columns:1fr 1fr;margin:0 14px 12px 0}#luce{grid-template-columns:1fr 1fr;margin:10px 14px 0 0}
  .v{flex-basis:min(260px,68vw)}.v img{aspect-ratio:16/9}
  .q{flex:0 0 42%}.p .barre{height:84px}
  #parti{position:static}#parti .main{order:-1;flex:1 0 100%;min-height:56px}#parti button{flex:1 0 40%}
@@ -153,7 +155,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #corso p{margin:calc(1*var(--u)) calc(.8*var(--u)) 0;font-weight:600;font-size:calc(4*var(--u));line-height:1.1;color:var(--testo2);font-variant-numeric:tabular-nums}
 #corso p b{color:#fff}
 @media (orientation:portrait){#rema{grid-template-columns:minmax(0,1fr);grid-template-rows:56.25vw minmax(0,1fr)}}
-/* Fiume disegnato e video dal telefono: schermo intero con i dati sopra */
+/* Paesaggi e video dal telefono: schermo intero con i dati sopra */
 #rema.sopra{display:block}
 .sopra #schermo{position:absolute;inset:0}
 .sopra #schermo video{width:100%;height:100%;object-fit:cover;display:block}
@@ -161,7 +163,8 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .sopra #num,.sopra #msg,.sopra #corso,.sopra #prova{background:rgba(14,17,19,.8);border-radius:calc(3*var(--u))}
 .sopra #prova{padding:calc(.8*var(--u)) calc(1.4*var(--u))}
 .sopra #corso{padding:calc(1.2*var(--u))}
-@media (orientation:portrait){.sopra #pan{top:auto;left:0;right:0;width:auto;height:60dvh}}
+@media (orientation:portrait){.sopra #pan{top:auto;left:0;right:0;width:auto;height:60dvh}.paesaggio #schermo{bottom:58dvh}}
+#schermo .preparo{margin:0;height:100%;display:grid;place-content:center;font-weight:600;color:var(--testo2)}
 
 /* ---------- Storico ---------- */
 #storia{max-width:1100px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
@@ -212,6 +215,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div id="scena">
 <div id="tipo" role="group" aria-label="Scenario"><button id="tv">Video</button><button id="tp">Paesaggio virtuale</button></div>
 <div id="video" role="group" aria-label="Scelta"></div>
+<div id="luce" hidden><select id="momento" aria-label="Momento della giornata"><option value="mattino">Mattino</option><option value="giorno">Giorno</option><option value="tramonto">Tramonto</option><option value="notte">Notte</option></select><select id="stagione" aria-label="Stagione"><option value="primavera">Primavera</option><option value="estate">Estate</option><option value="autunno">Autunno</option><option value="inverno">Inverno</option></select></div>
 </div>
 <input type="file" id="file" accept="video/*" multiple hidden>
 <div id="prog" role="group" aria-label="Allenamento"><button id="crea"><b aria-hidden="true">+</b>Crea il tuo</button></div>
@@ -332,13 +336,16 @@ const VIDEO = [
   ['sEQCJNJ-Pss', 'Canale di Oxford', 'In tempo reale'],
   ['GnpU9WD_7YI', 'Loch Achray, colline scozzesi', 'Vista del vogatore'],
   ['01CU5zQCNPc', 'Loch Lubnaig, Scozia', 'Vista del vogatore'],
-  ['fiume', 'Fiume tra le colline', 'Si muove con i tuoi colpi'],
+  ['campagna', 'Campagna inglese', 'In 3D, segue i tuoi colpi'],
+  ['canale', 'Canale inglese', 'In 3D, segue i tuoi colpi'],
+  ['fiume', 'Fiume disegnato', 'Semplice e leggero'],
   ['file', 'Video dal telefono', 'Scegli uno o più file']
 ];
+const PAESAGGI = ['campagna', 'canale', 'fiume'], in3D = id => id === 'campagna' || id === 'canale';
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0 };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate' };
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 const salva = () => { try { localStorage.setItem('vogatore', JSON.stringify(pref)); } catch (_) {} };
 
@@ -353,17 +360,21 @@ function idVideo(t) {
     return id && /^[\w-]{11}$/.test(id) ? id : null;
   } catch (_) { return null; }
 }
+/* Il 3D si scarica solo se lo si sceglie, già dalla pagina iniziale */
+let modulo3D = null;
+function carica3D() { return modulo3D ||= import('./canale3d.js?v=3').catch(e => { modulo3D = null; throw e; }); }
 let clip = [];
 function elencoVideo() {
   if (![...VIDEO, ...pref.miei].some(v => v[0] === pref.video) || (pref.video === 'file' && !clip.length)) pref.video = VIDEO[0][0];
-  const paesaggio = pref.video === 'fiume', scorri = $('video').scrollLeft;
-  if (!paesaggio) pref.ultimo = pref.video;
+  const paesaggio = PAESAGGI.includes(pref.video), scorri = $('video').scrollLeft;
+  if (paesaggio) pref.paes = pref.video; else pref.ultimo = pref.video;
+  $('luce').hidden = !paesaggio; $('momento').disabled = $('stagione').disabled = !in3D(pref.video); if (in3D(pref.video)) carica3D().catch(() => {});
   $('tv').setAttribute('aria-pressed', !paesaggio); $('tp').setAttribute('aria-pressed', paesaggio);
   $('video').replaceChildren();
   const voce = (id, nome, nota, mio) => {
     const d = document.createElement('div'), b = document.createElement('button'), i = document.createElement('img'), s = document.createElement('span'), n = document.createElement('small');
     d.className = 'v'; b.className = 'scegli'; b.setAttribute('aria-pressed', pref.video === id);
-    i.src = id.length < 11 ? MINI : 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg'; i.alt = ''; i.loading = 'lazy'; i.onerror = () => { i.style.visibility = 'hidden'; };
+    i.src = in3D(id) ? 'anteprime/' + id + '.jpg' : id.length < 11 ? MINI : 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg'; i.alt = ''; i.loading = 'lazy'; i.onerror = () => { i.style.visibility = 'hidden'; };
     s.textContent = nome; n.textContent = nota;
     b.append(i, s, n); b.onclick = () => { if (id === 'file') { $('file').click(); return; } pref.video = id; salva(); elencoVideo(); };
     if (id === 'file' && clip.length) n.textContent = clip.length === 1 ? clip[0].name : clip.length + ' video scelti';
@@ -375,13 +386,14 @@ function elencoVideo() {
     }
     $('video').append(d);
   };
-  if (paesaggio) { voce(...VIDEO.find(v => v[0] === 'fiume')); return; }
+  if (paesaggio) { VIDEO.filter(v => PAESAGGI.includes(v[0])).forEach(v => voce(...v)); $('video').scrollLeft = scorri; return; }
   VIDEO.filter(v => v[0].length === 11).forEach(v => voce(...v)); pref.miei.forEach(v => voce(v[0], v[1], 'Aggiunto da te', true));
   voce(...VIDEO.find(v => v[0] === 'file'));
   $('video').scrollLeft = scorri;
 }
-$('tv').onclick = () => { if (pref.video !== 'fiume') return; pref.video = pref.ultimo || VIDEO[0][0]; salva(); elencoVideo(); };
-$('tp').onclick = () => { pref.video = 'fiume'; salva(); elencoVideo(); };
+$('tv').onclick = () => { if (!PAESAGGI.includes(pref.video)) return; pref.video = pref.ultimo || VIDEO[0][0]; salva(); elencoVideo(); };
+$('tp').onclick = () => { if (PAESAGGI.includes(pref.video)) return; pref.video = PAESAGGI.includes(pref.paes) ? pref.paes : 'campagna'; salva(); elencoVideo(); };
+for (const k of ['momento', 'stagione']) { $(k).value = pref[k]; if (!$(k).value) $(k).value = pref[k] = k === 'momento' ? 'mattino' : 'estate'; $(k).onchange = () => { pref[k] = $(k).value; salva(); }; }
 /* Con il mouse le file di video e allenamenti si trascinano; con il dito scorrono da sole */
 let presa = null, trascinato = false;
 for (const e of [$('video'), $('prog')]) {
@@ -754,6 +766,25 @@ function apriFiume(sess) {
   };
   requestAnimationFrame(giro);
 }
+/* Paesaggio in 3D: se non si scarica, non parte o si blocca, continua il fiume disegnato */
+let scena3D = null;
+function chiudi3D() { const x = scena3D; scena3D = null; if (x) try { x.chiudi(); } catch (_) {} }
+async function apri3D(sess) {
+  const riserva = e => { if (S !== sess) return; console.warn('Paesaggio 3D non disponibile', e); chiudi3D(); apriFiume(sess); avviso('Il 3D non parte: uso il fiume disegnato.' + (S.partito ? '' : ' Inizia a remare.')); };
+  const p = document.createElement('p'); p.className = 'preparo'; p.textContent = 'Preparo il paesaggio…'; $('schermo').replaceChildren(p);
+  try {
+    const m = await Promise.race([carica3D(), pausaMs(15000).then(() => { throw new Error('scaricamento troppo lento'); })]);
+    await pausaMs(60); if (S !== sess) return;
+    const x = scena3D = m.creaCanale($('schermo'), { paesaggio: pref.video, momento: pref.momento, stagione: pref.stagione }); let prima = performance.now();
+    $('schermo').firstChild.addEventListener('webglcontextlost', () => { if (scena3D === x) riserva('scheda grafica persa'); });
+    const giro = ora => {
+      if (S !== sess || scena3D !== x) return;
+      try { x.passo((ora - prima) / 1000, S.liscio); } catch (e) { riserva(e); return; }
+      prima = ora; requestAnimationFrame(giro);
+    };
+    requestAnimationFrame(giro);
+  } catch (e) { riserva(e); }
+}
 /* Video dal telefono: velocità continua, in sequenza */
 let film = null, filmUrl = null;
 function apriFile(sess) {
@@ -767,6 +798,7 @@ function apriFile(sess) {
 }
 async function apriVideo(sess) {
   ytPronto = false; rate = 1; $('schermo').replaceChildren();
+  if (in3D(pref.video)) { apri3D(sess); return; }
   if (pref.video === 'fiume') { apriFiume(sess); return; }
   if (pref.video === 'file') { apriFile(sess); return; }
   try { await caricaApi(); } catch (_) { avviso('Video non disponibile: controlla la connessione.'); return; }
@@ -830,8 +862,8 @@ function inizia(finto) {
   S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0 };
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
-  const sopra = pref.video === 'fiume' || pref.video === 'file';
-  $('rema').classList.toggle('sopra', sopra); $('audio').hidden = pref.video === 'fiume'; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
+  const paesaggio = PAESAGGI.includes(pref.video), sopra = paesaggio || pref.video === 'file';
+  $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
   scrollTo(0, 0); barre($('bar'), S.fasi); livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   schermoAcceso(); apriVideo(S);
@@ -885,7 +917,7 @@ function finisci(completo) {
   clearInterval(S.timer); const s = S; S = null;
   $('esito').textContent = archivia(s, completo === true && !s.saltato, dati.finto);
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
-  try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } $('schermo').replaceChildren(); clearTimeout(tastiT);
+  try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } chiudi3D(); $('schermo').replaceChildren(); clearTimeout(tastiT);
   if (blocco) blocco.release().catch(() => {}); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   const r = [['Tempo', mmss(s.tot)], ['Vogate', dati.colpi], ['Colpi/min, media', s.attivoT > 5 ? (dati.colpi / s.attivoT * 60).toFixed(1).replace('.', ',') : '–'],
     ['Battiti medi', s.hrT ? Math.round(s.hrS / s.hrT) : '–'], ['Battiti massimi', s.hrM || '–']];

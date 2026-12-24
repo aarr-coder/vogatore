@@ -6,7 +6,7 @@ App web per allenarsi su un vogatore Merach R15 Pro (16 livelli). Il telefono An
 
 - `app.html`: l'app. File unico, HTML, CSS e JavaScript senza build.
 - `index.html`: pagina di test Bluetooth, con dati grezzi, registro copiabile e prova dei comandi di livello.
-- `canale3d.js`: paesaggi in 3D (Three.js 0.170.0 da jsDelivr, scena tutta disegnata dal codice), con momento della giornata (`MOMENTI`) e stagione (`STAGIONI`) a scelta. Solo migliorie leggere: la fluidità conta più del realismo. Paesaggi in `PAESAGGI`: canale e campagna inglese, che alterna zone selvagge e villaggi (`zone`). Prossimi: Spagna verde, fiume di montagna, Norvegia, Germania o Francia, Svezia e Danimarca. Solo fiumi, niente laghi. `canale.html` è l'anteprima per misurare la fluidità; non è ancora collegato all'app.
+- `canale3d.js`: paesaggi in 3D (Three.js 0.170.0 da jsDelivr, scena tutta disegnata dal codice), con momento della giornata (`MOMENTI`) e stagione (`STAGIONI`) a scelta. Solo migliorie leggere: la fluidità conta più del realismo. Paesaggi in `PAESAGGI`: canale e campagna inglese, che alterna zone selvagge e villaggi (`zone`). Prossimi: Spagna verde, fiume di montagna, Norvegia, Germania o Francia, Svezia e Danimarca. Solo fiumi, niente laghi. `canale.html` è l'anteprima per misurare la fluidità. L'app lo carica solo se si sceglie un paesaggio 3D (`apri3D`) e passa al fiume disegnato se non si scarica, non parte o si blocca. Se cambia `canale3d.js`, aumentare `?v=` sia in `app.html` sia in `canale.html`. Miniature in `anteprime/`.
 
 Si pubblica con GitHub Pages: Web Bluetooth e il player YouTube richiedono https.
 
@@ -49,7 +49,7 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 2. Correzioni in base al registro della prova reale sul vogatore.
 3. App installabile (PWA).
 4. Zone cardio che abbassano il livello.
-5. Paesaggio virtuale in 3D: provare `canale.html` sul telefono (fluido per 30 minuti?), poi metterlo nell'app al posto del fiume disegnato, che resta come riserva se il 3D non parte.
+5. Paesaggi in 3D: provarli sul telefono remando (fluidi per 30 minuti? scalda?), poi costruire i prossimi fiumi.
 
 ## Regole di lavoro
 
