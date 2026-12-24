@@ -6,7 +6,7 @@ App web per allenarsi su un vogatore Merach R15 Pro (16 livelli). Il telefono An
 
 - `app.html`: l'app. File unico, HTML, CSS e JavaScript senza build.
 - `index.html`: pagina di test Bluetooth, con dati grezzi, registro copiabile e prova dei comandi di livello.
-- `canale3d.js`: canale inglese in 3D (Three.js 0.170.0 da jsDelivr, scena tutta disegnata dal codice). `canale.html` è l'anteprima per misurare la fluidità; non è ancora collegato all'app.
+- `canale3d.js`: canale inglese in 3D (Three.js 0.170.0 da jsDelivr, scena tutta disegnata dal codice), con momento della giornata (`MOMENTI`) e stagione (`STAGIONI`) a scelta. Solo migliorie leggere: la fluidità conta più del realismo. Sono previsti altri paesaggi. `canale.html` è l'anteprima per misurare la fluidità; non è ancora collegato all'app.
 
 Si pubblica con GitHub Pages: Web Bluetooth e il player YouTube richiedono https.
 

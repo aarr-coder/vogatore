@@ -1,10 +1,19 @@
-/* Canale inglese al mattino, in 3D. Tutto è disegnato dal codice: nessuna immagine o modello da scaricare.
-   Uso: const c = creaCanale(elemento); a ogni fotogramma c.passo(secondi, colpiAlMinuto); alla fine c.chiudi().
+/* Canale inglese in 3D, con momento della giornata e stagione a scelta. Tutto è disegnato dal codice: nessuna immagine o modello da scaricare.
+   Uso: const c = creaCanale(elemento, { momento, stagione }); a ogni fotogramma c.passo(secondi, colpiAlMinuto); alla fine c.chiudi().
    La barca resta ferma all'origine e guarda verso -z: è il canale, a pezzi lunghi L metri, che le scorre incontro. */
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 
 const L = 48, MEZZO = 5, ATTIVI = 7;
-const SOLE = new T.Vector3(-.62, .42, -.66).normalize();
+
+/* Colori della luce in valori lineari: f aria fredda, c aria verso il sole, z cielo in alto */
+export const MOMENTI = {
+  mattino: { nome: 'Mattino', sole: [-.62, .42, -.66], f: [.62, .72, .76], c: [1, .83, .6], z: [.17, .4, .68], luce: '#ffe0b0', forza: 3.1, su: '#e4eef5', giu: '#97935f', amb: 2.3, nebbia: .0072, bassa: .42, nubi: [.93, .9, .88], bagliore: [1, .76, .46], acqua: 1, notte: 0 },
+  giorno: { nome: 'Giorno', sole: [-.5, .78, -.38], f: [.6, .76, .87], c: [.8, .87, .88], z: [.07, .27, .64], luce: '#fff3da', forza: 3.5, su: '#dcebfa', giu: '#a3a070', amb: 2.3, nebbia: .0044, bassa: .08, nubi: [1, 1, 1], bagliore: [1, .95, .82], acqua: 1, notte: 0 },
+  tramonto: { nome: 'Tramonto', sole: [-.42, .17, -.88], f: [.5, .4, .5], c: [1, .47, .17], z: [.1, .15, .38], luce: '#ff9c57', forza: 3.6, su: '#c3b2d6', giu: '#8d6b55', amb: 1.75, nebbia: .0058, bassa: .28, nubi: [.85, .48, .42], bagliore: [1, .5, .2], acqua: .7, notte: .55 },
+  notte: { nome: 'Notte', sole: [.34, .4, -.85], f: [.035, .06, .12], c: [.11, .16, .26], z: [.006, .013, .045], luce: '#a8c4f5', forza: 1.25, su: '#7c9ad6', giu: '#2c3644', amb: .62, nebbia: .006, bassa: .3, nubi: [.06, .08, .13], bagliore: [.62, .74, 1], acqua: .12, notte: 1 }
+};
+export const STAGIONI = { primavera: 'Primavera', estate: 'Estate', autunno: 'Autunno', inverno: 'Inverno' };
+let SOLE = new T.Vector3(), STAG = 'estate';
 
 /* ---------- Numeri casuali ripetibili ---------- */
 function caso(seme) {
@@ -14,9 +23,10 @@ function caso(seme) {
 }
 
 /* ---------- Mucchio di triangoli: ogni pezzo di canale diventa un solo oggetto da disegnare ----------
-   tipo: 0 liscio, 1 pietra o mattoni, 2 terreno, 3 foglie (si muovono al vento) */
+   tipo: 0 liscio, 1 pietra o mattoni, 2 terreno, 3 foglie (si muovono al vento), 4 finestre (di sera si accendono).
+   asciutto: non prende la neve */
 class Mucchio {
-  constructor(r) { this.r = r; this.p = []; this.n = []; this.c = []; this.t = []; }
+  constructor(r) { this.r = r; this.p = []; this.n = []; this.c = []; this.t = []; this.asciutto = false; }
   tri(a, b, c, col, tipo = 0, na, nb, nc) {
     if (!na) {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -41,7 +51,7 @@ class Mucchio {
     const g = new T.BufferGeometry(), n = this.t.length, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), A = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) {
       for (let k = 0; k < 3; k++) { N[i * 4 + k] = this.n[i * 3 + k] * 127; C[i * 4 + k] = Math.min(255, Math.sqrt(Math.max(0, this.c[i * 3 + k])) * 255); }
-      C[i * 4 + 3] = 255; A[i * 4] = this.t[i];
+      C[i * 4 + 3] = 255; A[i * 4] = this.t[i]; A[i * 4 + 1] = this.asciutto ? 1 : 0;
     }
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true));
     g.setAttribute('tinta', new T.BufferAttribute(C, 4, true)); g.setAttribute('tipo', new T.BufferAttribute(A, 4));
@@ -49,8 +59,19 @@ class Mucchio {
   }
 }
 const tinta = h => new T.Color(h);
-const VERDI = ['#749c43', '#86ab4c', '#658f3d', '#93b552', '#6f9546'].map(tinta), SCURI = ['#638c45', '#719749', '#588040'].map(tinta);
-const ORO = ['#bdb04e', '#cc9f45', '#a8a346'].map(tinta), SALICE = ['#8fae55', '#7fa04b', '#9dba62'].map(tinta), LEGNO = tinta('#5d4632');
+const LEGNO = tinta('#5d4632'), tinte = v => v.map(tinta);
+const ESTATE = { VERDI: ['#749c43', '#86ab4c', '#658f3d', '#93b552', '#6f9546'], SCURI: ['#638c45', '#719749', '#588040'], ORO: ['#bdb04e', '#cc9f45', '#a8a346'], SALICE: ['#8fae55', '#7fa04b', '#9dba62'], ERBA: ['#749c43', '#86ab4c', '#658f3d', '#93b552', '#6f9546'], CAMPI: ['#bdb04e', '#cc9f45', '#a8a346'], SIEPE: ['#638c45', '#719749', '#588040'], FIORI: ['#f2d24a', '#f4efe2', '#c65f8c'] };
+const TAVOLE = {
+  estate: ESTATE,
+  primavera: { ...ESTATE, VERDI: ['#9cc552', '#aed15e', '#8bb84a', '#bada6c', '#94bf55'], SCURI: ['#7fae4c', '#8dba54', '#729f45'], ORO: ['#f3b9cc', '#f8d3de', '#f6e6ea', '#eb9fba'], SALICE: ['#b5d06a', '#a5c55c', '#c4da7c'], ERBA: ['#86b548', '#97c354', '#77a740', '#a5cc5e', '#80ae4b'], CAMPI: ['#e3cf45', '#d9c53c', '#9cc552'], SIEPE: ['#7fae4c', '#8dba54', '#f4efe2'], FIORI: ['#f7d93f', '#ffffff', '#b77fd6', '#f3e25a'] },
+  autunno: { ...ESTATE, VERDI: ['#d98a2f', '#c9702a', '#e0a53a', '#b85a28', '#cf9a3c'], SCURI: ['#a84a26', '#bf6a2c', '#98872f'], ORO: ['#e8b83c', '#f0c850', '#dba232'], SALICE: ['#cdb04a', '#bda043', '#dcc15c'], ERBA: ['#8c9445', '#9c9c4a', '#7e8a3f', '#a8a052', '#87904a'], CAMPI: ['#9a7a4c', '#a88a52', '#8c7a48'], SIEPE: ['#7a7f3a', '#8f7436', '#6c7437'], FIORI: ['#c9702a', '#d98a2f', '#b85a28'] },
+  inverno: { ...ESTATE, VERDI: ['#6b6a52', '#777257', '#5f604b'], SCURI: ['#5d654a', '#6a6d51', '#535c45'], ORO: ['#7a6a4c', '#8a7855', '#6b5f46'], SALICE: ['#b59a58', '#a38a4e', '#c2a866'], ERBA: ['#8f9470', '#9a9b78', '#858a68', '#a3a180', '#8c8f6e'], CAMPI: ['#9a8a68', '#a3936e', '#8d8263'], SIEPE: ['#5d654a', '#6a6d51', '#6e5a42'], FIORI: ['#9a8a68', '#a3936e'] }
+};
+let VERDI, SCURI, ORO, SALICE, ERBA, CAMPI, SIEPE, FIORI, OMBRA;
+function scegliStagione(st) {
+  STAG = st; const t = TAVOLE[st]; [VERDI, SCURI, ORO, SALICE, ERBA, CAMPI, SIEPE, FIORI] = ['VERDI', 'SCURI', 'ORO', 'SALICE', 'ERBA', 'CAMPI', 'SIEPE', 'FIORI'].map(k => tinte(t[k]));
+  OMBRA = tinta({ estate: '#4f7533', primavera: '#5c8a38', autunno: '#666c33', inverno: '#7d8472' }[st]);
+}
 
 /* ---------- Piante ---------- */
 function chioma(m, x, y, z, rx, ry, rz, n, lato, colori, giu = 0) {
@@ -73,22 +94,30 @@ function ombraTerra(m, x, y, z, r1, col) {
   const q = Math.atan2(SOLE.x, SOLE.z) + Math.PI, lx = Math.sin(q), lz = Math.cos(q), n = 10, cx = x + lx * r1 * 1.3, cz = z + lz * r1 * 1.3, pt = i => { const a = i / n * 6.283, u = Math.cos(a) * r1 * 2.1, w = Math.sin(a) * r1 * .95; return [cx + lx * u - lz * w, y, cz + lz * u + lx * w]; };
   for (let i = 0; i < n; i++) m.tri([cx, y, cz], pt(i + 1), pt(i), col, 2);
 }
+function ramo(m, p, d, lungo, r0, giri, stretto = 1) {
+  const q = p.clone().addScaledVector(d, lungo), e = new T.Vector3(.3, .2, 1).cross(d).normalize(), f = d.clone().cross(e), r1 = r0 * .62, c = LEGNO.clone().multiplyScalar(m.r.tra(.85, 1.2));
+  const an = (o, rr) => [0, 2.094, 4.189].map(a => o.clone().addScaledVector(e, Math.cos(a) * rr).addScaledVector(f, Math.sin(a) * rr).toArray()), A = an(p, r0), B = an(q, r1);
+  for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; m.quad(A[i], A[j], B[j], B[i], c, 0); }
+  if (giri) for (let i = 0; i < 3; i++) { const a = i * 2.094 + m.r() * 1.6, v = d.clone().multiplyScalar(1.05).addScaledVector(e, Math.cos(a) * .72 * stretto).addScaledVector(f, Math.sin(a) * .72 * stretto); v.y += .12; ramo(m, p.clone().lerp(q, m.r.tra(.72, 1)), v.normalize(), lungo * m.r.tra(.6, .8), r1, giri - 1, stretto); }
+}
 function albero(m, x, y, z, h, colori, vicino = true) {
+  if (STAG === 'inverno') { ombraTerra(m, x, y + .05, z, h * .2, OMBRA); ramo(m, new T.Vector3(x, y - .1, z), new T.Vector3(m.r.tra(-.05, .05), 1, m.r.tra(-.05, .05)).normalize(), h * .33, h * .032, vicino ? 5 : 3); return; }
   const r = m.r, k = h / 7, n = vicino ? 1 : .13;
   m.forma(new T.CylinderGeometry(.13 * k, .26 * k, h * .5, 6, 1, true), new T.Matrix4().makeRotationZ(r.tra(-.06, .06)).setPosition(x, y + h * .24, z), LEGNO, 0, .6);
-  if (Math.abs(x) > 7) ombraTerra(m, x, y + .05, z, 1.9 * k, tinta('#46682f'));
+  if (Math.abs(x) > 7) ombraTerra(m, x, y + .05, z, 1.9 * k, OMBRA);
   chioma(m, x, y + h * .62, z, 2 * k, 1.7 * k, 2 * k, 330 * n, .6 * k / Math.sqrt(n), colori);
   for (let i = 0; i < 4; i++) { const a = i * 1.57 + r() * 1.2; chioma(m, x + Math.cos(a) * 1.35 * k, y + h * r.tra(.46, .66), z + Math.sin(a) * 1.35 * k, 1.25 * k, 1.05 * k, 1.25 * k, 150 * n, .52 * k / Math.sqrt(n), colori); }
   chioma(m, x + r.tra(-.4, .4) * k, y + h * .84, z, 1.25 * k, 1.15 * k, 1.25 * k, 150 * n, .52 * k / Math.sqrt(n), colori);
 }
 function pioppo(m, x, y, z, h, colori) {
-  m.scatola(x, y, z, .28, h * .3, .28, LEGNO); ombraTerra(m, x, y + .05, z, h * .11, tinta('#46682f'));
+  if (STAG === 'inverno') { ramo(m, new T.Vector3(x, y - .1, z), new T.Vector3(0, 1, 0), h * .36, h * .018, 4, .38); return; }
+  m.scatola(x, y, z, .28, h * .3, .28, LEGNO); ombraTerra(m, x, y + .05, z, h * .11, OMBRA);
   for (let i = 0; i < 4; i++) chioma(m, x, y + h * (.28 + i * .18), z, h * (.105 - i * .017), h * .16, h * (.105 - i * .017), 110, h * .042, colori);
 }
 function salice(m, x, y, z, h) {
-  const r = m.r;
+  const r = m.r, spoglio = STAG === 'inverno'; if (spoglio) ramo(m, new T.Vector3(x, y + h * .4, z), new T.Vector3(0, 1, 0), h * .16, .22, 3, 1.5);
   m.forma(new T.CylinderGeometry(.2, .42, h * .6, 7, 1, true), new T.Matrix4().makeRotationZ(.12 * Math.sign(x)).setPosition(x, y + h * .28, z), LEGNO, 0, .6);
-  chioma(m, x, y + h * .72, z, h * .4, h * .24, h * .4, 360, .5, SALICE);
+  if (!spoglio) chioma(m, x, y + h * .72, z, h * .4, h * .24, h * .4, 360, .5, SALICE);
   for (let i = 0; i < 150; i++) {
     const a = r() * 6.283, d = h * r.tra(.3, .47), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, alto = y + h * r.tra(.6, .84), basso = Math.max(.25, alto - h * r.tra(.35, .62)), w = r.tra(.12, .26);
     const c = r.uno(SALICE).clone().multiplyScalar(r.tra(.7, 1.1)), c2 = c.clone().multiplyScalar(.7), t = [-Math.sin(a) * w, Math.cos(a) * w], nn = [Math.cos(a), .4, Math.sin(a)];
@@ -97,10 +126,11 @@ function salice(m, x, y, z, h) {
   }
 }
 function siepe(m, x, y, z0, z1, h) {
-  for (let z = z0; z > z1; z -= 1.7) chioma(m, x + m.r.tra(-.12, .12), y + h * .45, z, .75, h * m.r.tra(.5, .62), 1.15, 75, .36, SCURI);
+  for (let z = z0; z > z1; z -= 1.7) chioma(m, x + m.r.tra(-.12, .12), y + h * .45, z, .75, h * m.r.tra(.5, .62), 1.15, 75, .36, SIEPE);
 }
 function erba(m, x0, x1, y, n, h, colori) {
   const r = m.r;
+  if (STAG === 'inverno') { n *= .3; h *= .8; }
   for (let i = 0; i < n; i++) {
     const x = r.tra(x0, x1), z = -r() * L, a = r() * 6.283, w = h * .12, k = h * r.tra(.6, 1.3), yy = typeof y === 'function' ? y(x) : y, c = r.uno(colori).clone().multiplyScalar(r.tra(.8, 1.2)), b = c.clone().multiplyScalar(.6), nn = [0, 1, 0];
     const A = [x - Math.cos(a) * w, yy, z - Math.sin(a) * w], B = [x + Math.cos(a) * w, yy, z + Math.sin(a) * w], D = [x + r.tra(-.3, .3) * h, yy + k, z + r.tra(-.3, .3) * h];
@@ -110,7 +140,7 @@ function erba(m, x0, x1, y, n, h, colori) {
 function canne(m, z, x) {
   const r = m.r;
   for (let i = 0; i < 26; i++) {
-    const px = x + r.tra(-.5, .5), pz = z + r.tra(-1.4, 1.4), h = r.tra(.9, 1.9), a = r() * 3.14, w = .035, dx = Math.cos(a) * w, dz = Math.sin(a) * w, c = r.uno([...VERDI, ORO[0]]), b = c.clone().multiplyScalar(.5), nn = [-.4, .8, .3], D = [px + r.tra(-.3, .3), h, pz + r.tra(-.3, .3)];
+    const px = x + r.tra(-.5, .5), pz = z + r.tra(-1.4, 1.4), h = r.tra(.9, 1.9), a = r() * 3.14, w = .035, dx = Math.cos(a) * w, dz = Math.sin(a) * w, c = r.uno([...ERBA, tinta('#bdb04e')]), b = c.clone().multiplyScalar(.5), nn = [-.4, .8, .3], D = [px + r.tra(-.3, .3), h, pz + r.tra(-.3, .3)];
     m.tri([px - dx, -.05, pz - dz], [px + dx, -.05, pz + dz], D, [b, b, c], 3, nn, nn, nn); m.tri([px + dx, -.05, pz + dz], [px - dx, -.05, pz - dz], D, [b, b, c], 3, nn, nn, nn);
     if (i % 5 === 0) m.scatola(D[0], h - .1, D[2], .07, .28, .07, tinta('#5a3d26'));
   }
@@ -132,7 +162,7 @@ function ponte(m, z) {
   const bordo = new T.Shape(); for (let i = 0; i <= 24; i++) { const x = 24 - i * 2; bordo[i ? 'lineTo' : 'moveTo'](x, cima(x) + .22); } for (let i = 24; i >= 0; i--) { const x = 24 - i * 2; bordo.lineTo(x, cima(x) - .03); }
   est(bordo, .5, z - prof / 2 - .1, pietra, 1); est(bordo, .5, z + prof / 2 - .4, pietra, 1);
   /* Edera */
-  for (const q of [-1, 1]) for (let i = 0; i < 5; i++) chioma(m, q * r.tra(8.6, 12), r.tra(.8, 3), z + prof / 2 + .05, r.tra(.6, 1.2), r.tra(.5, 1.1), .16, 40, .34, SCURI);
+  for (const q of [-1, 1]) for (let i = 0; i < 5; i++) chioma(m, q * r.tra(8.6, 12), r.tra(.8, 3), z + prof / 2 + .05, r.tra(.6, 1.2), r.tra(.5, 1.1), .16, 40, .34, SIEPE);
 }
 function chiatta(m, x, z, colore, lunga = 13) {
   const r = m.r, w = 1.02, scafo = tinta('#23282b'), c = tinta(colore), crema = tinta('#efe3c4'), rosso = tinta('#b5402f'), f = z + lunga / 2, p = z - lunga / 2;
@@ -143,7 +173,7 @@ function chiatta(m, x, z, colore, lunga = 13) {
   m.scatola(x, .6, zc, 1.72, .98, lc, c, 0, 0, .8); m.scatola(x, 1.58, zc, 1.82, .07, lc + .16, tinta('#d6cfb8'));
   for (const l of [-1, 1]) {
     m.scatola(x + l * .865, .72, zc, .02, .07, lc - .3, crema); m.scatola(x + l * .865, 1.42, zc, .02, .05, lc - .3, crema);
-    for (let i = 0; i < 5; i++) { const zz = zc - lc / 2 + .9 + i * (lc - 1.8) / 4; m.scatola(x + l * .865, .93, zz, .025, .4, .72, crema); m.scatola(x + l * .872, .97, zz, .03, .32, .62, tinta('#28414c')); }
+    for (let i = 0; i < 5; i++) { const zz = zc - lc / 2 + .9 + i * (lc - 1.8) / 4; m.scatola(x + l * .865, .93, zz, .025, .4, .72, crema); m.scatola(x + l * .872, .97, zz, .03, .32, .62, tinta('#28414c'), 4); }
   }
   m.scatola(x, .85, zc + lc / 2 + .01, .62, .7, .03, rosso); m.scatola(x + .1, 1.62, zc + lc * .3, .17, .55, .17, scafo); m.scatola(x + .1, 2.02, zc + lc * .3, .2, .06, .2, tinta('#d9a93a'));
   for (let i = 0; i < 4; i++) { const zz = zc - lc * .35 + i * lc * .17; m.scatola(x - .35, 1.65, zz, .24, .2, .5, i % 2 ? rosso : tinta('#2f6a52')); chioma(m, x - .35, 1.95, zz, .2, .17, .3, 22, .16, [tinta('#5f8a3a'), tinta('#d9577a'), tinta('#f0c33c')]); }
@@ -155,7 +185,7 @@ function casa(m, x, y, z, giro, muro, tetto) {
   const t = new T.Shape(); t.moveTo(-2.75, 0); t.lineTo(2.75, 0); t.lineTo(0, 2.3); t.closePath();
   m.forma(new T.ExtrudeGeometry(t, { depth: 7.6, bevelEnabled: false }), M.clone().multiply(new T.Matrix4().makeTranslation(-3.8, 3.35, 0)).multiply(new T.Matrix4().makeRotationY(Math.PI / 2)), tinta(tetto), 1, .8);
   metti(S(.8, 2, .8), 2.6, 5.4, 0, '#9a6a50', 1); metti(S(.3, .4, .3), 2.6, 6.6, 0, '#b0603f');
-  for (const l of [-1, 1]) { for (const px of [-2.2, 0, 2.2]) { metti(S(1, 1, .06), px, 2.5, l * 2.31, '#f1ead8'); metti(S(.8, .8, .08), px, 2.5, l * 2.33, '#3a5563'); if (px) { metti(S(1, 1, .06), px, .95, l * 2.31, '#f1ead8'); metti(S(.8, .8, .08), px, .95, l * 2.33, '#3a5563'); } } metti(S(1, 2, .08), 0, 1, l * 2.32, '#2f5d73'); }
+  for (const l of [-1, 1]) { for (const px of [-2.2, 0, 2.2]) { metti(S(1, 1, .06), px, 2.5, l * 2.31, '#f1ead8'); metti(S(.8, .8, .08), px, 2.5, l * 2.33, '#3a5563', 4); if (px) { metti(S(1, 1, .06), px, .95, l * 2.31, '#f1ead8'); metti(S(.8, .8, .08), px, .95, l * 2.33, '#3a5563', 4); } } metti(S(1, 2, .08), 0, 1, l * 2.32, '#2f5d73'); }
   chioma(m, x + r2(m) * 3, y + .4, z + 3, 1.1, .6, .7, 60, .35, [tinta('#5f8a3a'), tinta('#e07a9a'), tinta('#f3e6c0')]);
 }
 const r2 = m => m.r() * 2 - 1;
@@ -175,10 +205,18 @@ function anatra(m, x, z, capo) {
   s(.15, .11, .26, 0, .07, 0, '#8d7a62'); s(.1, .07, .16, 0, .13, .1, '#c9bda5'); s(.075, .085, .085, 0, .27, -.22, capo); m.scatola(x, .23, z - .33, .05, .03, .1, tinta('#d99a2b')); m.scatola(x, .14, z - .2, .07, .1, .07, tinta('#f0ead8'));
 }
 
+/* Foglie cadute, sui prati, sul sentiero e a galla */
+function cadute(m) {
+  const r = m.r; for (let i = 0; i < 420; i++) {
+    const acqua = i % 6 === 0, x = acqua ? r.tra(-4.9, 4.9) : r() < .5 ? r.tra(-8.8, -5.4) : r.tra(6.2, 13), z = -r() * L, y = acqua ? .02 : x < 0 ? .46 : .56, a = r() * 6.28, w = r.tra(.05, .12), P = k => [x + Math.cos(a + k) * w, y, z - Math.sin(a + k) * w], n = [0, 1, 0];
+    m.tri(P(0), P(2), P(4.2), r.uno(VERDI), 0, n, n, n);
+  }
+}
+
 /* ---------- Un pezzo di canale ---------- */
 const DIST = [0, 0, .32, 1, 2.6, 3.8, 5.2, 9, 15, 25, 42, 68, 105, 160];
 function pezzo(i, mat) {
-  const r = caso(1000 + i * 77), m = new Mucchio(r), campo = [r.uno([...VERDI, ...ORO]), r.uno(VERDI)], prato = VERDI[1], f1 = r.tra(0, 6), f2 = r.tra(0, 6);
+  const r = caso(1000 + i * 77), m = new Mucchio(r), campo = [r.uno([...ERBA, ...CAMPI]), r.uno(ERBA)], prato = ERBA[1], f1 = r.tra(0, 6), f2 = r.tra(0, 6);
   const alt = (lato, d, z) => {
     const base = lato < 0 ? (d < 3.8 ? .42 : .5) : d < .5 ? .1 : d < 1.1 ? .34 : .5;
     if (d < 5) return base;
@@ -188,13 +226,14 @@ function pezzo(i, mat) {
   for (const lato of [-1, 1]) for (let k = 0; k < DIST.length - 1; k++) for (let j = 0; j < 8; j++) {
     const z0 = -j * L / 8, z1 = z0 - L / 8, d0 = DIST[k], d1 = DIST[k + 1], X = d => lato * (MEZZO + d), basso = k === 0;
     const y = (d, z) => alt(lato, d, z), a = [X(d0), basso ? -.5 : y(d0, z0), z0], b = [X(d1), y(d1, z0), z0], c = [X(d1), y(d1, z1), z1], e = [X(d0), basso ? -.5 : y(d0, z1), z1];
-    let col = d0 < 5 ? prato : d0 > 30 && (j >> 2) % 2 ? VERDI[(i + k) % 5] : campo[lato < 0 ? 0 : 1], tipo = 2;
+    let col = d0 < 5 ? prato : d0 > 30 && (j >> 2) % 2 ? ERBA[(i + k) % 5] : campo[lato < 0 ? 0 : 1], tipo = 2;
     if (lato < 0 && k <= 1) { col = tinta(k ? '#b5aa92' : '#8f7f6a'); tipo = 1; } else if (lato < 0 && k === 3) col = tinta('#bfa67c'); else if (lato > 0 && k <= 1) col = tinta('#6b5a3c');
     lato < 0 ? m.quad(a, e, c, b, col, tipo) : m.quad(a, b, c, e, col, tipo);
   }
   const haPonte = i % 6 === 0, zp = -L / 2, libero = z => !haPonte || Math.abs(z - zp) > 5;
-  erba(m, -5.95, -5.45, .42, 200, .3, VERDI); erba(m, -8.8, -7.7, .42, 240, .34, VERDI); erba(m, 5.5, 9.5, x => alt(1, x - MEZZO, 0), 420, .42, VERDI);
-  erba(m, 5.6, 9.5, x => alt(1, x - MEZZO, 0), 60, .4, [tinta('#f2d24a'), tinta('#f4efe2'), tinta('#c65f8c')]); erba(m, -8.8, -7.8, .42, 40, .34, [tinta('#f4efe2'), tinta('#f2d24a')]);
+  erba(m, -5.95, -5.45, .42, 200, .3, ERBA); erba(m, -8.8, -7.7, .42, 240, .34, ERBA); erba(m, 5.5, 9.5, x => alt(1, x - MEZZO, 0), 420, .42, ERBA);
+  erba(m, 5.6, 9.5, x => alt(1, x - MEZZO, 0), STAG === 'primavera' ? 170 : 60, .4, FIORI); erba(m, -8.8, -7.8, .42, STAG === 'primavera' ? 110 : 40, .34, FIORI);
+  if (STAG === 'autunno') cadute(m);
   if (haPonte) { ponte(m, zp); siepe(m, -9.4, .45, -1, zp + 6, 1.5); siepe(m, -9.4, .45, zp - 6, -L + 1, 1.5); }
   else if (i % 3 !== 1) siepe(m, -9.4, .45, -.8, -L + .8, 1.6);
   else for (let z = -1.5; z > -L; z -= 3) { m.scatola(-9.3, .4, z, .13, 1.25, .13, LEGNO); for (const h of [.75, 1.15]) m.scatola(-9.3, h, z - 1.5, .05, .1, 3, tinta('#7a624a')); }
@@ -217,10 +256,10 @@ function pezzo(i, mat) {
 
 /* ---------- Colori, foschia e curva, uguali per tutti i materiali ---------- */
 const COMUNE = `
-uniform vec3 uSole; varying vec3 vMondo;
-vec3 aria(vec3 dir){ float s=max(dot(dir,uSole),0.); return mix(vec3(.62,.72,.76),vec3(1.,.83,.6),.25+.75*pow(s,3.)); }
-vec3 foschia(vec3 col){ vec3 v=vMondo-vec3(0.,cameraPosition.y,0.); float d=length(v); float f=1.-exp(-pow(d*.0072,1.7));
-  f+=(1.-f)*.42*exp(-max(vMondo.y,0.)*.45)*smoothstep(14.,100.,d); return mix(col,aria(v/d),f); }`;
+uniform vec3 uSole,uAriaF,uAriaC; uniform vec2 uNebbia; varying vec3 vMondo;
+vec3 aria(vec3 dir){ float s=max(dot(dir,uSole),0.); return mix(uAriaF,uAriaC,.25+.75*pow(s,3.)); }
+vec3 foschia(vec3 col){ vec3 v=vMondo-vec3(0.,cameraPosition.y,0.); float d=length(v); float f=1.-exp(-pow(d*uNebbia.x,1.7));
+  f+=(1.-f)*uNebbia.y*exp(-max(vMondo.y,0.)*.45)*smoothstep(14.,100.,d); return mix(col,aria(v/d),f); }`;
 const CURVA = `uniform float uCurva; varying vec3 vMondo; vec4 curva(vec4 w){ w.x+=uCurva*w.z*w.z*step(w.z,0.); return w; }`;
 
 function rumore() {
@@ -230,43 +269,50 @@ function rumore() {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
-export function creaCanale(el) {
+export function creaCanale(el, { momento = 'mattino', stagione = 'estate' } = {}) {
+  const M = MOMENTI[momento] || MOMENTI.mattino, neve = stagione === 'inverno'; SOLE = new T.Vector3(...M.sole).normalize(); scegliStagione(TAVOLE[stagione] ? stagione : 'estate');
   const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), tela = R.domElement;
-  tela.style.cssText = 'display:block;width:100%;height:100%'; tela.setAttribute('role', 'img'); tela.setAttribute('aria-label', 'Canale inglese al mattino, visto dalla barca'); el.replaceChildren(tela);
+  tela.style.cssText = 'display:block;width:100%;height:100%'; tela.setAttribute('role', 'img'); tela.setAttribute('aria-label', 'Canale inglese visto dalla barca, ' + M.nome.toLowerCase() + ', ' + STAG); el.replaceChildren(tela);
   const scena = new T.Scene(), occhio = new T.PerspectiveCamera(58, 1, .1, 900), sotto = new T.PerspectiveCamera(), rum = rumore();
   occhio.rotation.order = sotto.rotation.order = 'YXZ';
-  const U = { uSole: { value: SOLE }, uCurva: { value: 0 }, uT: { value: 0 }, uS: { value: 0 }, uRum: { value: rum }, uRes: { value: new T.Vector2() }, uRif: { value: null } };
-  scena.add(new T.HemisphereLight('#e4eef5', '#97935f', 2.3)); const luce = new T.DirectionalLight('#ffe0b0', 3.1); luce.position.copy(SOLE); scena.add(luce);
+  const U = { uSole: { value: SOLE }, uCurva: { value: 0 }, uT: { value: 0 }, uS: { value: 0 }, uRum: { value: rum }, uRes: { value: new T.Vector2() }, uRif: { value: null },
+    uAriaF: { value: new T.Vector3(...M.f) }, uAriaC: { value: new T.Vector3(...M.c) }, uZen: { value: new T.Vector3(...M.z) }, uNubi: { value: new T.Vector3(...M.nubi) }, uBag: { value: new T.Vector3(...M.bagliore) }, uNebbia: { value: new T.Vector2(M.nebbia * (neve ? 1.25 : 1), M.bassa) }, uAcqua: { value: M.acqua }, uNotte: { value: M.notte }, uNeve: { value: neve ? 1 : 0 } };
+  scena.add(new T.HemisphereLight(M.su, M.giu, M.amb)); const luce = new T.DirectionalLight(M.luce, M.forza); luce.position.copy(SOLE); scena.add(luce);
 
   /* Un solo materiale per tutto quello che è solido */
   const mat = new T.MeshLambertMaterial();
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CURVA + 'attribute vec4 tinta; attribute vec4 tipo; uniform float uT; varying vec3 vTinta; varying vec3 vLoc; varying float vTipo;')
-      .replace('#include <project_vertex>', `vec4 w=modelMatrix*vec4(transformed,1.); vTinta=tinta.rgb*tinta.rgb; vLoc=position; vTipo=tipo.x;
-        if(tipo.x>2.5){ float q=clamp(position.y*.12,0.,1.); w.x+=sin(uT*1.4+position.z*.7+position.y)*.09*q; w.z+=cos(uT*1.1+position.x*.9)*.06*q; }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CURVA + 'attribute vec4 tinta; attribute vec4 tipo; uniform float uT; varying vec3 vTinta; varying vec3 vLoc; varying float vTipo; varying float vNeve; uniform float uNeve;')
+      .replace('#include <project_vertex>', `vec4 w=modelMatrix*vec4(transformed,1.); vTinta=tinta.rgb*tinta.rgb; vLoc=position; vTipo=tipo.x; vNeve=uNeve*(1.-tipo.y)*smoothstep(.35,.8,normal.y);
+        if(tipo.x>2.5&&tipo.x<3.5){ float q=clamp(position.y*.12,0.,1.); w.x+=sin(uT*1.4+position.z*.7+position.y)*.09*q; w.z+=cos(uT*1.1+position.x*.9)*.06*q; }
         w=curva(w); vMondo=w.xyz; vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMUNE + 'uniform sampler2D uRum; varying vec3 vTinta; varying vec3 vLoc; varying float vTipo;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMUNE + 'uniform sampler2D uRum; varying vec3 vTinta; varying vec3 vLoc; varying float vTipo; varying float vNeve; uniform float uNotte; uniform vec3 uBag;')
       .replace('#include <color_fragment>', `diffuseColor.rgb*=vTinta;
         if(vTipo>.5&&vTipo<1.5){ vec2 b=vec2(vLoc.x+vLoc.z,vLoc.y)/vec2(.56,.2); float ri=floor(b.y); b.x+=.5*mod(ri,2.); vec2 q=abs(fract(b)-.5); float vic=1.-smoothstep(12.,45.,length(vMondo));
           float giunto=max(smoothstep(.44,.49,q.x),smoothstep(.38,.47,q.y)); float cas=fract(sin(dot(vec2(floor(b.x),ri),vec2(12.99,78.23)))*43758.5);
           diffuseColor.rgb*=mix(1.,mix(.78+.4*cas,.62,giunto),vic); diffuseColor.rgb*=.8+.4*texture2D(uRum,vec2(vLoc.x+vLoc.z,vLoc.y)*.09).r; }
-        else if(vTipo>1.5&&vTipo<2.5){ float g=texture2D(uRum,vLoc.xz*.31).r*.6+texture2D(uRum,vLoc.xz*.05).g*.6; diffuseColor.rgb*=.5+.85*g; }`)
-      .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=foschia(gl_FragColor.rgb);');
+        else if(vTipo>1.5&&vTipo<2.5){ float g=texture2D(uRum,vLoc.xz*.31).r*.6+texture2D(uRum,vLoc.xz*.05).g*.6; diffuseColor.rgb*=.5+.85*g; }
+        else if(vTipo<.5) diffuseColor.rgb*=.86+.28*texture2D(uRum,vec2(vLoc.x*3.+vLoc.y,vLoc.z*.22+vLoc.y*.3)).b;
+        if(vNeve>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),clamp(vNeve*(.55+.9*texture2D(uRum,vLoc.xz*.21).g),0.,.97));`)
+      .replace('#include <tonemapping_fragment>', `if(vTipo>2.5&&vTipo<3.5) gl_FragColor.rgb+=diffuseColor.rgb*uBag*pow(max(dot(normalize(vMondo-cameraPosition),uSole),0.),4.)*.7*(1.-uNotte*.6);
+        if(vTipo>3.5) gl_FragColor.rgb+=vec3(1.,.56,.2)*uNotte*1.15;
+        gl_FragColor.rgb=foschia(gl_FragColor.rgb);`);
   };
 
   /* Cielo e colline lontane */
   const lontano = new T.Group(); scena.add(lontano);
   const cielo = new T.Mesh(new T.SphereGeometry(700, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: U,
     vertexShader: 'varying vec3 vMondo; void main(){ vMondo=position; gl_Position=projectionMatrix*viewMatrix*vec4((modelMatrix*vec4(position,1.)).xyz,1.); }',
-    fragmentShader: COMUNE + `uniform sampler2D uRum; uniform float uT; void main(){ vec3 d=normalize(vMondo); float h=max(d.y,0.); vec3 c=mix(aria(d),vec3(.17,.4,.68),smoothstep(0.,.62,h));
-      vec2 p=d.xz/(h+.16); float n=texture2D(uRum,p*.045+uT*.0004).r*.65+texture2D(uRum,p*.13+uT*.0007).g*.35; c=mix(c,mix(vec3(.93,.9,.88),vec3(1.,.86,.68),pow(max(dot(d,uSole),0.),2.)),smoothstep(.5,.72,n)*smoothstep(.03,.25,h)*.8);
-      float s=max(dot(d,uSole),0.); c+=vec3(1.,.72,.4)*(pow(s,18.)*.25+pow(s,900.)*2.5); gl_FragColor=vec4(c,1.);
+    fragmentShader: COMUNE + `uniform sampler2D uRum; uniform float uT,uNotte; uniform vec3 uZen,uNubi,uBag; void main(){ vec3 d=normalize(vMondo); float h=max(d.y,0.); vec3 c=mix(aria(d),uZen,smoothstep(0.,.62,h));
+      vec2 p=d.xz/(h+.16); float n=texture2D(uRum,p*.045+uT*.0004).r*.65+texture2D(uRum,p*.13+uT*.0007).g*.35; c=mix(c,mix(uNubi,uAriaC,pow(max(dot(d,uSole),0.),2.)),smoothstep(.5,.72,n)*smoothstep(.03,.25,h)*.8);
+      float s=max(dot(d,uSole),0.); c+=uBag*(pow(s,18.)*mix(.25,.1,step(.9,uNotte))+pow(s,900.)*mix(2.5,.35,step(.9,uNotte)));
+      if(uNotte>.9){ c+=vec3(.95,.97,1.)*smoothstep(.99955,.9997,s); vec3 g=d*90.; vec3 k=floor(g); float a=fract(sin(dot(k,vec3(12.99,78.23,37.72)))*43758.5); c+=vec3(.8,.88,1.)*step(.985,a)*smoothstep(.38,.1,length(fract(g)-.5))*smoothstep(.06,.4,h)*(1.-smoothstep(.45,.6,n)); } gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }` }));
   cielo.renderOrder = -2; lontano.add(cielo);
-  [[420, 50, .16, '#7f9f97', 1], [330, 30, .32, '#76966f', 4], [270, 15, .5, '#6d8f55', 9]].forEach(([dist, alto, vel, col, f], k) => {
-    const p = [], n = 160, c = tinta(col), h = a => alto * (.55 + .3 * Math.sin(a * 5 + f) + .2 * Math.sin(a * 11 + f * 2) + .06 * Math.sin(a * 37 + f)), P = (a, y) => [Math.sin(a) * dist, y, -Math.cos(a) * dist];
+  [[420, 50, .16, '#7f9f97', 1], [330, 30, .32, '#76966f', 4], [270, 15, .5, '#6d8f55', 9]].forEach(([dist, alto, vel, col, f]) => {
+    const p = [], n = 160, c = tinta(neve ? '#c9d3dc' : STAG === 'autunno' ? '#9a7f4e' : col).multiplyScalar({ notte: .1, tramonto: .6 }[momento] || 1), h = a => alto * (.55 + .3 * Math.sin(a * 5 + f) + .2 * Math.sin(a * 11 + f * 2) + .06 * Math.sin(a * 37 + f)), P = (a, y) => [Math.sin(a) * dist, y, -Math.cos(a) * dist];
     for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; p.push(...P(a, -4), ...P(b, -4), ...P(b, h(b)), ...P(a, -4), ...P(b, h(b)), ...P(a, h(a))); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
     const o = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, uCol: { value: c }, uV: { value: vel } }, vertexShader: 'varying vec3 vMondo; void main(){ vMondo=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vMondo,1.); }',
@@ -286,12 +332,12 @@ export function creaCanale(el) {
   const specchio = new T.WebGLRenderTarget(256, 256, { type: T.HalfFloatType }); U.uRif.value = specchio.texture;
   const ga = new T.PlaneGeometry(MEZZO * 2 + .2, 340, 1, 90); ga.rotateX(-Math.PI / 2); ga.translate(0, 0, -150);
   const acqua = new T.Mesh(ga, new T.ShaderMaterial({ uniforms: U, vertexShader: CURVA + 'varying vec3 vPiano; void main(){ vec4 w=modelMatrix*vec4(position,1.); vPiano=w.xyz; w=curva(w); vMondo=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: COMUNE + `uniform sampler2D uRum,uRif; uniform vec2 uRes; uniform float uT,uS; varying vec3 vPiano; void main(){
+    fragmentShader: COMUNE + `uniform sampler2D uRum,uRif; uniform vec2 uRes; uniform float uT,uS,uAcqua; uniform vec3 uBag; varying vec3 vPiano; void main(){
       vec2 p=vec2(vPiano.x,vPiano.z-uS); vec2 n=texture2D(uRum,p*vec2(.125,.0625)+vec2(uT*.012,uT*.02)).rg+texture2D(uRum,p*vec2(.5,.25)-vec2(uT*.03,uT*.017)).gb-1.;
       vec3 v=cameraPosition-vMondo; float d=length(v); v/=d; vec2 uv=gl_FragCoord.xy/uRes; uv.y=1.-uv.y; uv+=n*vec2(.035,.075)*(.35+.65*exp(-d*.03));
       vec3 rif=texture2D(uRif,clamp(uv,.002,.998)).rgb; float fr=.3+.7*pow(1.-clamp(v.y+n.x*.12,0.,1.),3.);
-      vec3 fondo=mix(vec3(.035,.06,.035),vec3(.07,.075,.035),smoothstep(3.2,5.1,abs(vPiano.x))); vec3 c=mix(fondo,rif,fr); c*=.45+.55*smoothstep(5.08,4.55,abs(vPiano.x));
-      vec3 nn=normalize(vec3(n.x*.5,1.,n.y*.5)); c+=vec3(1.,.8,.52)*pow(max(dot(reflect(-v,nn),uSole),0.),140.)*.9;
+      vec3 fondo=mix(vec3(.035,.06,.035),vec3(.07,.075,.035),smoothstep(3.2,5.1,abs(vPiano.x)))*uAcqua; vec3 c=mix(fondo,rif,fr); c*=.45+.55*smoothstep(5.08,4.55,abs(vPiano.x));
+      vec3 nn=normalize(vec3(n.x*.5,1.,n.y*.5)); c+=uBag*pow(max(dot(reflect(-v,nn),uSole),0.),140.)*.9;
       gl_FragColor=vec4(foschia(c),1.);
       #include <colorspace_fragment>
     }` }));
@@ -299,7 +345,7 @@ export function creaCanale(el) {
 
   /* La nostra barca e i remi */
   const barca = new T.Group(); scena.add(barca);
-  { const m = new Mucchio(caso(3)), mog = tinta('#8a4a26'), chiaro = tinta('#c58a4e'), n = 14, w = t => .5 * Math.pow(1 - t, .62), z = t => .9 - t * 4.3, y = t => .36 + t * t * .16;
+  { const m = new Mucchio(caso(3)); m.asciutto = true; const mog = tinta('#8a4a26'), chiaro = tinta('#c58a4e'), n = 14, w = t => .5 * Math.pow(1 - t, .62), z = t => .9 - t * 4.3, y = t => .36 + t * t * .16;
     for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n;
       for (let k = 0; k < 6; k++) { const u = k / 3 - 1, v = (k + 1) / 3 - 1, q = (t, s) => [w(t) * s, y(t) + .07 * (1 - s * s), z(t)]; const c = (k % 2 ? mog : chiaro.clone().lerp(mog, .45)); if (a > .28) { m.quad(q(a, u), q(a, v), q(b, v), q(b, u), c); } }
       for (const s of [-1, 1]) { const A = [w(a) * s, y(a), z(a)], B = [w(b) * s, y(b), z(b)], C = [w(b) * s * .7, -.05, z(b)], D = [w(a) * s * .7, -.05, z(a)]; s > 0 ? m.quad(A, D, C, B, mog) : m.quad(A, B, C, D, mog);
@@ -307,21 +353,32 @@ export function creaCanale(el) {
         if (a <= .28) { const I = [w(a) * s * .8, .02, z(a)], J = [w(b) * s * .8, .02, z(b)]; s > 0 ? m.quad(H, G, J, I, mog.clone().multiplyScalar(.6)) : m.quad(H, I, J, G, mog.clone().multiplyScalar(.6)); } }
     }
     m.scatola(0, .5, -2.95, .03, .16, .03, tinta('#e0b04a')); barca.add(m.oggetto(mat)); }
-  const remi = [-1, 1].map(s => { const m = new Mucchio(caso(4)), leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.5, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * .95, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mat); o.position.set(s * .42, .5, -2); o.rotation.order = 'YZX'; barca.add(o); return o; });
-  const cerchi = Array.from({ length: 10 }, () => { const o = new T.Mesh(new T.RingGeometry(.82, 1, 28), new T.MeshBasicMaterial({ color: '#f5f1e4', transparent: true, opacity: 0, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = .012; o.visible = false; o.userData.eta = 9; scena.add(o); return o; }); let nc = 0;
+  const remi = [-1, 1].map(s => { const m = new Mucchio(caso(4)); m.asciutto = true; const leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.5, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * .95, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mat); o.position.set(s * .42, .5, -2); o.rotation.order = 'YZX'; barca.add(o); return o; });
+  const cerchi = Array.from({ length: 10 }, () => { const o = new T.Mesh(new T.RingGeometry(.82, 1, 28), new T.MeshBasicMaterial({ color: { notte: '#5f7396', tramonto: '#f0b48c' }[momento] || '#f5f1e4', transparent: true, opacity: 0, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = .012; o.visible = false; o.userData.eta = 9; scena.add(o); return o; }); let nc = 0;
   /* Anatre che nuotano piano e si spostano al nostro arrivo */
-  const anatre = [0, 1].map(k => { const m = new Mucchio(caso(20 + k)); [[0, 0, '#1f5a45'], [.55, .7, '#7a6248'], [-.4, 1.1, '#7a6248']].forEach(q => anatra(m, ...q)); const o = m.oggetto(mat); o.position.set(k ? 2.2 : -2.1, 0, -40 - k * 75); scena.add(o); return o; });
+  const anatre = [0, 1].map(k => { const m = new Mucchio(caso(20 + k)); m.asciutto = true; [[0, 0, '#1f5a45'], [.55, .7, '#7a6248'], [-.4, 1.1, '#7a6248']].forEach(q => anatra(m, ...q)); const o = m.oggetto(mat); o.position.set(k ? 2.2 : -2.1, 0, -40 - k * 75); scena.add(o); return o; });
+
+  /* Neve, petali o foglie portati dal vento */
+  const volo = { inverno: [420, '#ffffff', .09, 1.1], primavera: [70, '#f8d3de', .08, .5], autunno: [60, '#d98a2f', .12, .8] }[STAG]; let fiocchi = null;
+  if (volo) {
+    const p = new Float32Array(volo[0] * 3), rr = caso(9); for (let i = 0; i < volo[0]; i++) { p[i * 3] = rr.tra(-16, 16); p[i * 3 + 1] = rr.tra(0, 10); p[i * 3 + 2] = rr.tra(-34, 0); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3));
+    fiocchi = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, uPasso: { value: 0 }, uCol: { value: tinta(volo[1]).multiplyScalar({ notte: .3, tramonto: .75 }[momento] || 1) }, uG: { value: volo[2] }, uV: { value: volo[3] } },
+      vertexShader: 'uniform float uT,uPasso,uG,uV,uAlt; void main(){ vec3 p=position; p.y=mod(p.y-uT*uV,10.); p.z=mod(p.z+uPasso,34.)-34.; p.x+=sin(uT*.9+position.y*3.+position.z)*.5; vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=uG*uAlt/max(1.,-v.z); }',
+      fragmentShader: 'uniform vec3 uCol; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(uCol,.85*smoothstep(.5,.25,d));\n#include <colorspace_fragment>\n}' }));
+    fiocchi.material.uniforms.uAlt = U.uAlt = { value: 400 }; fiocchi.frustumCulled = false; fiocchi.renderOrder = 5; scena.add(fiocchi);
+  }
 
   /* ---------- Movimento ---------- */
   let s = 0, vel = 0, giro = .2, tempo = 0, dentro = false, W = 0, H = 0, scala = Math.min(devicePixelRatio || 1, 1.75), media = 16, conta = 0, fermo = 0;
   function misura() {
     W = el.clientWidth || 1; H = el.clientHeight || 1; R.setPixelRatio(scala); R.setSize(W, H, false); occhio.aspect = W / H; occhio.fov = W < H ? 72 : 56; occhio.updateProjectionMatrix();
-    U.uRes.value.set(tela.width, tela.height); specchio.setSize(Math.max(64, tela.width >> 1), Math.max(64, tela.height >> 1));
+    U.uRes.value.set(tela.width, tela.height); if (U.uAlt) U.uAlt.value = tela.height; specchio.setSize(Math.max(64, tela.width >> 1), Math.max(64, tela.height >> 1));
   }
   function disegna() {
     sotto.position.set(occhio.position.x, -occhio.position.y, occhio.position.z); sotto.rotation.set(-occhio.rotation.x, occhio.rotation.y, -occhio.rotation.z, 'YXZ'); sotto.projectionMatrix.copy(occhio.projectionMatrix); sotto.projectionMatrixInverse.copy(occhio.projectionMatrixInverse);
-    acqua.visible = barca.visible = false; const lunghi = fila.slice(5); lunghi.forEach(o => { o.visible = false; }); const vv = cerchi.map(o => o.visible); cerchi.forEach(o => { o.visible = false; });
-    R.setRenderTarget(specchio); R.render(scena, sotto); R.setRenderTarget(null); acqua.visible = barca.visible = true; lunghi.forEach(o => { o.visible = true; }); cerchi.forEach((o, i) => { o.visible = vv[i]; }); R.render(scena, occhio);
+    acqua.visible = barca.visible = false; if (fiocchi) fiocchi.visible = false; const lunghi = fila.slice(5); lunghi.forEach(o => { o.visible = false; }); const vv = cerchi.map(o => o.visible); cerchi.forEach(o => { o.visible = false; });
+    R.setRenderTarget(specchio); R.render(scena, sotto); R.setRenderTarget(null); acqua.visible = barca.visible = true; if (fiocchi) fiocchi.visible = true; lunghi.forEach(o => { o.visible = true; }); cerchi.forEach((o, i) => { o.visible = vv[i]; }); R.render(scena, occhio);
   }
   const posa = () => fila.forEach((o, i) => { o.position.z = L + testa - i * L; });
   let testa = 0;
@@ -340,7 +397,7 @@ export function creaCanale(el) {
     const ds = Math.max(0, vel) * dt; s += ds; testa += ds;
     if (testa > L) { testa -= L; const via = fila.shift(); via.visible = false; const n = prossimo(); n.visible = true; fila.push(n); }
     posa();
-    U.uT.value = tempo % 3600; U.uS.value = s % 64; U.uCurva.value = .00055 * Math.sin(s * .0071) + .0004 * Math.sin(s * .0173 + 1);
+    U.uT.value = tempo % 3600; if (fiocchi) fiocchi.material.uniforms.uPasso.value = s % 34; U.uS.value = s % 64; U.uCurva.value = .00055 * Math.sin(s * .0071) + .0004 * Math.sin(s * .0173 + 1);
     lontano.rotation.y = .16 * Math.cos(s * .0071) + .05 * Math.cos(s * .0173 + 1);
     /* Remi: in acqua si spinge, fuori si torna avanti */
     const mor = t => t * t * (3 - 2 * t), a = spinge ? .62 - 1.2 * mor(q / .4) : -.58 + 1.2 * mor((q - .4) / .6), su = spinge ? -.21 : -.21 + .3 * Math.sin((q - .4) / .6 * Math.PI);
