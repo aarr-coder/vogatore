@@ -47,8 +47,8 @@ button.main{background:var(--giallo);color:var(--ink);font-size:19px;font-weight
 #crea{flex:0 0 92px;padding:0 6px;line-height:1.2}
 #crea b{display:block;font-size:30px;line-height:1;color:var(--giallo)}
 .p{min-width:0;border:3px solid transparent;padding:9px 12px 11px;text-align:left;display:flex;flex-direction:column;font-weight:500}
-.p b{font-size:19px;line-height:1.15;font-stretch:90%;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p small{font-size:15px;color:var(--testo2)}
-.p .barre{height:72px;margin-top:auto;padding-top:9px}
+.p b{font-size:19px;line-height:1.15;font-stretch:90%;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p small{font-size:15px;color:var(--testo2)}.p .scopo{color:#fff;font-weight:600;font-stretch:92%;min-height:1.35em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p .barre{height:58px;margin-top:auto;padding-top:9px}
 .p[aria-pressed=true]{border-color:var(--giallo)}
 #parti{position:sticky;bottom:0;background:var(--ink);padding:8px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px 10px}
 #parti .main{flex:1}
@@ -64,7 +64,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .spunta{display:flex;gap:12px;align-items:center;min-height:48px;margin-top:8px}
 @media (max-height:380px) and (orientation:landscape){
  #scena{padding:10px 0 4px 14px}#tipo button{min-height:44px}.v{flex-basis:150px}.v small{display:none}
- .p{padding:5px 10px 8px}.p b{font-size:16px;white-space:nowrap}.p .barre{height:42px;padding-top:4px}
+ .p{padding:5px 10px 8px}.p b{font-size:16px;white-space:nowrap}.p .barre{height:32px;padding-top:4px}.p small{font-size:14px;line-height:1.25}
  #prog{padding-bottom:4px}#parti{padding-top:4px;padding-bottom:6px}#parti button{padding:0 13px}
 }
 @media (orientation:portrait){
@@ -78,6 +78,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 /* ---------- Crea o modifica un allenamento ---------- */
 #editor{max-width:900px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
 #editor h1{margin:0 0 10px;font-size:22px;line-height:1.2}
+#testa>div:first-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}#editor h1{grid-column:1/-1}
 #editor label{display:block;font-size:14px;color:var(--testo2)}
 #editor label select,#editor label input{margin-top:3px;font-size:17px;color:#fff}
 #sunto{background:var(--ink);padding:10px 0;margin-bottom:4px}
@@ -96,7 +97,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #edtasti{position:sticky;bottom:0;background:var(--ink);padding:10px 0 calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px}
 #edtasti .main{flex:1}
 @media (orientation:landscape){
- #testa{display:grid;grid-template-columns:1fr 1.6fr;gap:20px;align-items:end;margin-bottom:10px}#sunto{padding:0;margin:0}
+ #testa{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:end;margin-bottom:10px}#sunto{padding:0;margin:0}
 }
 @media (max-height:380px) and (orientation:landscape){#editor{padding-top:8px}#editor h1{font-size:17px;margin-bottom:2px}#sunto .barre{height:46px}#edtasti{padding:6px 0 8px}
  .q .modifica{top:12px}}
@@ -218,7 +219,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 
 <main id="editor" hidden>
 <div id="testa">
-<div><h1 id="edtitolo"></h1><label>Nome<input type="text" id="ednome" maxlength="24" autocomplete="off"></label></div>
+<div><h1 id="edtitolo"></h1><label>Nome<input type="text" id="ednome" maxlength="24" autocomplete="off"></label><label>Obiettivo<input type="text" id="edscopo" maxlength="18" autocomplete="off" placeholder="Per esempio: resistenza"></label></div>
 <div id="sunto"><div class="barre" id="edbar" aria-hidden="true"></div><p id="edtot" role="status"></p></div>
 </div>
 <div id="blocchi"></div>
@@ -260,24 +261,24 @@ const FTMS = 0x1826, ROWER = 0x2AD1, CTRL = 0x2AD9, HR = 0x180D, HRM = 0x2A37;
 /* ---------- ALLENAMENTI: [nome, secondi, livello, colpi/min]. Si possono modificare qui. ---------- */
 const ripeti = (n, ...f) => Array.from({ length: n }, (_, i) => f.map(x => [x[0] + ' ' + (i + 1) + ' di ' + n, x[1], x[2], x[3]])).flat();
 const PROGRAMMI = [
-  { nome: 'Intervalli, 25 minuti', descr: 'Cinque tratti forti da 2 minuti con recupero.',
+  { nome: 'Intervalli, 25 minuti', scopo: 'Cardio', descr: 'Cinque tratti forti da 2 minuti con recupero.',
     fasi: [['Riscaldamento', 300, 6, 20], ...ripeti(5, ['Forte', 120, 12, 26], ['Recupero', 60, 6, 18]), ['Defaticamento', 300, 5, 18]] },
-  { nome: 'Colline, 26 minuti', descr: 'Lo sforzo sale e scende a gradini, come un percorso ondulato.',
+  { nome: 'Colline, 26 minuti', scopo: 'Cardio variato', descr: 'Lo sforzo sale e scende a gradini, come un percorso ondulato.',
     fasi: [['Riscaldamento', 240, 6, 20], ['Prima salita', 180, 9, 22], ['Cresta', 120, 11, 22], ['Discesa', 180, 7, 22], ['Seconda salita', 180, 10, 22], ['Cima', 120, 13, 24], ['Discesa', 180, 7, 20], ['Ultimo strappo', 120, 12, 24], ['Defaticamento', 240, 5, 18]] },
-  { nome: 'Passo costante, 30 minuti', descr: 'Ritmo tranquillo e regolare, per guardare il panorama.',
+  { nome: 'Passo costante, 30 minuti', scopo: 'Giorno leggero', descr: 'Ritmo tranquillo e regolare, per guardare il panorama.',
     fasi: [['Riscaldamento', 300, 6, 18], ['Passo costante', 1200, 8, 20], ['Defaticamento', 300, 5, 18]] },
-  { nome: 'Libero', descr: 'Nessun programma: remi finché vuoi e il livello lo scegli dalla maniglia.', libero: true,
+  { nome: 'Libero', scopo: 'Come vuoi tu', descr: 'Nessun programma: remi finché vuoi e il livello lo scegli dalla maniglia.', libero: true,
     fasi: [['Remata libera', 36000, null, 22]] },
   /* La scelta salvata è la posizione in questo elenco: aggiungere i nuovi in fondo. Riferimento: 9 = ritmo tranquillo. */
-  { nome: 'Brevi 30/30', descr: 'Dieci scatti da 30 secondi. Tra forte e piano cambia soprattutto il ritmo.', primo: true,
+  { nome: 'Brevi 30/30', scopo: 'Cardio e scatto', descr: 'Dieci scatti da 30 secondi. Tra forte e piano cambia soprattutto il ritmo.', primo: true,
     fasi: [['Riscaldamento', 300, 6, 20], ...ripeti(10, ['Forte', 30, 12, 28], ['Piano', 30, 10, 18]), ['Defaticamento', 300, 5, 18]] },
-  { nome: 'VO2max 4×3', descr: 'Quattro tratti forti da 3 minuti, con 2 di recupero.', primo: true,
+  { nome: 'VO2max 4×3', scopo: 'Alza il VO2max', descr: 'Quattro tratti forti da 3 minuti, con 2 di recupero.', primo: true,
     fasi: [['Riscaldamento', 360, 6, 20], ...ripeti(4, ['Forte', 180, 12, 26], ['Piano', 120, 6, 18]), ['Defaticamento', 240, 5, 18]] },
-  { nome: 'Ritmo sostenuto', descr: 'Due tratti da 8 minuti, impegnativi ma regolari.', primo: true,
+  { nome: 'Ritmo sostenuto', scopo: 'Tenere il ritmo', descr: 'Due tratti da 8 minuti, impegnativi ma regolari.', primo: true,
     fasi: [['Riscaldamento', 300, 6, 20], ...ripeti(2, ['Medio', 480, 10, 24], ['Piano', 120, 6, 18]), ['Defaticamento', 300, 5, 18]] },
-  { nome: 'VO2max 4×4', descr: 'Quattro tratti forti da 4 minuti, con 3 di recupero. Il più impegnativo.', primo: true,
+  { nome: 'VO2max 4×4', scopo: 'VO2max avanzato', descr: 'Quattro tratti forti da 4 minuti, con 3 di recupero. Il più impegnativo.', primo: true,
     fasi: [['Riscaldamento', 480, 6, 20], ...ripeti(4, ['Forte', 240, 12, 26], ['Piano', 180, 6, 18]), ['Defaticamento', 240, 5, 18]] },
-  { nome: 'Resistenza', descr: 'Mezz\'ora a ritmo costante, a cui riesci ancora a parlare.', primo: true,
+  { nome: 'Resistenza', scopo: 'Fiato di base', descr: 'Mezz\'ora a ritmo costante, a cui riesci ancora a parlare.', primo: true,
     fasi: [['Riscaldamento', 300, 6, 20], ['Costante', 1800, 9, 22], ['Defaticamento', 300, 5, 18]] }
 ];
 const MINI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#cfe3e8"/><path d="M0 40L35 22L70 40L110 18L160 38V90H0z" fill="#8fb3b5"/><path d="M0 42h160v48H0z" fill="#6f9a4b"/><path d="M76 42h8L140 90H20z" fill="#4f8fa8"/></svg>');
@@ -361,7 +362,7 @@ const limita = n => Math.min(16, Math.max(1, n));
 /* Allenamenti tuoi: { id, nome, blocchi: [{ volte, fasi: [[nome, secondi, livello, colpi/min]] }] } */
 const espandi = blocchi => blocchi.flatMap(b => b.volte > 1 ? ripeti(b.volte, ...b.fasi) : b.fasi);
 const suo = id => pref.programmi.find(p => p.id === id);
-const programma = id => { const p = suo(id); return p ? { nome: p.nome, descr: 'Creato da te.', mio: true, fasi: espandi(p.blocchi) } : PROGRAMMI[id]; };
+const programma = id => { const p = suo(id); return p ? { nome: p.nome, scopo: p.scopo, descr: 'Creato da te.', mio: true, fasi: espandi(p.blocchi) } : PROGRAMMI[id]; };
 const inFasi = (ff, duro = 0) => ff.map(f => ({ nome: f[0], sec: f[1], liv: f[2] === null ? null : limita(f[2] + duro), spm: f[3] }));
 const fasi = (id = pref.prog) => { const p = programma(id); return inFasi(p.fasi, p.mio ? 0 : pref.duro); };
 const zona = l => !l ? 2 : l <= 6 ? 1 : l <= 9 ? 2 : l <= 11 ? 3 : 4;
@@ -375,10 +376,10 @@ function anteprima() {
   $('durov').textContent = p.mio ? 'come l\'hai creato' : pref.duro ? (pref.duro > 0 ? '+' : '−') + Math.abs(pref.duro) + (Math.abs(pref.duro) === 1 ? ' livello' : ' livelli') : 'normale';
   $('duro').disabled = fermo;
   $('prog').replaceChildren($('crea'), ...[...pref.programmi.map(x => x.id), ...[...PROGRAMMI.keys()].sort((a, b) => !!PROGRAMMI[b].primo - !!PROGRAMMI[a].primo)].map(id => {
-    const x = programma(id), q = document.createElement('div'), b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), g = document.createElement('div');
-    q.className = 'q'; b.className = 'p'; n.textContent = x.mio ? x.nome : x.nome.split(', ')[0]; d.textContent = x.libero ? 'Senza fine' : minuti(x.fasi);
+    const x = programma(id), q = document.createElement('div'), b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), g = document.createElement('div'), o = document.createElement('small');
+    q.className = 'q'; o.className = 'scopo'; o.textContent = x.scopo || ''; b.className = 'p'; n.textContent = x.mio ? x.nome : x.nome.split(', ')[0]; d.textContent = x.libero ? 'Senza fine' : minuti(x.fasi);
     g.className = 'barre'; g.setAttribute('aria-hidden', 'true'); barre(g, fasi(id));
-    b.setAttribute('aria-pressed', pref.prog === id); b.append(n, d, g); b.onclick = () => { pref.prog = id; salva(); anteprima(); }; q.append(b);
+    b.setAttribute('aria-pressed', pref.prog === id); b.append(n, d, o, g); b.onclick = () => { pref.prog = id; salva(); anteprima(); }; q.append(b);
     if (x.mio) { q.classList.add('mia'); const m = document.createElement('button'); m.className = 'modifica'; m.textContent = 'Modifica'; m.setAttribute('aria-label', 'Modifica ' + x.nome); m.onclick = () => apriEditor(id); q.append(m); }
     return q;
   }));
@@ -435,7 +436,7 @@ function disegnaEditor() {
 function apriEditor(id) {
   const p = suo(id);
   bozza = p ? JSON.parse(JSON.stringify(p)) : { id: 'mio' + Date.now(), nome: '', blocchi: [{ volte: 1, fasi: [['Riscaldamento', 300, 6, 20]] }, { volte: 4, fasi: [['Forte', 120, 12, 26], ['Recupero', 60, 6, 18]] }, { volte: 1, fasi: [['Defaticamento', 300, 5, 18]] }] };
-  $('edtitolo').textContent = p ? 'Modifica allenamento' : 'Nuovo allenamento'; $('ednome').value = bozza.nome; $('ednome').placeholder = 'Il mio allenamento'; $('edelimina').hidden = !p;
+  $('edtitolo').textContent = p ? 'Modifica allenamento' : 'Nuovo allenamento'; $('ednome').value = bozza.nome; $('edscopo').value = bozza.scopo || ''; $('ednome').placeholder = 'Il mio allenamento'; $('edelimina').hidden = !p;
   prima = JSON.stringify(bozza); $('avvio').hidden = true; $('editor').hidden = false; disegnaEditor(); scrollTo(0, 0);
   history.pushState({ editor: true }, '');
 }
@@ -449,6 +450,7 @@ addEventListener('popstate', () => {
 });
 $('crea').onclick = () => apriEditor();
 $('ednome').oninput = e => { bozza.nome = e.target.value; };
+$('edscopo').oninput = e => { bozza.scopo = e.target.value; };
 $('piuBlocco').onclick = () => { bozza.blocchi.push({ volte: 1, fasi: [nuovaFase()] }); disegnaEditor(); $('blocchi').lastChild.scrollIntoView({ block: 'center' }); };
 $('edannulla').onclick = () => history.back();
 $('edelimina').onclick = () => {
@@ -456,7 +458,7 @@ $('edelimina').onclick = () => {
   pref.programmi = pref.programmi.filter(p => p.id !== bozza.id); if (pref.prog === bozza.id) pref.prog = 0; salva(); esciEditor();
 };
 $('edsalva').onclick = () => {
-  bozza.nome = bozza.nome.trim() || 'Il mio allenamento'; bozza.blocchi.forEach(b => b.fasi.forEach(f => { f[0] = f[0].trim() || 'Fase'; }));
+  bozza.nome = bozza.nome.trim() || 'Il mio allenamento'; bozza.scopo = (bozza.scopo || '').trim(); bozza.blocchi.forEach(b => b.fasi.forEach(f => { f[0] = f[0].trim() || 'Fase'; }));
   const i = pref.programmi.findIndex(p => p.id === bozza.id); if (i < 0) pref.programmi.unshift(bozza); else pref.programmi[i] = bozza;
   pref.prog = bozza.id; salva(); $('prog').scrollLeft = 0; esciEditor();
 };
