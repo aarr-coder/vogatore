@@ -208,6 +208,9 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <p id="linkmsg" role="status"></p>
 <label class="t" for="velo">Velocità dei video a 22 colpi al minuto</label>
 <select id="velo"><option value="1">Reale</option><option value="1.5">Più veloce (canali lenti)</option><option value="0.75">Più lenta</option></select>
+<label class="t" for="fcmax">Frequenza cardiaca massima</label>
+<input type="text" id="fcmax" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Per esempio: 185">
+<p id="fcmsg" role="status"></p>
 <label class="spunta"><input type="checkbox" id="auto"><span>Cambia il livello da solo</span></label>
 <div id="autobox" hidden>
 <p>Attivalo solo dopo aver trovato il formato giusto con la pagina di test.</p>
@@ -239,7 +242,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <p id="msg" role="status"></p>
 <div id="num">
 <div><small id="nsl"></small><div class="num" id="ns"></div></div>
-<div><small>Battiti</small><div class="num" id="nb"></div></div>
+<div><small id="nbl">Battiti</small><div class="num" id="nb"></div></div>
 </div>
 <div id="comandi">
 <div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="stop">Fine</button></div>
@@ -296,7 +299,7 @@ const VIDEO = [
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1' };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '' };
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 const salva = () => { try { localStorage.setItem('vogatore', JSON.stringify(pref)); } catch (_) {} };
 
@@ -365,6 +368,13 @@ const suo = id => pref.programmi.find(p => p.id === id);
 const programma = id => { const p = suo(id); return p ? { nome: p.nome, scopo: p.scopo, descr: 'Creato da te.', mio: true, fasi: espandi(p.blocchi) } : PROGRAMMI[id]; };
 const inFasi = (ff, duro = 0) => ff.map(f => ({ nome: f[0], sec: f[1], liv: f[2] === null ? null : limita(f[2] + duro), spm: f[3] }));
 const fasi = (id = pref.prog) => { const p = programma(id); return inFasi(p.fasi, p.mio ? 0 : pref.duro); };
+/* Battiti a cui puntare, in parti della frequenza massima. Riscaldamento e recuperi non hanno obiettivo. */
+const obiettivo = f => {
+  const m = +pref.fcmax, n = f.nome.replace(/ \d+ di \d+$/, '').trim().toLowerCase();
+  if (!(m >= 120 && m <= 220)) return '';
+  const q = n === 'forte' ? (f.sec < 180 ? [.85, .92] : [.88, .95]) : n === 'medio' ? [.8, .87] : n === 'costante' || n === 'passo costante' ? [.65, .75] : null;
+  return q ? q.map(x => Math.round(m * x)).join('–') : '';
+};
 const zona = l => !l ? 2 : l <= 6 ? 1 : l <= 9 ? 2 : l <= 11 ? 3 : 4;
 function barre(el, ff) {
   const alto = Math.max(10, ...ff.map(x => x.liv || 0));
@@ -392,6 +402,12 @@ $('duro').oninput = e => { pref.duro = +e.target.value; salva(); anteprima(); };
 $('auto').onchange = e => { pref.auto = e.target.checked; $('autobox').hidden = !pref.auto; salva(); };
 $('formato').onchange = e => { pref.formato = e.target.value; salva(); };
 $('velo').onchange = e => { pref.velo = e.target.value; salva(); };
+function dilloFc() {
+  const c = obiettivo({ nome: 'Costante', sec: 1800 }), f = obiettivo({ nome: 'Forte', sec: 240 });
+  $('fcmsg').textContent = c ? 'Obiettivo mentre remi: ' + c + ' nei tratti costanti, ' + f + ' in quelli forti e lunghi.' : pref.fcmax ? 'Scrivi un numero tra 120 e 220.' : 'Se non la conosci, stimala: 208 meno 0,7 per la tua età. Resta solo su questo telefono.';
+}
+$('fcmax').value = pref.fcmax; dilloFc();
+$('fcmax').oninput = e => { pref.fcmax = e.target.value.trim(); salva(); dilloFc(); };
 elencoVideo(); anteprima();
 
 /* ---------- Crea o modifica un allenamento ---------- */
@@ -714,6 +730,7 @@ function disegna() {
   $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; cifre('ftempo', mmss(S.libero ? S.tot : Math.ceil(Math.max(0, f.sec - S.t))));
   $('lastra').dataset.z = zona(f.liv); cifre('nl', f.liv || '–');
   $('nsl').textContent = S.libero ? 'Colpi/min' : 'Colpi (' + f.spm + ')'; $('ns').textContent = Math.round(S.liscio);
+  const ob = obiettivo(f); $('nbl').textContent = ob ? '♥\uFE0E ' + ob : 'Battiti'; $('nbl').setAttribute('aria-label', ob ? 'Battiti, obiettivo ' + ob : 'Battiti');
   $('nb').textContent = dati.hr || '–';
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.fasi.reduce((a, x) => a + x.sec, 0));
