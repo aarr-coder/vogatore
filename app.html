@@ -267,7 +267,18 @@ const PROGRAMMI = [
   { nome: 'Passo costante, 30 minuti', descr: 'Ritmo tranquillo e regolare, per guardare il panorama.',
     fasi: [['Riscaldamento', 300, 3, 18], ['Passo costante', 1200, 5, 20], ['Defaticamento', 300, 3, 18]] },
   { nome: 'Libero', descr: 'Nessun programma: remi finché vuoi e il livello lo scegli dalla maniglia.', libero: true,
-    fasi: [['Remata libera', 36000, null, 22]] }
+    fasi: [['Remata libera', 36000, null, 22]] },
+  /* La scelta salvata è la posizione in questo elenco: aggiungere i nuovi in fondo. Livelli provvisori. */
+  { nome: 'Brevi 30/30', descr: 'Dieci scatti da 30 secondi. Tra forte e piano cambia soprattutto il ritmo.', primo: true,
+    fasi: [['Riscaldamento', 300, 4, 20], ...ripeti(10, ['Forte', 30, 8, 28], ['Piano', 30, 6, 18]), ['Defaticamento', 300, 3, 18]] },
+  { nome: 'VO2max 4×3', descr: 'Quattro tratti forti da 3 minuti, con 2 di recupero.', primo: true,
+    fasi: [['Riscaldamento', 360, 4, 20], ...ripeti(4, ['Forte', 180, 9, 26], ['Piano', 120, 4, 18]), ['Defaticamento', 240, 3, 18]] },
+  { nome: 'Ritmo sostenuto', descr: 'Due tratti da 8 minuti, impegnativi ma regolari.', primo: true,
+    fasi: [['Riscaldamento', 300, 4, 20], ...ripeti(2, ['Medio', 480, 7, 22], ['Piano', 120, 4, 18]), ['Defaticamento', 300, 3, 18]] },
+  { nome: 'VO2max 4×4', descr: 'Quattro tratti forti da 4 minuti, con 3 di recupero. Il più impegnativo.', primo: true,
+    fasi: [['Riscaldamento', 480, 4, 20], ...ripeti(4, ['Forte', 240, 8, 26], ['Piano', 180, 4, 18]), ['Defaticamento', 240, 3, 18]] },
+  { nome: 'Resistenza', descr: 'Mezz\'ora a ritmo costante, a cui riesci ancora a parlare.', primo: true,
+    fasi: [['Riscaldamento', 300, 4, 18], ['Costante', 1800, 5, 20], ['Defaticamento', 300, 3, 18]] }
 ];
 const MINI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#cfe3e8"/><path d="M0 40L35 22L70 40L110 18L160 38V90H0z" fill="#8fb3b5"/><path d="M0 42h160v48H0z" fill="#6f9a4b"/><path d="M76 42h8L140 90H20z" fill="#4f8fa8"/></svg>');
 const VIDEO = [
@@ -363,7 +374,7 @@ function anteprima() {
   const p = programma(pref.prog), fermo = !!(p.libero || p.mio), scorri = $('prog').scrollLeft; $('descr').textContent = p.descr;
   $('durov').textContent = p.mio ? 'come l\'hai creato' : pref.duro ? (pref.duro > 0 ? '+' : '−') + Math.abs(pref.duro) + (Math.abs(pref.duro) === 1 ? ' livello' : ' livelli') : 'normale';
   $('duro').disabled = fermo;
-  $('prog').replaceChildren($('crea'), ...[...pref.programmi.map(x => x.id), ...PROGRAMMI.keys()].map(id => {
+  $('prog').replaceChildren($('crea'), ...[...pref.programmi.map(x => x.id), ...[...PROGRAMMI.keys()].sort((a, b) => !!PROGRAMMI[b].primo - !!PROGRAMMI[a].primo)].map(id => {
     const x = programma(id), q = document.createElement('div'), b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), g = document.createElement('div');
     q.className = 'q'; b.className = 'p'; n.textContent = x.mio ? x.nome : x.nome.split(', ')[0]; d.textContent = x.libero ? 'Senza fine' : minuti(x.fasi);
     g.className = 'barre'; g.setAttribute('aria-hidden', 'true'); barre(g, fasi(id));
