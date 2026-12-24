@@ -36,6 +36,7 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 - Velocità: 22 colpi al minuto = 1x. Se non si rema per 5 secondi lo scenario si ferma.
 - Grafica: fondo scuro, riquadro grande con il colore della fase, tempo e livello; sotto colpi, battiti e il profilo dell'allenamento a barre alte e basse (grigio = fatto, linea bianca = sei qui). Un tocco sui dati mostra i pulsanti.
 - Colori per livello: azzurro fino a 3, blu fino a 5, giallo fino a 7, rosso da 8. Devono distinguersi anche con daltonismo protano: niente coppie rosso/verde, rosso chiaro con testo bianco.
+- Allenamenti personalizzati: salvati solo sul telefono (`localStorage`, `pref.programmi`) come blocchi `{ volte, fasi }`; ogni fase è `[nome, secondi, livello, colpi/min]`. La difficoltà generale non li modifica.
 - Misure della striscia in `--u`, un centesimo della sua altezza: usare quella, non i pixel.
 - Livelli da 1 a 16. Se il comando fallisce, l'app dice quale livello mettere dalla maniglia.
 
@@ -44,10 +45,9 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 1. Provare la nuova grafica sul telefono, remando.
 2. Correzioni in base al registro della prova reale sul vogatore.
 3. App installabile (PWA).
-4. Allenamenti personalizzati: tempi, fasi e livelli scelti nell'app.
-5. Storico degli allenamenti e record personali (niente metri né watt), con esportazione.
-6. Zone cardio che abbassano il livello.
-7. Paesaggio virtuale in 3D, stile videogioco (Three.js): canale inglese, fluido sul telefono per 30 minuti. Oggi c'è il fiume disegnato.
+4. Storico degli allenamenti e record personali (niente metri né watt), con esportazione.
+5. Zone cardio che abbassano il livello.
+6. Paesaggio virtuale in 3D, stile videogioco (Three.js): canale inglese, fluido sul telefono per 30 minuti. Oggi c'è il fiume disegnato.
 
 ## Regole di lavoro
 

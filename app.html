@@ -39,9 +39,15 @@ button.main{background:var(--giallo);color:var(--ink);font-size:19px;font-weight
 .v small{padding-top:0;font-size:14px}
 .v [aria-pressed=true]{color:#fff}.v [aria-pressed=true] img{border-color:var(--giallo)}.v [aria-pressed=true] span{font-weight:700}
 .v .via{position:absolute;right:6px;top:6px;width:44px;min-height:44px;padding:0;background:var(--ink)}
-#prog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:4px 14px 10px}
-.p{border:3px solid transparent;padding:9px 12px 11px;text-align:left;display:flex;flex-direction:column;font-weight:500}
-.p b{font-size:19px;line-height:1.15;font-stretch:90%}.p small{font-size:15px;color:var(--testo2)}
+#prog{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:4px 14px 10px}
+@media (hover:hover){#prog{cursor:grab;scrollbar-width:thin;scrollbar-color:var(--testo2) transparent}}
+.q{position:relative;flex:1 0 21%;min-width:0;display:grid}
+.q.mia{min-width:178px}
+.q .modifica{position:absolute;right:3px;top:20px;min-height:44px;padding:0 12px;background:none;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#crea{flex:0 0 92px;padding:0 6px;line-height:1.2}
+#crea b{display:block;font-size:30px;line-height:1;color:var(--giallo)}
+.p{min-width:0;border:3px solid transparent;padding:9px 12px 11px;text-align:left;display:flex;flex-direction:column;font-weight:500}
+.p b{font-size:19px;line-height:1.15;font-stretch:90%;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p small{font-size:15px;color:var(--testo2)}
 .p .barre{height:72px;margin-top:auto;padding-top:9px}
 .p[aria-pressed=true]{border-color:var(--giallo)}
 #parti{position:sticky;bottom:0;background:var(--ink);padding:8px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px 10px}
@@ -64,9 +70,41 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 @media (orientation:portrait){
  #scena{display:block}#tipo{grid-template-columns:1fr 1fr;margin:0 14px 12px 0}
  .v{flex-basis:min(260px,68vw)}.v img{aspect-ratio:16/9}
- #prog{grid-template-columns:repeat(2,minmax(0,1fr))}.p .barre{height:84px}
+ .q{flex:0 0 42%}.p .barre{height:84px}
  #parti{position:static}#parti .main{order:-1;flex:1 0 100%;min-height:56px}#parti button{flex:1}#parti #demo{flex:1 0 100%;margin-top:4px}
  #altro{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---------- Crea o modifica un allenamento ---------- */
+#editor{max-width:900px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left))}
+#editor h1{margin:0 0 10px;font-size:22px;line-height:1.2}
+#editor label{display:block;font-size:14px;color:var(--testo2)}
+#editor label select,#editor label input{margin-top:3px;font-size:17px;color:#fff}
+#sunto{background:var(--ink);padding:10px 0;margin-bottom:4px}
+#sunto .barre{height:64px}
+#sunto p{margin:6px 0 0;color:var(--testo2)}#sunto b{color:#fff}
+.blocco{background:#15191c;border-radius:16px;padding:10px;margin-bottom:10px;display:grid;gap:8px}
+.blocco.piu{box-shadow:inset 0 0 0 2px var(--testo2)}
+.capo{display:flex;align-items:center;gap:6px}
+.capo select{width:auto;margin-right:auto;font-weight:600}
+.icona{width:48px;padding:0;font-size:20px;flex:none}
+.icona:disabled{opacity:.3}
+.fase{display:grid;grid-template-columns:8px minmax(0,1.5fr) repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end}
+.fase i{align-self:stretch;border-radius:4px;background:var(--c)}
+.fase select,.fase input{padding:0 8px}
+.piuFase{justify-self:start;background:none;padding:0 8px;text-decoration:underline;text-underline-offset:4px}
+#edtasti{position:sticky;bottom:0;background:var(--ink);padding:10px 0 calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px}
+#edtasti .main{flex:1}
+@media (orientation:landscape){
+ #testa{display:grid;grid-template-columns:1fr 1.6fr;gap:20px;align-items:end;margin-bottom:10px}#sunto{padding:0;margin:0}
+}
+@media (max-height:380px) and (orientation:landscape){#editor{padding-top:8px}#editor h1{font-size:17px;margin-bottom:2px}#sunto .barre{height:46px}#edtasti{padding:6px 0 8px}
+ .q .modifica{top:12px}}
+@media (orientation:portrait){
+ #testa{display:contents}#sunto{position:sticky;top:0;z-index:1}
+ .fase{grid-template-columns:8px repeat(3,minmax(0,1fr))}.fase i{grid-row:1/3}
+ .fase .nomeF{grid-column:2/4}.fase .icona{grid-column:4;grid-row:1;justify-self:end}
+ #edtasti button{padding:0 14px}
 }
 
 /* ---------- Allenamento: video 16:9 a tutta altezza, dati nella striscia ----------
@@ -77,7 +115,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #pan{container-type:size;min-width:0;min-height:0;background:var(--ink)}
 #col{--u:min(1cqh,2.27cqw);height:100cqh;padding:calc(2*var(--u));display:grid;gap:calc(1.8*var(--u));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;cursor:pointer}
 #lastra{background:var(--c);color:var(--t);transition:background .5s;border-radius:calc(4*var(--u));padding:calc(2.2*var(--u)) calc(2.6*var(--u)) calc(1.8*var(--u));display:flex;flex-direction:column;min-width:0;min-height:0}
-#fnome{font-weight:700;font-size:calc(4.8*var(--u));line-height:1.15;font-stretch:88%;white-space:nowrap}
+#fnome{font-weight:700;font-size:calc(4.8*var(--u));line-height:1.15;font-stretch:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ftempo{font-size:calc(19*var(--u));line-height:1}
 #ftempo[data-n="5"]{font-size:calc(14.6*var(--u));line-height:1.3}
 #ftempo[data-n="6"]{font-size:calc(12*var(--u));line-height:1.55}
@@ -150,7 +188,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div id="video" role="group" aria-label="Scelta"></div>
 </div>
 <input type="file" id="file" accept="video/*" multiple hidden>
-<div id="prog" role="group" aria-label="Allenamento"></div>
+<div id="prog" role="group" aria-label="Allenamento"><button id="crea"><b aria-hidden="true">+</b>Crea il tuo</button></div>
 <div id="parti">
 <p id="stato" role="status">Chiudi l'app Merach e dai qualche colpo prima di collegare.</p>
 <button id="cv">Vogatore</button><button id="cf">Fascia cardio</button>
@@ -176,6 +214,17 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 </div>
 </details>
 </div>
+</main>
+
+<main id="editor" hidden>
+<div id="testa">
+<div><h1 id="edtitolo"></h1><label>Nome<input type="text" id="ednome" maxlength="24" autocomplete="off"></label></div>
+<div id="sunto"><div class="barre" id="edbar" aria-hidden="true"></div><p id="edtot" role="status"></p></div>
+</div>
+<div id="blocchi"></div>
+<button id="piuBlocco">Aggiungi una fase</button>
+<datalist id="nomiFasi"><option>Riscaldamento</option><option>Leggero</option><option>Medio</option><option>Forte</option><option>Recupero</option><option>Salita</option><option>Discesa</option><option>Defaticamento</option></datalist>
+<div id="edtasti"><button id="edannulla">Annulla</button><button id="edelimina">Elimina</button><button class="main" id="edsalva">Salva</button></div>
 </main>
 
 <main id="rema" hidden>
@@ -235,7 +284,7 @@ const VIDEO = [
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, prog: 0, duro: 0, auto: false, formato: 'A', velo: '1' };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1' };
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 const salva = () => { try { localStorage.setItem('vogatore', JSON.stringify(pref)); } catch (_) {} };
 
@@ -279,13 +328,15 @@ function elencoVideo() {
 }
 $('tv').onclick = () => { if (pref.video !== 'fiume') return; pref.video = pref.ultimo || VIDEO[0][0]; salva(); elencoVideo(); };
 $('tp').onclick = () => { pref.video = 'fiume'; salva(); elencoVideo(); };
-/* Con il mouse la fila dei video si trascina; con il dito scorre da sola */
+/* Con il mouse le file di video e allenamenti si trascinano; con il dito scorrono da sole */
 let presa = null, trascinato = false;
-$('video').addEventListener('pointerdown', e => { trascinato = false; if (e.pointerType === 'mouse' && e.button === 0) presa = { x: e.clientX, s: $('video').scrollLeft }; });
-addEventListener('pointermove', e => { if (!presa) return; const d = e.clientX - presa.x; if (Math.abs(d) > 6) trascinato = true; if (trascinato) $('video').scrollLeft = presa.s - d; });
+for (const e of [$('video'), $('prog')]) {
+  e.addEventListener('pointerdown', x => { trascinato = false; if (x.pointerType === 'mouse' && x.button === 0) presa = { e, x: x.clientX, s: e.scrollLeft }; });
+  e.addEventListener('click', x => { if (trascinato) { x.preventDefault(); x.stopPropagation(); trascinato = false; } }, true);
+  e.addEventListener('dragstart', x => x.preventDefault());
+}
+addEventListener('pointermove', x => { if (!presa) return; const d = x.clientX - presa.x; if (Math.abs(d) > 6) trascinato = true; if (trascinato) presa.e.scrollLeft = presa.s - d; });
 addEventListener('pointerup', () => { presa = null; });
-$('video').addEventListener('click', e => { if (trascinato) { e.preventDefault(); e.stopPropagation(); trascinato = false; } }, true);
-$('video').addEventListener('dragstart', e => e.preventDefault());
 $('file').onchange = e => { if (!e.target.files.length) return; clip = [...e.target.files]; pref.video = 'file'; salva(); elencoVideo(); };
 $('aggiungi').onclick = () => {
   const id = idVideo($('link').value);
@@ -294,25 +345,35 @@ $('aggiungi').onclick = () => {
   pref.video = id; salva(); elencoVideo(); $('link').value = ''; $('linkmsg').textContent = 'Video aggiunto e selezionato.';
 };
 
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const limita = n => Math.min(16, Math.max(1, n));
-const fasi = (n = pref.prog) => PROGRAMMI[n].fasi.map(f => ({ nome: f[0], sec: f[1], liv: f[2] === null ? null : limita(f[2] + pref.duro), spm: f[3] }));
+/* Allenamenti tuoi: { id, nome, blocchi: [{ volte, fasi: [[nome, secondi, livello, colpi/min]] }] } */
+const espandi = blocchi => blocchi.flatMap(b => b.volte > 1 ? ripeti(b.volte, ...b.fasi) : b.fasi);
+const suo = id => pref.programmi.find(p => p.id === id);
+const programma = id => { const p = suo(id); return p ? { nome: p.nome, descr: 'Creato da te.', mio: true, fasi: espandi(p.blocchi) } : PROGRAMMI[id]; };
+const inFasi = (ff, duro = 0) => ff.map(f => ({ nome: f[0], sec: f[1], liv: f[2] === null ? null : limita(f[2] + duro), spm: f[3] }));
+const fasi = (id = pref.prog) => { const p = programma(id); return inFasi(p.fasi, p.mio ? 0 : pref.duro); };
 const zona = l => !l ? 2 : l <= 3 ? 1 : l <= 5 ? 2 : l <= 7 ? 3 : 4;
 function barre(el, ff) {
   const alto = Math.max(10, ...ff.map(x => x.liv || 0));
   el.replaceChildren(...ff.map(f => { const i = document.createElement('i'); i.dataset.z = zona(f.liv); i.style.flex = f.sec + ' 1 0'; i.style.height = (f.liv || 4) / alto * 100 + '%'; return i; }));
 }
+const minuti = ff => { const t = ff.reduce((a, f) => a + f[1], 0); return t % 60 ? mmss(t) : t / 60 + (t === 60 ? ' minuto' : ' minuti'); };
 function anteprima() {
-  const p = PROGRAMMI[pref.prog]; $('descr').textContent = p.descr;
-  $('durov').textContent = pref.duro ? (pref.duro > 0 ? '+' : '−') + Math.abs(pref.duro) + (Math.abs(pref.duro) === 1 ? ' livello' : ' livelli') : 'normale';
-  $('duro').disabled = !!p.libero;
-  [...$('prog').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === pref.prog); barre(b.lastChild, fasi(i)); });
+  const p = programma(pref.prog), fermo = !!(p.libero || p.mio), scorri = $('prog').scrollLeft; $('descr').textContent = p.descr;
+  $('durov').textContent = p.mio ? 'come l\'hai creato' : pref.duro ? (pref.duro > 0 ? '+' : '−') + Math.abs(pref.duro) + (Math.abs(pref.duro) === 1 ? ' livello' : ' livelli') : 'normale';
+  $('duro').disabled = fermo;
+  $('prog').replaceChildren($('crea'), ...[...pref.programmi.map(x => x.id), ...PROGRAMMI.keys()].map(id => {
+    const x = programma(id), q = document.createElement('div'), b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), g = document.createElement('div');
+    q.className = 'q'; b.className = 'p'; n.textContent = x.mio ? x.nome : x.nome.split(', ')[0]; d.textContent = x.libero ? 'Senza fine' : minuti(x.fasi);
+    g.className = 'barre'; g.setAttribute('aria-hidden', 'true'); barre(g, fasi(id));
+    b.setAttribute('aria-pressed', pref.prog === id); b.append(n, d, g); b.onclick = () => { pref.prog = id; salva(); anteprima(); }; q.append(b);
+    if (x.mio) { q.classList.add('mia'); const m = document.createElement('button'); m.className = 'modifica'; m.textContent = 'Modifica'; m.setAttribute('aria-label', 'Modifica ' + x.nome); m.onclick = () => apriEditor(id); q.append(m); }
+    return q;
+  }));
+  $('prog').scrollLeft = scorri;
 }
-PROGRAMMI.forEach((p, i) => {
-  const b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), g = document.createElement('div'), [nome, durata] = p.nome.split(', ');
-  b.className = 'p'; n.textContent = nome; d.textContent = durata || 'Senza fine'; g.className = 'barre'; g.setAttribute('aria-hidden', 'true');
-  b.append(n, d, g); b.onclick = () => { pref.prog = i; salva(); anteprima(); }; $('prog').append(b);
-});
-if (!PROGRAMMI[pref.prog]) pref.prog = 0;
+if (!programma(pref.prog)) pref.prog = 0;
 $('duro').value = pref.duro; $('auto').checked = pref.auto; $('formato').value = pref.formato; $('velo').value = pref.velo;
 $('autobox').hidden = !pref.auto;
 $('duro').oninput = e => { pref.duro = +e.target.value; salva(); anteprima(); };
@@ -320,6 +381,74 @@ $('auto').onchange = e => { pref.auto = e.target.checked; $('autobox').hidden = 
 $('formato').onchange = e => { pref.formato = e.target.value; salva(); };
 $('velo').onchange = e => { pref.velo = e.target.value; salva(); };
 elencoVideo(); anteprima();
+
+/* ---------- Crea o modifica un allenamento ---------- */
+const DURATE = [15, 30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 270, 300, 360, 420, 480, 540, 600, 720, 900, 1080, 1200, 1500, 1800, 2400, 2700, 3600];
+let bozza = null, prima = '';
+const nuovaFase = () => ['Medio', 180, 6, 22];
+function tasto(testo, voce, fa, classe = 'icona') { const b = document.createElement('button'); b.className = classe; b.textContent = testo; if (voce) b.setAttribute('aria-label', voce); b.onclick = fa; return b; }
+function scelta(titolo, voci, valore, cambia) {
+  const l = document.createElement('label'), e = document.createElement('select');
+  voci.forEach(([v, t]) => e.add(new Option(t, v, false, v === valore))); e.onchange = () => { cambia(+e.value); sunto(); };
+  l.append(titolo, e); return l;
+}
+const sposta = (a, i, d) => { [a[i], a[i + d]] = [a[i + d], a[i]]; disegnaEditor(); };
+const serie = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => [a + i, a + i]);
+function sunto() {
+  const ff = espandi(bozza.blocchi); barre($('edbar'), inFasi(ff));
+  $('edtot').innerHTML = '<b></b> in totale, ' + ff.length + (ff.length === 1 ? ' fase' : ' fasi'); $('edtot').firstChild.textContent = minuti(ff);
+}
+function disegnaEditor() {
+  const bb = bozza.blocchi, sola = bb.length === 1 && bb[0].fasi.length === 1;
+  $('blocchi').replaceChildren(...bb.map((b, n) => {
+    const c = document.createElement('div'), capo = document.createElement('div'), v = document.createElement('select');
+    c.className = 'blocco' + (b.volte > 1 ? ' piu' : ''); capo.className = 'capo';
+    serie(1, 20).forEach(([x]) => v.add(new Option(x === 1 ? 'Una volta' : 'Ripeti ' + x + ' volte', x, false, x === b.volte)));
+    v.setAttribute('aria-label', 'Ripetizioni'); v.onchange = () => { b.volte = +v.value; disegnaEditor(); };
+    const su = tasto('↑', 'Sposta su', () => sposta(bb, n, -1)), giu = tasto('↓', 'Sposta giù', () => sposta(bb, n, 1)); su.disabled = !n; giu.disabled = n === bb.length - 1;
+    capo.append(v, su, giu); c.append(capo);
+    b.fasi.forEach((f, k) => {
+      const r = document.createElement('div'), i = document.createElement('i'), l = document.createElement('label'), t = document.createElement('input');
+      r.className = 'fase'; i.dataset.z = zona(f[2]); l.className = 'nomeF'; t.type = 'text'; t.maxLength = 14; t.value = f[0]; t.setAttribute('list', 'nomiFasi'); t.oninput = () => { f[0] = t.value; };
+      l.append('Fase', t);
+      const durate = DURATE.includes(f[1]) ? DURATE : [...DURATE, f[1]].sort((x, y) => x - y);
+      const via = tasto('×', 'Togli la fase', () => { b.fasi.splice(k, 1); if (!b.fasi.length) bb.splice(n, 1); disegnaEditor(); }); via.disabled = sola;
+      r.append(i, l, scelta('Durata', durate.map(x => [x, mmss(x)]), f[1], x => { f[1] = x; }), scelta('Livello', serie(1, 16), f[2], x => { f[2] = x; i.dataset.z = zona(x); }), scelta('Colpi/min', serie(14, 36), f[3], x => { f[3] = x; }), via);
+      c.append(r);
+    });
+    c.append(tasto('Aggiungi una fase da ripetere insieme', '', () => { b.fasi.push(['Recupero', 60, 4, 18]); if (b.volte === 1) b.volte = 2; disegnaEditor(); }, 'piuFase'));
+    return c;
+  }));
+  sunto();
+}
+function apriEditor(id) {
+  const p = suo(id);
+  bozza = p ? JSON.parse(JSON.stringify(p)) : { id: 'mio' + Date.now(), nome: '', blocchi: [{ volte: 1, fasi: [['Riscaldamento', 300, 4, 20]] }, { volte: 4, fasi: [['Forte', 120, 8, 26], ['Recupero', 60, 4, 18]] }, { volte: 1, fasi: [['Defaticamento', 300, 3, 18]] }] };
+  $('edtitolo').textContent = p ? 'Modifica allenamento' : 'Nuovo allenamento'; $('ednome').value = bozza.nome; $('ednome').placeholder = 'Il mio allenamento'; $('edelimina').hidden = !p;
+  prima = JSON.stringify(bozza); $('avvio').hidden = true; $('editor').hidden = false; disegnaEditor(); scrollTo(0, 0);
+  history.pushState({ editor: true }, '');
+}
+/* Il tasto Indietro del telefono equivale ad Annulla */
+function chiudiEditor() { bozza = null; $('editor').hidden = true; $('avvio').hidden = false; anteprima(); scrollTo(0, 0); }
+function esciEditor() { bozza = null; history.back(); }
+addEventListener('popstate', () => {
+  if ($('editor').hidden) return;
+  if (bozza && JSON.stringify(bozza) !== prima && !confirm('Uscire senza salvare le modifiche?')) { history.pushState({ editor: true }, ''); return; }
+  chiudiEditor();
+});
+$('crea').onclick = () => apriEditor();
+$('ednome').oninput = e => { bozza.nome = e.target.value; };
+$('piuBlocco').onclick = () => { bozza.blocchi.push({ volte: 1, fasi: [nuovaFase()] }); disegnaEditor(); $('blocchi').lastChild.scrollIntoView({ block: 'center' }); };
+$('edannulla').onclick = () => history.back();
+$('edelimina').onclick = () => {
+  if (!confirm('Eliminare "' + suo(bozza.id).nome + '"?')) return;
+  pref.programmi = pref.programmi.filter(p => p.id !== bozza.id); if (pref.prog === bozza.id) pref.prog = 0; salva(); esciEditor();
+};
+$('edsalva').onclick = () => {
+  bozza.nome = bozza.nome.trim() || 'Il mio allenamento'; bozza.blocchi.forEach(b => b.fasi.forEach(f => { f[0] = f[0].trim() || 'Fase'; }));
+  const i = pref.programmi.findIndex(p => p.id === bozza.id); if (i < 0) pref.programmi.unshift(bozza); else pref.programmi[i] = bozza;
+  pref.prog = bozza.id; salva(); $('prog').scrollLeft = 0; esciEditor();
+};
 
 /* ---------- Bluetooth ---------- */
 function parseRower(v) {
@@ -508,7 +637,6 @@ function guidaVideo(attivo, spm, ora) {
 
 /* ---------- Allenamento ---------- */
 let S = null, blocco = null, suono = null;
-const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function avviso(t, forte, poi) {
   $('msg').textContent = t; $('msg').classList.toggle('forte', !!forte); $('msg').classList.toggle('lungo', t.length > 45);
   if (poi) { const b = document.createElement('b'); b.textContent = poi.nome.replace(/ \d+ di \d+$/, ''); $('msg').append(b, 'livello ' + poi.liv); }
@@ -527,7 +655,7 @@ document.addEventListener('visibilitychange', () => { if (S && !document.hidden)
 function inizia(finto) {
   if (!finto && !(dati.base !== null)) { stato('Prima collega il vogatore e dai un colpo, oppure usa la prova senza vogatore.'); return; }
   Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 });
-  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: PROGRAMMI[pref.prog].libero };
+  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero };
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
   const sopra = pref.video === 'fiume' || pref.video === 'file';
