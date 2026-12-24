@@ -38,6 +38,7 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 - Colori per livello: azzurro fino a 6, blu fino a 9, giallo fino a 11, rosso da 12 (9 = ritmo tranquillo). Devono distinguersi anche con daltonismo protano: niente coppie rosso/verde, rosso chiaro con testo bianco.
 - Allenamenti personalizzati: salvati solo sul telefono (`localStorage`, `pref.programmi`) come blocchi `{ volte, fasi }`; ogni fase è `[nome, secondi, livello, colpi/min]`. La difficoltà generale non li modifica.
 - Battiti a cui puntare: calcolati dalla frequenza massima (`pref.fcmax`, solo sul telefono, mai nel codice) per ogni fase, in base al nome e, se il nome non è noto, al livello scritto nel programma. La difficoltà non li cambia. Sotto il valore attuale di colpi e battiti c'è sempre l'obiettivo.
+- Storico: solo sul telefono (`localStorage`, `vogatore-storico`), una riga per allenamento vero di almeno un minuto; le prove non entrano. Durante l'allenamento c'è un salvataggio provvisorio (`vogatore-corso`). Record: durata, vogate, colpi/min medi, livello previsto, e vogate a parità di programma. Copia e ripristino con un file JSON: il ripristino aggiunge solo quello che manca.
 - Misure della striscia in `--u`, un centesimo della sua altezza: usare quella, non i pixel.
 - Livelli da 1 a 16. Se il comando fallisce, l'app dice quale livello mettere dalla maniglia.
 
@@ -46,9 +47,8 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 1. Provare la nuova grafica sul telefono, remando.
 2. Correzioni in base al registro della prova reale sul vogatore.
 3. App installabile (PWA).
-4. Storico degli allenamenti e record personali (niente metri né watt), con esportazione.
-5. Zone cardio che abbassano il livello.
-6. Paesaggio virtuale in 3D, stile videogioco (Three.js): canale inglese, fluido sul telefono per 30 minuti. Oggi c'è il fiume disegnato.
+4. Zone cardio che abbassano il livello.
+5. Paesaggio virtuale in 3D, stile videogioco (Three.js): canale inglese, fluido sul telefono per 30 minuti. Oggi c'è il fiume disegnato.
 
 ## Regole di lavoro
 

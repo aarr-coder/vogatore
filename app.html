@@ -71,7 +71,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
  #scena{display:block}#tipo{grid-template-columns:1fr 1fr;margin:0 14px 12px 0}
  .v{flex-basis:min(260px,68vw)}.v img{aspect-ratio:16/9}
  .q{flex:0 0 42%}.p .barre{height:84px}
- #parti{position:static}#parti .main{order:-1;flex:1 0 100%;min-height:56px}#parti button{flex:1}#parti #demo{flex:1 0 100%;margin-top:4px}
+ #parti{position:static}#parti .main{order:-1;flex:1 0 100%;min-height:56px}#parti button{flex:1 0 40%}
  #altro{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -163,8 +163,34 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .sopra #corso{padding:calc(1.2*var(--u))}
 @media (orientation:portrait){.sopra #pan{top:auto;left:0;right:0;width:auto;height:60dvh}}
 
+/* ---------- Storico ---------- */
+#storia{max-width:1100px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+#storia h1{margin:0;font-size:22px;line-height:1.2}#storia h2{margin:18px 0 8px;font-size:17px}
+#stcapo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#storia p{margin:6px 0;color:var(--testo2)}
+#stdati{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;align-items:start}
+#record{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#record>div{background:var(--lastra);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}
+#record dt{font-size:14px;line-height:1.2;color:var(--testo2)}
+#record dd{margin:auto 0 0;padding-top:4px;font-size:30px;line-height:1.1}
+#record small{font-size:13px;line-height:1.25;color:var(--testo2)}
+#sett{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:0;padding:0;list-style:none;text-align:center;font-size:12px;color:var(--testo2)}
+#sett .col{height:92px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid var(--fatto)}
+#sett b{color:#fff;font-size:14px;line-height:1.3}
+#sett i{width:100%;max-width:24px;background:var(--z2);border-radius:4px 4px 0 0}
+#storia ul.righe{margin:0;padding:0;list-style:none}
+.righe li{display:flex;align-items:center;gap:8px;border-top:1px solid var(--lastra);padding:8px 0;min-height:52px}
+.righe li>div{flex:1;min-width:0}.righe b,.righe small{display:block}
+.righe b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.righe small{font-size:14px;color:var(--testo2)}
+.righe .num{font-size:22px;white-space:nowrap}
+.righe button{width:44px;min-height:44px;padding:0;background:none;font-size:20px;flex:none}
+#copie{display:flex;flex-wrap:wrap;gap:10px}
+@media (max-width:800px){#record{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (orientation:portrait){#stdati{grid-template-columns:minmax(0,1fr)}#copie button{flex:1}}
+
 /* ---------- Riepilogo ---------- */
-#fine{min-height:100dvh;max-width:1100px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px}
+#fine{min-height:100dvh;max-width:1100px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:10px}
+#esito{margin:0;font-weight:600;line-height:1.25}#finetasti{display:flex;gap:10px}#finetasti .main{flex:1}
 #riep{margin:0;display:grid;grid-template-columns:1.5fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
 #riep>div{background:var(--lastra);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between}
 #riep>div:first-child{grid-row:1/3}
@@ -175,8 +201,8 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #riep .barre{height:clamp(40px,16vh,76px)}
 #riep .barre .manca{background:var(--fatto)}
 @media (orientation:portrait){
- #riep{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1.6fr 1fr 1fr}#riep>div:first-child{grid-row:auto;grid-column:1/-1}
- #riep dd{font-size:min(72px,17vw)}#riep>div:first-child dd{font-size:min(140px,32vw)}#riep .barre{height:110px}
+ #riep{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr 1fr}#riep>div:first-child{grid-row:auto;grid-column:1/-1}
+ #riep dd{font-size:min(72px,17vw,8vh)}#riep>div:first-child dd{font-size:min(140px,32vw,15vh)}#riep .barre{height:min(110px,13vh)}
 }
 </style>
 </head>
@@ -193,7 +219,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <p id="stato" role="status">Chiudi l'app Merach e dai qualche colpo prima di collegare.</p>
 <button id="cv">Vogatore</button><button id="cf">Fascia cardio</button>
 <button class="main" id="via">Inizia</button>
-<button id="demo">Prova senza vogatore</button>
+<button id="demo">Prova senza vogatore</button><button id="apristoria">Storico</button>
 </div>
 <div id="altro">
 <div>
@@ -253,7 +279,21 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 
 <main id="fine" hidden>
 <dl id="riep"></dl>
-<button class="main" id="nuovo">Torna all'inizio</button>
+<p id="esito" role="status"></p>
+<div id="finetasti"><button id="finestoria">Storico</button><button class="main" id="nuovo">Torna all'inizio</button></div>
+</main>
+
+<main id="storia" hidden>
+<div id="stcapo"><h1>Storico e record</h1><button id="stindietro">Indietro</button></div>
+<p id="sttot"></p>
+<div id="stdati">
+<div><h2>Record personali</h2><dl id="record"></dl><h2>Minuti a settimana</h2><ul id="sett"></ul><h2>Il tuo massimo di vogate</h2><p>Solo allenamenti completati, a parità di programma.</p><ul class="righe" id="migliori"></ul></div>
+<div><h2>Allenamenti</h2><ul class="righe" id="lista"></ul><button id="tutti">Mostra tutti</button></div>
+</div>
+<h2>Copia di sicurezza</h2>
+<p id="copiamsg" role="status"></p>
+<div id="copie"><button id="copia">Salva una copia</button><button id="ripristina">Ripristina</button></div>
+<input type="file" id="filecopia" accept=".json,application/json" hidden>
 </main>
 
 <script>
@@ -298,7 +338,7 @@ const VIDEO = [
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '' };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0 };
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 const salva = () => { try { localStorage.setItem('vogatore', JSON.stringify(pref)); } catch (_) {} };
 
@@ -481,6 +521,105 @@ $('edsalva').onclick = () => {
   bozza.nome = bozza.nome.trim() || 'Il mio allenamento'; bozza.scopo = (bozza.scopo || '').trim(); bozza.blocchi.forEach(b => b.fasi.forEach(f => { f[0] = f[0].trim() || 'Fase'; }));
   const i = pref.programmi.findIndex(p => p.id === bozza.id); if (i < 0) pref.programmi.unshift(bozza); else pref.programmi[i] = bozza;
   pref.prog = bozza.id; salva(); $('prog').scrollLeft = 0; esciEditor();
+};
+
+/* ---------- Storico e record ----------
+   Una riga per allenamento: d inizio (ms), n nome, t secondi, v vogate, a secondi remati, m e x battiti medi e massimi,
+   l livello previsto più alto, f completato senza saltare fasi. Resta solo sul telefono. */
+const leggi = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
+const scriviDati = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); return true; } catch (_) { return false; } };
+const num = (x, max) => typeof x === 'number' && isFinite(x) && x >= 0 && x <= max;
+const rigaOk = x => !!x && num(x.d, 1e14) && x.d > 0 && typeof x.n === 'string' && num(x.t, 86400) && num(x.v, 1e5) && num(x.a, 86400) && num(x.m, 260) && num(x.x, 260) && num(x.l, 16);
+const pulita = x => ({ d: x.d, n: x.n.slice(0, 40), t: x.t, v: x.v, a: x.a, m: x.m, x: x.x, l: x.l, f: !!x.f });
+let storico = (Array.isArray(leggi('vogatore-storico')) ? leggi('vogatore-storico') : []).filter(rigaOk).sort((a, b) => b.d - a.d);
+const salvaStorico = () => scriviDati('vogatore-storico', storico);
+const riga = (s, f) => ({ d: s.inizio, n: s.nome, t: Math.round(s.tot), v: dati.colpi, a: Math.round(s.attivoT), m: s.hrT ? Math.round(s.hrS / s.hrT) : 0, x: s.hrM, l: Math.max(0, ...s.fasi.map(q => q.liv || 0)), f });
+/* Se Chrome si chiude durante un allenamento, l'ultimo salvataggio provvisorio entra nello storico */
+{ const c = leggi('vogatore-corso'); if (rigaOk(c) && c.t >= 60 && !storico.some(x => x.d === c.d)) { storico.unshift(pulita(c)); salvaStorico(); } try { localStorage.removeItem('vogatore-corso'); } catch (_) {} }
+
+const ritmo = x => x.a >= 600 ? x.v / x.a * 60 : 0;
+const migliore = (ll, val) => ll.reduce((a, x) => val(x) > (a ? val(a) : 0) ? x : a, null);
+const lunedi = d => { const g = new Date(d); g.setHours(0, 0, 0, 0); g.setDate(g.getDate() - (g.getDay() + 6) % 7); return g; };
+const settPrima = (g, n) => { const x = new Date(g); x.setDate(x.getDate() - 7 * n); return x.getTime(); };
+const giorno = (d, anno) => new Date(d).toLocaleDateString('it-IT', anno ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short', year: '2-digit' });
+const virgola = x => x.toFixed(1).replace('.', ',');
+const TIPI = [['Allenamento più lungo', x => x.t, x => mmss(x.t)], ['Più vogate', x => x.v, x => x.v],
+  ['Colpi/min medi più alti', ritmo, x => virgola(ritmo(x))], ['Livello più alto completato', x => x.f ? x.l : 0, x => x.l]];
+function nuoviRecord(x, prima) {
+  const r = TIPI.filter(([, val]) => val(x) > Math.max(0, ...prima.map(val))).map(t => t[0].toLowerCase());
+  const pari = prima.filter(y => y.f && y.n === x.n);
+  if (x.f && pari.length && x.v > Math.max(...pari.map(y => y.v)) && !r.includes('più vogate')) r.push('più vogate in ' + x.n);
+  return r;
+}
+function archivia(s, completo, finto) {
+  try { localStorage.removeItem('vogatore-corso'); } catch (_) {}
+  if (finto) return 'Era una prova: non entra nello storico.';
+  if (!s.inizio || s.tot < 60) return 'Meno di un minuto: non entra nello storico.';
+  const x = pulita(riga(s, completo)), prima = storico; storico = [x, ...storico];
+  if (!salvaStorico()) return 'Non riesco a salvare questo allenamento: la memoria di Chrome è piena o bloccata.';
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if (!prima.length) return 'Primo allenamento salvato nello storico.';
+  const r = nuoviRecord(x, prima);
+  return r.length ? '★ Nuovo record: ' + r.join(', ') + '.' : 'Salvato nello storico.';
+}
+const crea = (tag, testo, classe) => { const e = document.createElement(tag); if (testo !== undefined) e.textContent = testo; if (classe) e.className = classe; return e; };
+let tutteRighe = false;
+function disegnaStoria() {
+  const vuoto = !storico.length, tot = storico.reduce((a, x) => a + x.t, 0), min = Math.round(tot / 60);
+  $('stdati').hidden = vuoto;
+  $('sttot').textContent = vuoto ? 'Ancora niente: qui trovi ogni allenamento di almeno un minuto fatto con il vogatore. Le prove non contano.'
+    : storico.length + (storico.length === 1 ? ' allenamento, ' : ' allenamenti, ') + (min < 60 ? min + ' minuti' : Math.floor(min / 60) + ' h ' + min % 60 + ' min') + ' in tutto';
+  const nuove = storico.filter(x => x.d > pref.copia).length;
+  $('copiamsg').textContent = (pref.copia ? 'Ultima copia: ' + giorno(pref.copia, true) + '. ' : 'Nessuna copia salvata. ') + (nuove ? (nuove === 1 ? '1 allenamento non è' : nuove + ' allenamenti non sono') + ' ancora nella copia.' : '') + ' Il file contiene storico e allenamenti creati da te: tienilo per esempio su Google Drive.';
+  if (vuoto) return;
+  /* Settimane, da lunedì */
+  const per = {}; storico.forEach(x => { const k = lunedi(x.d).getTime(); per[k] = (per[k] || 0) + x.t / 60; });
+  const top = Object.entries(per).reduce((a, b) => b[1] > a[1] ? b : a), fc = migliore(storico, x => x.x);
+  const tess = TIPI.map(([t, val, testo]) => { const m = migliore(storico, val); return [t, m ? testo(m) : '–', m ? m.n + ', ' + giorno(m.d) : t.startsWith('Colpi') ? 'Rema almeno 10 minuti' : 'Completane uno']; });
+  tess.push(['Settimana più attiva', Math.round(top[1]) + ' min', 'dal ' + giorno(+top[0])], ['Battiti più alti', fc ? fc.x : '–', fc ? fc.n + ', ' + giorno(fc.d) : 'Serve la fascia']);
+  $('record').replaceChildren(...tess.map(([t, v, n]) => { const g = crea('div'); g.append(crea('dt', t), crea('dd', v, 'num'), crea('small', n)); return g; }));
+  const ora = lunedi(Date.now()), sett = Array.from({ length: 8 }, (_, i) => settPrima(ora, 7 - i)), alto = Math.max(1, ...sett.map(k => per[k] || 0));
+  $('sett').replaceChildren(...sett.map((k, i) => {
+    const li = crea('li'), c = crea('div', undefined, 'col'), m = Math.round(per[k] || 0), b = crea('i'), g = new Date(k); b.style.height = (per[k] || 0) / alto * 70 + 'px';
+    if (m) c.append(crea('b', m), b); li.title = 'Settimana dal ' + giorno(k) + ': ' + m + ' minuti'; li.setAttribute('aria-label', li.title); li.append(c, crea('span', i === 7 ? 'ora' : g.getDate() + '/' + (g.getMonth() + 1))); return li;
+  }));
+  const nomi = [...new Set(storico.filter(x => x.f).map(x => x.n))];
+  $('migliori').replaceChildren(...(nomi.length ? nomi.map(n => {
+    const ll = storico.filter(x => x.f && x.n === n), m = migliore(ll, x => x.v) || ll[0], li = crea('li'), d = crea('div');
+    d.append(crea('b', n), crea('small', giorno(m.d) + ', completato ' + (ll.length === 1 ? 'una volta' : ll.length + ' volte'))); li.append(d, crea('span', m.v, 'num')); return li;
+  }) : [crea('li', 'Completa un allenamento per iniziare.')]));
+  $('lista').replaceChildren(...(tutteRighe ? storico : storico.slice(0, 10)).map(x => {
+    const li = crea('li'), d = crea('div'), via = crea('button', '×');
+    d.append(crea('b', x.n), crea('small', giorno(x.d, true) + (x.f || x.n === 'Libero' ? '' : ', interrotto')), crea('small', [x.v + ' vogate', x.a > 5 ? virgola(x.v / x.a * 60) + ' colpi/min' : '', x.m ? x.m + ' battiti medi, max ' + x.x : ''].filter(Boolean).join(' · ')));
+    via.setAttribute('aria-label', 'Elimina ' + x.n + ' del ' + giorno(x.d, true));
+    via.onclick = () => { if (!confirm('Eliminare ' + x.n + ' del ' + giorno(x.d, true) + '? Non si può annullare.')) return; storico = storico.filter(y => y !== x); salvaStorico(); disegnaStoria(); };
+    li.append(d, crea('span', mmss(x.t), 'num'), via); return li;
+  }));
+  $('tutti').hidden = tutteRighe || storico.length <= 10;
+}
+function apriStoria() { tutteRighe = false; $('avvio').hidden = $('fine').hidden = true; $('storia').hidden = false; disegnaStoria(); scrollTo(0, 0); history.pushState({ storia: true }, ''); }
+$('apristoria').onclick = $('finestoria').onclick = apriStoria;
+$('stindietro').onclick = () => history.back();
+$('tutti').onclick = () => { tutteRighe = true; disegnaStoria(); };
+addEventListener('popstate', () => { if ($('storia').hidden) return; $('storia').hidden = true; $('avvio').hidden = false; elencoVideo(); anteprima(); scrollTo(0, 0); });
+$('copia').onclick = () => {
+  const a = document.createElement('a'), g = new Date(), due = n => String(n).padStart(2, '0');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'vogatore', versione: 1, storico, programmi: pref.programmi })], { type: 'application/json' }));
+  a.download = 'vogatore-copia-' + g.getFullYear() + '-' + due(g.getMonth() + 1) + '-' + due(g.getDate()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  pref.copia = Date.now(); salva(); disegnaStoria();
+};
+const faseOk = f => Array.isArray(f) && typeof f[0] === 'string' && num(f[1], 7200) && f[1] >= 5 && Number.isInteger(f[2]) && f[2] >= 1 && f[2] <= 16 && num(f[3], 60);
+const programmaOk = p => !!p && typeof p.id === 'string' && /^mio\d+$/.test(p.id) && typeof p.nome === 'string' && Array.isArray(p.blocchi) && p.blocchi.length > 0 && p.blocchi.every(b => b && Number.isInteger(b.volte) && b.volte >= 1 && b.volte <= 30 && Array.isArray(b.fasi) && b.fasi.length > 0 && b.fasi.every(faseOk));
+$('ripristina').onclick = () => $('filecopia').click();
+$('filecopia').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  let c = null; try { c = JSON.parse(await file.text()); } catch (_) {}
+  if (!c || c.app !== 'vogatore' || !Array.isArray(c.storico)) { $('copiamsg').textContent = 'Questo file non è una copia dell\'app: non ho cambiato niente.'; return; }
+  /* Aggiunge solo quello che manca: niente sul telefono viene sovrascritto */
+  const ci = new Set(storico.map(x => x.d)), nuovi = c.storico.filter(x => rigaOk(x) && !ci.has(x.d) && ci.add(x.d)).map(pulita);
+  const pp = (Array.isArray(c.programmi) ? c.programmi : []).filter(p => programmaOk(p) && !suo(p.id)).map(p => ({ id: p.id, nome: p.nome.slice(0, 24), scopo: typeof p.scopo === 'string' ? p.scopo.slice(0, 18) : '', blocchi: p.blocchi.map(b => ({ volte: b.volte, fasi: b.fasi.map(f => [f[0].slice(0, 24), f[1], f[2], f[3]]) })) }));
+  storico = [...storico, ...nuovi].sort((a, b) => b.d - a.d); pref.programmi.push(...pp); const ok = salvaStorico(); salva(); disegnaStoria();
+  $('copiamsg').textContent = ok ? 'Aggiunti dalla copia: ' + nuovi.length + ' nello storico, ' + pp.length + ' tra quelli creati da te. Quelli già presenti sono rimasti com\'erano.' : 'Non riesco a salvare: la memoria di Chrome è piena o bloccata.';
 };
 
 /* ---------- Bluetooth ---------- */
@@ -688,7 +827,7 @@ document.addEventListener('visibilitychange', () => { if (S && !document.hidden)
 function inizia(finto) {
   if (!finto && !(dati.base !== null)) { stato('Prima collega il vogatore e dai un colpo, oppure usa la prova senza vogatore.'); return; }
   Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 });
-  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero };
+  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0 };
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
   const sopra = pref.video === 'fiume' || pref.video === 'file';
@@ -709,18 +848,19 @@ function passo() {
   }
   const attivo = !S.pausa && ora - dati.ultimo < 5000;
   if (dati.hr && ora - dati.hrT > 8000) dati.hr = null;
-  if (attivo && !S.partito) { S.partito = true; S.liscio = dati.spm; avviso(dati.finto ? 'Tocca i dati per i pulsanti e il ritmo di prova' : 'Tocca i dati per i pulsanti'); mandaLivello(); }
+  if (attivo && !S.partito) { S.partito = true; S.inizio = Date.now(); S.liscio = dati.spm; avviso(dati.finto ? 'Tocca i dati per i pulsanti e il ritmo di prova' : 'Tocca i dati per i pulsanti'); mandaLivello(); }
   S.liscio += ((attivo ? dati.spm : 0) - S.liscio) * Math.min(1, dt * .8);
   if (S.partito && !S.pausa) {
     const prima = S.fasi[S.k].sec - S.t;
     S.t += dt; S.tot += dt;
     if (attivo) S.attivoT += dt;
     if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); }
+    if (!dati.finto && S.tot >= 60 && S.tot - S.bozzaT >= 15) { S.bozzaT = S.tot; scriviDati('vogatore-corso', riga(S, false)); }
     const resta = S.fasi[S.k].sec - S.t, poi = S.fasi[S.k + 1];
     if (poi && prima > 10 && resta <= 10) avviso('Tra 10 secondi', true, poi);
     if (!S.libero) for (const s of [3, 2, 1]) if (prima > s && resta <= s) bip(660);
     if (resta <= 0) {
-      if (!poi) { finisci(); return; }
+      if (!poi) { finisci(true); return; }
       S.k++; S.t = -resta; bip(990); mandaLivello();
     }
   }
@@ -741,8 +881,9 @@ function disegna() {
   $('bar').style.setProperty('--avanza', Math.min(1, S.t / f.sec));
   [...$('bar').children].forEach((e, i) => e.className = i < S.k ? 'fatta' : i === S.k ? 'ora' : '');
 }
-function finisci() {
+function finisci(completo) {
   clearInterval(S.timer); const s = S; S = null;
+  $('esito').textContent = archivia(s, completo === true && !s.saltato, dati.finto);
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
   try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } $('schermo').replaceChildren(); clearTimeout(tastiT);
   if (blocco) blocco.release().catch(() => {}); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -763,7 +904,7 @@ $('via').onclick = () => inizia(false);
 $('demo').onclick = () => inizia(true);
 $('pausa').onclick = () => { S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; disegna(); };
 $('audio').onclick = () => { muto = !muto; if (film) film.muted = muto; $('audio').textContent = muto ? 'Audio' : 'Muto'; if (ytPronto) muto ? yt.mute() : yt.unMute(); };
-$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.k++; S.t = 0; mandaLivello(); };
+$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; S.k++; S.t = 0; mandaLivello(); };
 $('stop').onclick = finisci;
 /* Un tocco sui dati mostra i pulsanti al posto di livello e colpi; in pausa restano visibili */
 let tastiT = 0;
