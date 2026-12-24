@@ -1,0 +1,361 @@
+/* Canale inglese al mattino, in 3D. Tutto è disegnato dal codice: nessuna immagine o modello da scaricare.
+   Uso: const c = creaCanale(elemento); a ogni fotogramma c.passo(secondi, colpiAlMinuto); alla fine c.chiudi().
+   La barca resta ferma all'origine e guarda verso -z: è il canale, a pezzi lunghi L metri, che le scorre incontro. */
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+
+const L = 48, MEZZO = 5, ATTIVI = 7;
+const SOLE = new T.Vector3(-.62, .42, -.66).normalize();
+
+/* ---------- Numeri casuali ripetibili ---------- */
+function caso(seme) {
+  let a = seme >>> 0;
+  const r = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  r.tra = (x, y) => x + (y - x) * r(); r.uno = v => v[Math.floor(r() * v.length)]; return r;
+}
+
+/* ---------- Mucchio di triangoli: ogni pezzo di canale diventa un solo oggetto da disegnare ----------
+   tipo: 0 liscio, 1 pietra o mattoni, 2 terreno, 3 foglie (si muovono al vento) */
+class Mucchio {
+  constructor(r) { this.r = r; this.p = []; this.n = []; this.c = []; this.t = []; }
+  tri(a, b, c, col, tipo = 0, na, nb, nc) {
+    if (!na) {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1; na = nb = nc = [x / l, y / l, z / l];
+    }
+    this.p.push(...a, ...b, ...c); this.n.push(...na, ...(nb || na), ...(nc || na));
+    const k = Array.isArray(col) ? col : [col, col, col];
+    for (const q of k) { this.c.push(q.r, q.g, q.b); this.t.push(tipo); }
+  }
+  quad(a, b, c, d, col, tipo) { this.tri(a, b, c, col, tipo); this.tri(a, c, d, col, tipo); }
+  forma(geo, m, col, tipo = 0, ombra = 1, varia = .05) {
+    const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, v = [];
+    let y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < P.count; i++) { const q = new T.Vector3().fromBufferAttribute(P, i).applyMatrix4(m); v.push([q.x, q.y, q.z]); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    for (let i = 0; i < v.length; i += 3) {
+      const j = 1 + (this.r() - .5) * 2 * varia;
+      this.tri(v[i], v[i + 1], v[i + 2], [0, 1, 2].map(k => col.clone().multiplyScalar(j * (ombra + (1 - ombra) * (v[i + k][1] - y0) / (y1 - y0 || 1)))), tipo);
+    }
+  }
+  scatola(x, y, z, a, h, p, col, tipo = 0, giro = 0, ombra = .85) { this.forma(new T.BoxGeometry(a, h, p), new T.Matrix4().makeRotationY(giro).setPosition(x, y + h / 2, z), col, tipo, ombra); }
+  oggetto(mat) {
+    const g = new T.BufferGeometry(), n = this.t.length, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), A = new Uint8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 3; k++) { N[i * 4 + k] = this.n[i * 3 + k] * 127; C[i * 4 + k] = Math.min(255, Math.sqrt(Math.max(0, this.c[i * 3 + k])) * 255); }
+      C[i * 4 + 3] = 255; A[i * 4] = this.t[i];
+    }
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true));
+    g.setAttribute('tinta', new T.BufferAttribute(C, 4, true)); g.setAttribute('tipo', new T.BufferAttribute(A, 4));
+    const o = new T.Mesh(g, mat); o.frustumCulled = false; return o;
+  }
+}
+const tinta = h => new T.Color(h);
+const VERDI = ['#749c43', '#86ab4c', '#658f3d', '#93b552', '#6f9546'].map(tinta), SCURI = ['#638c45', '#719749', '#588040'].map(tinta);
+const ORO = ['#bdb04e', '#cc9f45', '#a8a346'].map(tinta), SALICE = ['#8fae55', '#7fa04b', '#9dba62'].map(tinta), LEGNO = tinta('#5d4632');
+
+/* ---------- Piante ---------- */
+function chioma(m, x, y, z, rx, ry, rz, n, lato, colori, giu = 0) {
+  const r = m.r, nucleo = colori[0].clone().multiplyScalar(.5);
+  m.forma(new T.IcosahedronGeometry(1, n < 60 ? 0 : 1), new T.Matrix4().makeScale(rx * .86, ry * .86, rz * .86).setPosition(x, y, z), nucleo, 3, .7);
+  for (let i = 0; i < n; i++) {
+    const u = r.tra(-.75, 1), a = r() * 6.283, s = Math.sqrt(1 - u * u), d = new T.Vector3(s * Math.cos(a), u, s * Math.sin(a)), q = r.tra(.86, 1.1);
+    const c = new T.Vector3(x + d.x * rx * q, y + d.y * ry * q, z + d.z * rz * q);
+    const verso = d.clone().add(new T.Vector3(r.tra(-.5, .5), r.tra(-.3, .6), r.tra(-.5, .5))).normalize();
+    const e = new T.Vector3(r() - .5, r() - .5, r() - .5).cross(verso).normalize(), f = verso.clone().cross(e), g = lato * r.tra(.65, 1.25);
+    const v = [0, 2.094, 4.189].map(k => { const w = k + a, p = c.clone().addScaledVector(e, Math.cos(w) * g * .62).addScaledVector(f, Math.sin(w) * g * .62); return p; });
+    if (giu) v[2].copy(c).add(new T.Vector3(0, -giu * r.tra(.5, 1.2), 0));
+    const col = r.uno(colori).clone().multiplyScalar((.55 + .55 * (u * .5 + .5)) * r.tra(.85, 1.15)), nn = [d.x, d.y + .25, d.z];
+    const A = v[0].toArray(), B = v[1].toArray(), D = v[2].toArray();
+    const fuori = new T.Vector3().subVectors(v[1], v[0]).cross(new T.Vector3().subVectors(v[2], v[0])).dot(d) > 0;
+    fuori ? m.tri(A, B, D, col, 3, nn, nn, nn) : m.tri(A, D, B, col, 3, nn, nn, nn);
+  }
+}
+function ombraTerra(m, x, y, z, r1, col) {
+  const q = Math.atan2(SOLE.x, SOLE.z) + Math.PI, lx = Math.sin(q), lz = Math.cos(q), n = 10, cx = x + lx * r1 * 1.3, cz = z + lz * r1 * 1.3, pt = i => { const a = i / n * 6.283, u = Math.cos(a) * r1 * 2.1, w = Math.sin(a) * r1 * .95; return [cx + lx * u - lz * w, y, cz + lz * u + lx * w]; };
+  for (let i = 0; i < n; i++) m.tri([cx, y, cz], pt(i + 1), pt(i), col, 2);
+}
+function albero(m, x, y, z, h, colori, vicino = true) {
+  const r = m.r, k = h / 7, n = vicino ? 1 : .13;
+  m.forma(new T.CylinderGeometry(.13 * k, .26 * k, h * .5, 6, 1, true), new T.Matrix4().makeRotationZ(r.tra(-.06, .06)).setPosition(x, y + h * .24, z), LEGNO, 0, .6);
+  if (Math.abs(x) > 7) ombraTerra(m, x, y + .05, z, 1.9 * k, tinta('#46682f'));
+  chioma(m, x, y + h * .62, z, 2 * k, 1.7 * k, 2 * k, 330 * n, .6 * k / Math.sqrt(n), colori);
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + r() * 1.2; chioma(m, x + Math.cos(a) * 1.35 * k, y + h * r.tra(.46, .66), z + Math.sin(a) * 1.35 * k, 1.25 * k, 1.05 * k, 1.25 * k, 150 * n, .52 * k / Math.sqrt(n), colori); }
+  chioma(m, x + r.tra(-.4, .4) * k, y + h * .84, z, 1.25 * k, 1.15 * k, 1.25 * k, 150 * n, .52 * k / Math.sqrt(n), colori);
+}
+function pioppo(m, x, y, z, h, colori) {
+  m.scatola(x, y, z, .28, h * .3, .28, LEGNO); ombraTerra(m, x, y + .05, z, h * .11, tinta('#46682f'));
+  for (let i = 0; i < 4; i++) chioma(m, x, y + h * (.28 + i * .18), z, h * (.105 - i * .017), h * .16, h * (.105 - i * .017), 110, h * .042, colori);
+}
+function salice(m, x, y, z, h) {
+  const r = m.r;
+  m.forma(new T.CylinderGeometry(.2, .42, h * .6, 7, 1, true), new T.Matrix4().makeRotationZ(.12 * Math.sign(x)).setPosition(x, y + h * .28, z), LEGNO, 0, .6);
+  chioma(m, x, y + h * .72, z, h * .4, h * .24, h * .4, 360, .5, SALICE);
+  for (let i = 0; i < 150; i++) {
+    const a = r() * 6.283, d = h * r.tra(.3, .47), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, alto = y + h * r.tra(.6, .84), basso = Math.max(.25, alto - h * r.tra(.35, .62)), w = r.tra(.12, .26);
+    const c = r.uno(SALICE).clone().multiplyScalar(r.tra(.7, 1.1)), c2 = c.clone().multiplyScalar(.7), t = [-Math.sin(a) * w, Math.cos(a) * w], nn = [Math.cos(a), .4, Math.sin(a)];
+    const A = [px + t[0], alto, pz + t[1]], B = [px - t[0], alto, pz - t[1]], D = [px * 1 + Math.cos(a) * .15, basso, pz + Math.sin(a) * .15];
+    m.tri(A, B, D, [c, c, c2], 3, nn, nn, nn); m.tri(B, A, D, [c, c, c2], 3, nn, nn, nn);
+  }
+}
+function siepe(m, x, y, z0, z1, h) {
+  for (let z = z0; z > z1; z -= 1.7) chioma(m, x + m.r.tra(-.12, .12), y + h * .45, z, .75, h * m.r.tra(.5, .62), 1.15, 75, .36, SCURI);
+}
+function erba(m, x0, x1, y, n, h, colori) {
+  const r = m.r;
+  for (let i = 0; i < n; i++) {
+    const x = r.tra(x0, x1), z = -r() * L, a = r() * 6.283, w = h * .12, k = h * r.tra(.6, 1.3), yy = typeof y === 'function' ? y(x) : y, c = r.uno(colori).clone().multiplyScalar(r.tra(.8, 1.2)), b = c.clone().multiplyScalar(.6), nn = [0, 1, 0];
+    const A = [x - Math.cos(a) * w, yy, z - Math.sin(a) * w], B = [x + Math.cos(a) * w, yy, z + Math.sin(a) * w], D = [x + r.tra(-.3, .3) * h, yy + k, z + r.tra(-.3, .3) * h];
+    m.tri(A, B, D, [b, b, c], 3, nn, nn, nn); m.tri(B, A, D, [b, b, c], 3, nn, nn, nn);
+  }
+}
+function canne(m, z, x) {
+  const r = m.r;
+  for (let i = 0; i < 26; i++) {
+    const px = x + r.tra(-.5, .5), pz = z + r.tra(-1.4, 1.4), h = r.tra(.9, 1.9), a = r() * 3.14, w = .035, dx = Math.cos(a) * w, dz = Math.sin(a) * w, c = r.uno([...VERDI, ORO[0]]), b = c.clone().multiplyScalar(.5), nn = [-.4, .8, .3], D = [px + r.tra(-.3, .3), h, pz + r.tra(-.3, .3)];
+    m.tri([px - dx, -.05, pz - dz], [px + dx, -.05, pz + dz], D, [b, b, c], 3, nn, nn, nn); m.tri([px + dx, -.05, pz + dz], [px - dx, -.05, pz - dz], D, [b, b, c], 3, nn, nn, nn);
+    if (i % 5 === 0) m.scatola(D[0], h - .1, D[2], .07, .28, .07, tinta('#5a3d26'));
+  }
+}
+
+/* ---------- Costruzioni, barche, animali ---------- */
+function ponte(m, z) {
+  const r = m.r, mattone = tinta('#a8765a'), pietra = tinta('#c9bda2'), a = 7.3, y0 = .5, h = 3.6, prof = 4.6, s = new T.Shape();
+  const cima = x => .9 + 4.5 * Math.exp(-(x * x) / 190);
+  s.moveTo(-24, -.4); s.lineTo(-a, -.4); s.lineTo(-a, y0);
+  for (let i = 1; i <= 20; i++) { const q = Math.PI * (1 - i / 20); s.lineTo(Math.cos(q) * a, y0 + Math.sin(q) * h); }
+  s.lineTo(a, -.4); s.lineTo(24, -.4); for (let i = 0; i <= 24; i++) { const x = 24 - i * 2; s.lineTo(x, cima(x)); }
+  const est = (forma, d, zz, col, tipo) => m.forma(new T.ExtrudeGeometry(forma, { depth: d, bevelEnabled: false, curveSegments: 20 }), new T.Matrix4().setPosition(0, 0, zz), col, tipo, .8, .03);
+  est(s, prof, z - prof / 2, mattone, 1);
+  /* Arco in pietra e parapetti, un po' sporgenti */
+  const anello = new T.Shape(); for (let i = 0; i <= 20; i++) { const q = Math.PI * (1 - i / 20); anello[i ? 'lineTo' : 'moveTo'](Math.cos(q) * (a + .45), y0 + Math.sin(q) * (h + .45)); }
+  for (let i = 20; i >= 0; i--) { const q = Math.PI * (1 - i / 20); anello.lineTo(Math.cos(q) * a, y0 + Math.sin(q) * h); }
+  est(anello, prof + .3, z - prof / 2 - .15, pietra, 1);
+  const bordo = new T.Shape(); for (let i = 0; i <= 24; i++) { const x = 24 - i * 2; bordo[i ? 'lineTo' : 'moveTo'](x, cima(x) + .22); } for (let i = 24; i >= 0; i--) { const x = 24 - i * 2; bordo.lineTo(x, cima(x) - .03); }
+  est(bordo, .5, z - prof / 2 - .1, pietra, 1); est(bordo, .5, z + prof / 2 - .4, pietra, 1);
+  /* Edera */
+  for (const q of [-1, 1]) for (let i = 0; i < 5; i++) chioma(m, q * r.tra(8.6, 12), r.tra(.8, 3), z + prof / 2 + .05, r.tra(.6, 1.2), r.tra(.5, 1.1), .16, 40, .34, SCURI);
+}
+function chiatta(m, x, z, colore, lunga = 13) {
+  const r = m.r, w = 1.02, scafo = tinta('#23282b'), c = tinta(colore), crema = tinta('#efe3c4'), rosso = tinta('#b5402f'), f = z + lunga / 2, p = z - lunga / 2;
+  const pianta = new T.Shape(); pianta.moveTo(-w, -f); pianta.lineTo(w, -f); pianta.lineTo(w, -(p + 2.2)); pianta.quadraticCurveTo(w * .8, -(p + .6), 0, -p); pianta.quadraticCurveTo(-w * .8, -(p + .6), -w, -(p + 2.2)); pianta.closePath();
+  const su = new T.Matrix4().makeRotationX(-Math.PI / 2), est = (h, y, col, k = 1) => m.forma(new T.ExtrudeGeometry(pianta, { depth: h, bevelEnabled: false }), new T.Matrix4().makeTranslation(x, y, 0).multiply(new T.Matrix4().makeTranslation(0, 0, z * (1 - k))).multiply(new T.Matrix4().makeScale(k, 1, k)).multiply(su), col, 0, .7);
+  est(.62, -.08, scafo); est(.09, .54, rosso);
+  const lc = lunga - 5, zc = z + .5;
+  m.scatola(x, .6, zc, 1.72, .98, lc, c, 0, 0, .8); m.scatola(x, 1.58, zc, 1.82, .07, lc + .16, tinta('#d6cfb8'));
+  for (const l of [-1, 1]) {
+    m.scatola(x + l * .865, .72, zc, .02, .07, lc - .3, crema); m.scatola(x + l * .865, 1.42, zc, .02, .05, lc - .3, crema);
+    for (let i = 0; i < 5; i++) { const zz = zc - lc / 2 + .9 + i * (lc - 1.8) / 4; m.scatola(x + l * .865, .93, zz, .025, .4, .72, crema); m.scatola(x + l * .872, .97, zz, .03, .32, .62, tinta('#28414c')); }
+  }
+  m.scatola(x, .85, zc + lc / 2 + .01, .62, .7, .03, rosso); m.scatola(x + .1, 1.62, zc + lc * .3, .17, .55, .17, scafo); m.scatola(x + .1, 2.02, zc + lc * .3, .2, .06, .2, tinta('#d9a93a'));
+  for (let i = 0; i < 4; i++) { const zz = zc - lc * .35 + i * lc * .17; m.scatola(x - .35, 1.65, zz, .24, .2, .5, i % 2 ? rosso : tinta('#2f6a52')); chioma(m, x - .35, 1.95, zz, .2, .17, .3, 22, .16, [tinta('#5f8a3a'), tinta('#d9577a'), tinta('#f0c33c')]); }
+  m.scatola(x, 1.66, zc - lc * .1, .1, .05, lc * .6, LEGNO);
+}
+function casa(m, x, y, z, giro, muro, tetto) {
+  const M = new T.Matrix4().makeRotationY(giro).setPosition(x, y, z), metti = (g, px, py, pz, c, t = 0) => m.forma(g, M.clone().multiply(new T.Matrix4().makeTranslation(px, py, pz)), tinta(c), t, .85), S = (a, b, c) => new T.BoxGeometry(a, b, c);
+  metti(S(7, 3.4, 4.6), 0, 1.7, 0, muro, 1);
+  const t = new T.Shape(); t.moveTo(-2.75, 0); t.lineTo(2.75, 0); t.lineTo(0, 2.3); t.closePath();
+  m.forma(new T.ExtrudeGeometry(t, { depth: 7.6, bevelEnabled: false }), M.clone().multiply(new T.Matrix4().makeTranslation(-3.8, 3.35, 0)).multiply(new T.Matrix4().makeRotationY(Math.PI / 2)), tinta(tetto), 1, .8);
+  metti(S(.8, 2, .8), 2.6, 5.4, 0, '#9a6a50', 1); metti(S(.3, .4, .3), 2.6, 6.6, 0, '#b0603f');
+  for (const l of [-1, 1]) { for (const px of [-2.2, 0, 2.2]) { metti(S(1, 1, .06), px, 2.5, l * 2.31, '#f1ead8'); metti(S(.8, .8, .08), px, 2.5, l * 2.33, '#3a5563'); if (px) { metti(S(1, 1, .06), px, .95, l * 2.31, '#f1ead8'); metti(S(.8, .8, .08), px, .95, l * 2.33, '#3a5563'); } } metti(S(1, 2, .08), 0, 1, l * 2.32, '#2f5d73'); }
+  chioma(m, x + r2(m) * 3, y + .4, z + 3, 1.1, .6, .7, 60, .35, [tinta('#5f8a3a'), tinta('#e07a9a'), tinta('#f3e6c0')]);
+}
+const r2 = m => m.r() * 2 - 1;
+function chiesa(m, x, y, z) {
+  const p = tinta('#c3b699');
+  m.scatola(x, y, z, 5, 13, 5, p, 1); m.scatola(x, y + 13, z, 5.5, .6, 5.5, p, 1); m.scatola(x + 9, y, z, 14, 6, 7, p, 1);
+  m.forma(new T.ConeGeometry(3.2, 11, 4), new T.Matrix4().makeRotationY(Math.PI / 4).setPosition(x, y + 19, z), tinta('#7b8288'), 0, .8);
+  m.forma(new T.ConeGeometry(5.4, 4, 4), new T.Matrix4().makeRotationY(Math.PI / 4).multiply(new T.Matrix4().makeScale(1, 1, 1)).setPosition(x + 9, y + 8, z), tinta('#7a5648'), 0, .8);
+}
+function pecora(m, x, y, z) {
+  const g = m.r() * 6.28, c = tinta('#ece5d6'), s = tinta('#3b352f');
+  chioma(m, x, y + .72, z, .5, .38, .5, 40, .22, [c]); m.forma(new T.IcosahedronGeometry(.2, 0), new T.Matrix4().setPosition(x + Math.cos(g) * .6, y + .8, z + Math.sin(g) * .6), s);
+  for (const [a, b] of [[-.25, -.2], [.25, -.2], [-.25, .2], [.25, .2]]) m.scatola(x + a, y, z + b, .08, .4, .08, s);
+}
+function anatra(m, x, z, capo) {
+  const s = (a, b, c, px, py, pz, col) => m.forma(new T.IcosahedronGeometry(1, 1), new T.Matrix4().makeScale(a, b, c).setPosition(x + px, py, z + pz), tinta(col), 0, .75);
+  s(.15, .11, .26, 0, .07, 0, '#8d7a62'); s(.1, .07, .16, 0, .13, .1, '#c9bda5'); s(.075, .085, .085, 0, .27, -.22, capo); m.scatola(x, .23, z - .33, .05, .03, .1, tinta('#d99a2b')); m.scatola(x, .14, z - .2, .07, .1, .07, tinta('#f0ead8'));
+}
+
+/* ---------- Un pezzo di canale ---------- */
+const DIST = [0, 0, .32, 1, 2.6, 3.8, 5.2, 9, 15, 25, 42, 68, 105, 160];
+function pezzo(i, mat) {
+  const r = caso(1000 + i * 77), m = new Mucchio(r), campo = [r.uno([...VERDI, ...ORO]), r.uno(VERDI)], prato = VERDI[1], f1 = r.tra(0, 6), f2 = r.tra(0, 6);
+  const alt = (lato, d, z) => {
+    const base = lato < 0 ? (d < 3.8 ? .42 : .5) : d < .5 ? .1 : d < 1.1 ? .34 : .5;
+    if (d < 5) return base;
+    const t = -z / L, dolce = .5 - .5 * Math.cos(t * 6.283), k = Math.min(1, (d - 5) / 30);
+    return base + Math.pow(d / 160, 1.7) * 15 + dolce * k * (1.6 * Math.sin(d * .07 + (lato < 0 ? f1 : f2)) + d * .012);
+  };
+  for (const lato of [-1, 1]) for (let k = 0; k < DIST.length - 1; k++) for (let j = 0; j < 8; j++) {
+    const z0 = -j * L / 8, z1 = z0 - L / 8, d0 = DIST[k], d1 = DIST[k + 1], X = d => lato * (MEZZO + d), basso = k === 0;
+    const y = (d, z) => alt(lato, d, z), a = [X(d0), basso ? -.5 : y(d0, z0), z0], b = [X(d1), y(d1, z0), z0], c = [X(d1), y(d1, z1), z1], e = [X(d0), basso ? -.5 : y(d0, z1), z1];
+    let col = d0 < 5 ? prato : d0 > 30 && (j >> 2) % 2 ? VERDI[(i + k) % 5] : campo[lato < 0 ? 0 : 1], tipo = 2;
+    if (lato < 0 && k <= 1) { col = tinta(k ? '#b5aa92' : '#8f7f6a'); tipo = 1; } else if (lato < 0 && k === 3) col = tinta('#bfa67c'); else if (lato > 0 && k <= 1) col = tinta('#6b5a3c');
+    lato < 0 ? m.quad(a, e, c, b, col, tipo) : m.quad(a, b, c, e, col, tipo);
+  }
+  const haPonte = i % 6 === 0, zp = -L / 2, libero = z => !haPonte || Math.abs(z - zp) > 5;
+  erba(m, -5.95, -5.45, .42, 200, .3, VERDI); erba(m, -8.8, -7.7, .42, 240, .34, VERDI); erba(m, 5.5, 9.5, x => alt(1, x - MEZZO, 0), 420, .42, VERDI);
+  erba(m, 5.6, 9.5, x => alt(1, x - MEZZO, 0), 60, .4, [tinta('#f2d24a'), tinta('#f4efe2'), tinta('#c65f8c')]); erba(m, -8.8, -7.8, .42, 40, .34, [tinta('#f4efe2'), tinta('#f2d24a')]);
+  if (haPonte) { ponte(m, zp); siepe(m, -9.4, .45, -1, zp + 6, 1.5); siepe(m, -9.4, .45, zp - 6, -L + 1, 1.5); }
+  else if (i % 3 !== 1) siepe(m, -9.4, .45, -.8, -L + .8, 1.6);
+  else for (let z = -1.5; z > -L; z -= 3) { m.scatola(-9.3, .4, z, .13, 1.25, .13, LEGNO); for (const h of [.75, 1.15]) m.scatola(-9.3, h, z - 1.5, .05, .1, 3, tinta('#7a624a')); }
+  for (let k = 0; k < 7; k++) { const z = -r.tra(1, L - 1); if (libero(z)) canne(m, z, 5.25); }
+  /* Alberi: vicini sulla riva destra, sparsi oltre la siepe, macchie lontane */
+  const barche = { 1: ['#2f5d8a'], 2: ['#8f2f35', '#2f6a52'], 4: ['#d08a2c'], 7: ['#2f6a52'], 8: ['#3b4f8f', '#b5402f'], 10: ['#8f2f35'] }[i] || [];
+  if (i === 3 || i === 9) salice(m, 8.4, .5, -L * .35, 8);
+  for (let k = 0; k < 4; k++) { const z = -(k + r.tra(.25, .75)) * L / 4; if (libero(z) && !((i === 3 || i === 9) && k === 1)) albero(m, r.tra(10, 14), .5, z, r.tra(6, 9.5), r.uno([VERDI, VERDI, SCURI, SCURI, ORO])); }
+  for (let k = 0; k < 2; k++) { const z = -(k + r.tra(.2, .8)) * L / 2; if (libero(z) && i !== 5 && i !== 11) albero(m, -r.tra(12, 17), alt(-1, 9, z), z, r.tra(6, 9), r.uno([VERDI, SCURI])); }
+  if (i % 4 === 2) for (let k = 0; k < 6; k++) pioppo(m, -22, alt(-1, 17, -4 - k * 7.5), -4 - k * 7.5, r.tra(11, 14), VERDI);
+  for (let k = 0; k < 14; k++) { const l = r() < .5 ? -1 : 1, d = r.tra(25, 110), z = -r() * L; albero(m, l * (MEZZO + d), alt(l, d, z) - .4, z, r.tra(7, 12), r.uno([VERDI, SCURI, SCURI]), false); }
+  barche.forEach((c, k) => chiatta(m, i % 2 ? 3.75 : -3.8, -10 - k * 17, c, r.tra(11, 14)));
+  if (i === 5) casa(m, -15.5, alt(-1, 10, -20), -20, .25, '#e2d3b4', '#7a5648');
+  if (i === 11) { casa(m, -15, alt(-1, 10, -14), -14, -.1, '#b98468', '#5f6468'); casa(m, -17, alt(-1, 12, -31), -31, .3, '#e6dcc6', '#8a5a46'); }
+  if (i === 7) casa(m, 19, alt(1, 14, -26), -26, -.35, '#c99a78', '#6d5048');
+  if (i === 4) chiesa(m, -62, alt(-1, 57, -30), -30);
+  if (i === 1 || i === 9) for (let k = 0; k < 7; k++) { const d = r.tra(12, 30), z = -r.tra(3, L - 3); pecora(m, -MEZZO - d, alt(-1, d, z) - .05, z); }
+  return m.oggetto(mat);
+}
+
+/* ---------- Colori, foschia e curva, uguali per tutti i materiali ---------- */
+const COMUNE = `
+uniform vec3 uSole; varying vec3 vMondo;
+vec3 aria(vec3 dir){ float s=max(dot(dir,uSole),0.); return mix(vec3(.62,.72,.76),vec3(1.,.83,.6),.25+.75*pow(s,3.)); }
+vec3 foschia(vec3 col){ vec3 v=vMondo-vec3(0.,cameraPosition.y,0.); float d=length(v); float f=1.-exp(-pow(d*.0072,1.7));
+  f+=(1.-f)*.42*exp(-max(vMondo.y,0.)*.45)*smoothstep(14.,100.,d); return mix(col,aria(v/d),f); }`;
+const CURVA = `uniform float uCurva; varying vec3 vMondo; vec4 curva(vec4 w){ w.x+=uCurva*w.z*w.z*step(w.z,0.); return w; }`;
+
+function rumore() {
+  const n = 128, d = new Uint8Array(n * n * 4), r = caso(5), strato = k => { const g = Array.from({ length: k * k }, () => r()); return (x, y) => { const a = x * k, b = y * k, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, s = t => t * t * (3 - 2 * t), q = (p, o) => g[(o % k) * k + p % k]; return (q(i, j) * (1 - s(u)) + q(i + 1, j) * s(u)) * (1 - s(v)) + (q(i, j + 1) * (1 - s(u)) + q(i + 1, j + 1) * s(u)) * s(v); }; };
+  for (let c = 0; c < 3; c++) { const a = strato(8), b = strato(16), e = strato(32); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d[(y * n + x) * 4 + c] = 255 * (a(x / n, y / n) * .5 + b(x / n, y / n) * .3 + e(x / n, y / n) * .2); }
+  for (let i = 3; i < d.length; i += 4) d[i] = 255;
+  const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
+
+export function creaCanale(el) {
+  const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), tela = R.domElement;
+  tela.style.cssText = 'display:block;width:100%;height:100%'; tela.setAttribute('role', 'img'); tela.setAttribute('aria-label', 'Canale inglese al mattino, visto dalla barca'); el.replaceChildren(tela);
+  const scena = new T.Scene(), occhio = new T.PerspectiveCamera(58, 1, .1, 900), sotto = new T.PerspectiveCamera(), rum = rumore();
+  occhio.rotation.order = sotto.rotation.order = 'YXZ';
+  const U = { uSole: { value: SOLE }, uCurva: { value: 0 }, uT: { value: 0 }, uS: { value: 0 }, uRum: { value: rum }, uRes: { value: new T.Vector2() }, uRif: { value: null } };
+  scena.add(new T.HemisphereLight('#e4eef5', '#97935f', 2.3)); const luce = new T.DirectionalLight('#ffe0b0', 3.1); luce.position.copy(SOLE); scena.add(luce);
+
+  /* Un solo materiale per tutto quello che è solido */
+  const mat = new T.MeshLambertMaterial();
+  mat.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CURVA + 'attribute vec4 tinta; attribute vec4 tipo; uniform float uT; varying vec3 vTinta; varying vec3 vLoc; varying float vTipo;')
+      .replace('#include <project_vertex>', `vec4 w=modelMatrix*vec4(transformed,1.); vTinta=tinta.rgb*tinta.rgb; vLoc=position; vTipo=tipo.x;
+        if(tipo.x>2.5){ float q=clamp(position.y*.12,0.,1.); w.x+=sin(uT*1.4+position.z*.7+position.y)*.09*q; w.z+=cos(uT*1.1+position.x*.9)*.06*q; }
+        w=curva(w); vMondo=w.xyz; vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMUNE + 'uniform sampler2D uRum; varying vec3 vTinta; varying vec3 vLoc; varying float vTipo;')
+      .replace('#include <color_fragment>', `diffuseColor.rgb*=vTinta;
+        if(vTipo>.5&&vTipo<1.5){ vec2 b=vec2(vLoc.x+vLoc.z,vLoc.y)/vec2(.56,.2); float ri=floor(b.y); b.x+=.5*mod(ri,2.); vec2 q=abs(fract(b)-.5); float vic=1.-smoothstep(12.,45.,length(vMondo));
+          float giunto=max(smoothstep(.44,.49,q.x),smoothstep(.38,.47,q.y)); float cas=fract(sin(dot(vec2(floor(b.x),ri),vec2(12.99,78.23)))*43758.5);
+          diffuseColor.rgb*=mix(1.,mix(.78+.4*cas,.62,giunto),vic); diffuseColor.rgb*=.8+.4*texture2D(uRum,vec2(vLoc.x+vLoc.z,vLoc.y)*.09).r; }
+        else if(vTipo>1.5&&vTipo<2.5){ float g=texture2D(uRum,vLoc.xz*.31).r*.6+texture2D(uRum,vLoc.xz*.05).g*.6; diffuseColor.rgb*=.5+.85*g; }`)
+      .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=foschia(gl_FragColor.rgb);');
+  };
+
+  /* Cielo e colline lontane */
+  const lontano = new T.Group(); scena.add(lontano);
+  const cielo = new T.Mesh(new T.SphereGeometry(700, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: U,
+    vertexShader: 'varying vec3 vMondo; void main(){ vMondo=position; gl_Position=projectionMatrix*viewMatrix*vec4((modelMatrix*vec4(position,1.)).xyz,1.); }',
+    fragmentShader: COMUNE + `uniform sampler2D uRum; uniform float uT; void main(){ vec3 d=normalize(vMondo); float h=max(d.y,0.); vec3 c=mix(aria(d),vec3(.17,.4,.68),smoothstep(0.,.62,h));
+      vec2 p=d.xz/(h+.16); float n=texture2D(uRum,p*.045+uT*.0004).r*.65+texture2D(uRum,p*.13+uT*.0007).g*.35; c=mix(c,mix(vec3(.93,.9,.88),vec3(1.,.86,.68),pow(max(dot(d,uSole),0.),2.)),smoothstep(.5,.72,n)*smoothstep(.03,.25,h)*.8);
+      float s=max(dot(d,uSole),0.); c+=vec3(1.,.72,.4)*(pow(s,18.)*.25+pow(s,900.)*2.5); gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }` }));
+  cielo.renderOrder = -2; lontano.add(cielo);
+  [[420, 50, .16, '#7f9f97', 1], [330, 30, .32, '#76966f', 4], [270, 15, .5, '#6d8f55', 9]].forEach(([dist, alto, vel, col, f], k) => {
+    const p = [], n = 160, c = tinta(col), h = a => alto * (.55 + .3 * Math.sin(a * 5 + f) + .2 * Math.sin(a * 11 + f * 2) + .06 * Math.sin(a * 37 + f)), P = (a, y) => [Math.sin(a) * dist, y, -Math.cos(a) * dist];
+    for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; p.push(...P(a, -4), ...P(b, -4), ...P(b, h(b)), ...P(a, -4), ...P(b, h(b)), ...P(a, h(a))); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+    const o = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, uCol: { value: c }, uV: { value: vel } }, vertexShader: 'varying vec3 vMondo; void main(){ vMondo=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vMondo,1.); }',
+      fragmentShader: COMUNE + 'uniform vec3 uCol; uniform float uV; void main(){ vec3 a=aria(normalize(vMondo)); gl_FragColor=vec4(mix(a,uCol,uV*smoothstep(-6.,40.,vMondo.y)),1.);\n#include <colorspace_fragment>\n}' }));
+    o.frustumCulled = false; o.renderOrder = -1; lontano.add(o);
+  });
+
+  /* Pezzi di canale, riusati in ordine casuale */
+  const pezzi = Array.from({ length: 12 }, (_, i) => { const o = pezzo(i, mat); o.userData.i = i; scena.add(o); return o; });
+  const scelta = caso(Date.now() & 0xffff); let fila = [], daPonte = 0;
+  const prossimo = () => {
+    const liberi = pezzi.filter(o => !fila.includes(o)), ponti = liberi.filter(o => o.userData.i % 6 === 0), altri = liberi.filter(o => o.userData.i % 6);
+    daPonte++; if (ponti.length && daPonte > 3) { daPonte = 0; return scelta.uno(ponti); } return scelta.uno(altri);
+  };
+
+  /* Acqua: riflette davvero la scena, disegnata una seconda volta a bassa risoluzione */
+  const specchio = new T.WebGLRenderTarget(256, 256, { type: T.HalfFloatType }); U.uRif.value = specchio.texture;
+  const ga = new T.PlaneGeometry(MEZZO * 2 + .2, 340, 1, 90); ga.rotateX(-Math.PI / 2); ga.translate(0, 0, -150);
+  const acqua = new T.Mesh(ga, new T.ShaderMaterial({ uniforms: U, vertexShader: CURVA + 'varying vec3 vPiano; void main(){ vec4 w=modelMatrix*vec4(position,1.); vPiano=w.xyz; w=curva(w); vMondo=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader: COMUNE + `uniform sampler2D uRum,uRif; uniform vec2 uRes; uniform float uT,uS; varying vec3 vPiano; void main(){
+      vec2 p=vec2(vPiano.x,vPiano.z-uS); vec2 n=texture2D(uRum,p*vec2(.125,.0625)+vec2(uT*.012,uT*.02)).rg+texture2D(uRum,p*vec2(.5,.25)-vec2(uT*.03,uT*.017)).gb-1.;
+      vec3 v=cameraPosition-vMondo; float d=length(v); v/=d; vec2 uv=gl_FragCoord.xy/uRes; uv.y=1.-uv.y; uv+=n*vec2(.035,.075)*(.35+.65*exp(-d*.03));
+      vec3 rif=texture2D(uRif,clamp(uv,.002,.998)).rgb; float fr=.3+.7*pow(1.-clamp(v.y+n.x*.12,0.,1.),3.);
+      vec3 fondo=mix(vec3(.035,.06,.035),vec3(.07,.075,.035),smoothstep(3.2,5.1,abs(vPiano.x))); vec3 c=mix(fondo,rif,fr); c*=.45+.55*smoothstep(5.08,4.55,abs(vPiano.x));
+      vec3 nn=normalize(vec3(n.x*.5,1.,n.y*.5)); c+=vec3(1.,.8,.52)*pow(max(dot(reflect(-v,nn),uSole),0.),140.)*.9;
+      gl_FragColor=vec4(foschia(c),1.);
+      #include <colorspace_fragment>
+    }` }));
+  acqua.frustumCulled = false; scena.add(acqua);
+
+  /* La nostra barca e i remi */
+  const barca = new T.Group(); scena.add(barca);
+  { const m = new Mucchio(caso(3)), mog = tinta('#8a4a26'), chiaro = tinta('#c58a4e'), n = 14, w = t => .5 * Math.pow(1 - t, .62), z = t => .9 - t * 4.3, y = t => .36 + t * t * .16;
+    for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n;
+      for (let k = 0; k < 6; k++) { const u = k / 3 - 1, v = (k + 1) / 3 - 1, q = (t, s) => [w(t) * s, y(t) + .07 * (1 - s * s), z(t)]; const c = (k % 2 ? mog : chiaro.clone().lerp(mog, .45)); if (a > .28) { m.quad(q(a, u), q(a, v), q(b, v), q(b, u), c); } }
+      for (const s of [-1, 1]) { const A = [w(a) * s, y(a), z(a)], B = [w(b) * s, y(b), z(b)], C = [w(b) * s * .7, -.05, z(b)], D = [w(a) * s * .7, -.05, z(a)]; s > 0 ? m.quad(A, D, C, B, mog) : m.quad(A, B, C, D, mog);
+        const o = .045, E = [A[0] + s * o, A[1] + .05, A[2]], F = [B[0] + s * o, B[1] + .05, B[2]], G = [B[0] - s * o * .6, B[1] + .05, B[2]], H = [A[0] - s * o * .6, A[1] + .05, A[2]]; s > 0 ? m.quad(H, E, F, G, chiaro) : m.quad(E, H, G, F, chiaro);
+        if (a <= .28) { const I = [w(a) * s * .8, .02, z(a)], J = [w(b) * s * .8, .02, z(b)]; s > 0 ? m.quad(H, G, J, I, mog.clone().multiplyScalar(.6)) : m.quad(H, I, J, G, mog.clone().multiplyScalar(.6)); } }
+    }
+    m.scatola(0, .5, -2.95, .03, .16, .03, tinta('#e0b04a')); barca.add(m.oggetto(mat)); }
+  const remi = [-1, 1].map(s => { const m = new Mucchio(caso(4)), leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.5, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * .95, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mat); o.position.set(s * .42, .5, -2); o.rotation.order = 'YZX'; barca.add(o); return o; });
+  const cerchi = Array.from({ length: 10 }, () => { const o = new T.Mesh(new T.RingGeometry(.82, 1, 28), new T.MeshBasicMaterial({ color: '#f5f1e4', transparent: true, opacity: 0, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = .012; o.visible = false; o.userData.eta = 9; scena.add(o); return o; }); let nc = 0;
+  /* Anatre che nuotano piano e si spostano al nostro arrivo */
+  const anatre = [0, 1].map(k => { const m = new Mucchio(caso(20 + k)); [[0, 0, '#1f5a45'], [.55, .7, '#7a6248'], [-.4, 1.1, '#7a6248']].forEach(q => anatra(m, ...q)); const o = m.oggetto(mat); o.position.set(k ? 2.2 : -2.1, 0, -40 - k * 75); scena.add(o); return o; });
+
+  /* ---------- Movimento ---------- */
+  let s = 0, vel = 0, giro = .2, tempo = 0, dentro = false, W = 0, H = 0, scala = Math.min(devicePixelRatio || 1, 1.75), media = 16, conta = 0, fermo = 0;
+  function misura() {
+    W = el.clientWidth || 1; H = el.clientHeight || 1; R.setPixelRatio(scala); R.setSize(W, H, false); occhio.aspect = W / H; occhio.fov = W < H ? 72 : 56; occhio.updateProjectionMatrix();
+    U.uRes.value.set(tela.width, tela.height); specchio.setSize(Math.max(64, tela.width >> 1), Math.max(64, tela.height >> 1));
+  }
+  function disegna() {
+    sotto.position.set(occhio.position.x, -occhio.position.y, occhio.position.z); sotto.rotation.set(-occhio.rotation.x, occhio.rotation.y, -occhio.rotation.z, 'YXZ'); sotto.projectionMatrix.copy(occhio.projectionMatrix); sotto.projectionMatrixInverse.copy(occhio.projectionMatrixInverse);
+    acqua.visible = barca.visible = false; const lunghi = fila.slice(5); lunghi.forEach(o => { o.visible = false; }); const vv = cerchi.map(o => o.visible); cerchi.forEach(o => { o.visible = false; });
+    R.setRenderTarget(specchio); R.render(scena, sotto); R.setRenderTarget(null); acqua.visible = barca.visible = true; lunghi.forEach(o => { o.visible = true; }); cerchi.forEach((o, i) => { o.visible = vv[i]; }); R.render(scena, occhio);
+  }
+  const posa = () => fila.forEach((o, i) => { o.position.z = L + testa - i * L; });
+  let testa = 0;
+  for (let i = 0; i < ATTIVI; i++) fila.push(prossimo());
+  /* Il primo disegno mostra tutto, così ogni pezzo è già pronto nella scheda grafica e non ci sono scatti dopo */
+  misura(); posa(); occhio.position.set(0, 1.42, .55); disegna(); pezzi.forEach(o => { o.visible = fila.includes(o); });
+
+  function passo(dt, colpi) {
+    dt = Math.min(.1, Math.max(0, dt)); tempo += dt;
+    if (el.clientWidth !== W || el.clientHeight !== H) misura();
+    if (dt > 0 && dt < .1) { media += (dt * 1000 - media) * .03; conta += dt; }
+    /* Se il telefono fatica, si abbassa un po' la nitidezza invece di andare a scatti */
+    if (conta > 2.5 && fermo < 7) { conta = 0; if (media > 21 && scala > .7) { scala = Math.max(.7, scala * .85); fermo++; misura(); media = 16; } }
+    const passata = giro; if (colpi > 2) giro += dt * colpi / 60; const q = giro % 1, spinge = q < .4;
+    vel += (colpi / 22 * 3.1 * (colpi > 2 ? (spinge ? 1.22 : .86) : 0) - vel) * Math.min(1, dt * (colpi > 2 ? 2.2 : .5));
+    const ds = Math.max(0, vel) * dt; s += ds; testa += ds;
+    if (testa > L) { testa -= L; const via = fila.shift(); via.visible = false; const n = prossimo(); n.visible = true; fila.push(n); }
+    posa();
+    U.uT.value = tempo % 3600; U.uS.value = s % 64; U.uCurva.value = .00055 * Math.sin(s * .0071) + .0004 * Math.sin(s * .0173 + 1);
+    lontano.rotation.y = .16 * Math.cos(s * .0071) + .05 * Math.cos(s * .0173 + 1);
+    /* Remi: in acqua si spinge, fuori si torna avanti */
+    const mor = t => t * t * (3 - 2 * t), a = spinge ? .62 - 1.2 * mor(q / .4) : -.58 + 1.2 * mor((q - .4) / .6), su = spinge ? -.21 : -.21 + .3 * Math.sin((q - .4) / .6 * Math.PI);
+    remi.forEach((o, i) => { const l = i ? 1 : -1; o.rotation.set(spinge ? 0 : 1.2 * Math.sin((q - .4) / .6 * Math.PI), l * a, l * su); });
+    if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (.42 + Math.cos(an) * 2.35), .012, -2 - Math.sin(an) * 2.35); o.userData.eta = 0; }
+    dentro = spinge;
+    cerchi.forEach(o => { const e = o.userData.eta += dt * .55; o.visible = e < 1 && colpi > 2; if (o.visible) { o.position.z += ds; o.scale.setScalar(.14 + e * .75); o.material.opacity = .38 * (1 - e); } });
+    anatre.forEach((o, i) => { o.position.z += ds - dt * .35; const l = i ? 1 : -1; if (o.position.z > -22) o.position.x += (l * 3.3 - o.position.x) * dt * .35; o.position.y = Math.sin(tempo * 2.1 + i) * .012; if (o.position.z > 6) { o.position.z = -150 - scelta() * 120; o.position.x = l * 2; } });
+    /* Dondolio leggero */
+    const onda = Math.sin(giro * 6.283) * Math.min(1, vel / 2); barca.position.y = Math.sin(tempo * 1.3) * .012 + onda * .012; barca.rotation.x = onda * .008; barca.rotation.z = Math.sin(tempo * .9) * .012;
+    occhio.position.set(Math.sin(tempo * .7) * .02, 1.42 + barca.position.y, .55 + onda * .07); occhio.rotation.set(-.075 + onda * .003, -U.uCurva.value * 45, barca.rotation.z * .45);
+    disegna();
+  }
+  return {
+    passo, info: () => ({ fps: Math.round(1000 / media), nitidezza: Math.round(scala / Math.min(devicePixelRatio || 1, 1.75) * 100), triangoli: R.info.render.triangles, oggetti: R.info.memory.geometries, metri: s }),
+    chiudi() { scena.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); specchio.dispose(); rum.dispose(); R.dispose(); R.forceContextLoss(); tela.remove(); }
+  };
+}
