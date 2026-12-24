@@ -41,7 +41,7 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 
 ## Prossimi passi
 
-1. Provare la nuova grafica sul telefono (ramo `nuova-grafica`) e poi unirla a `main`.
+1. Provare la nuova grafica sul telefono, remando.
 2. Correzioni in base al registro della prova reale sul vogatore.
 3. App installabile (PWA).
 4. Allenamenti personalizzati: tempi, fasi e livelli scelti nell'app.
