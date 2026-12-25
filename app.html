@@ -354,19 +354,20 @@ const VIDEO = [
   ['sEQCJNJ-Pss', 'Canale di Oxford', 'In tempo reale'],
   ['GnpU9WD_7YI', 'Loch Achray, colline scozzesi', 'Vista del vogatore'],
   ['01CU5zQCNPc', 'Loch Lubnaig, Scozia', 'Vista del vogatore'],
-  ['campagna', 'Campagna inglese', 'In 3D, segue i tuoi colpi'],
+  ['campagna', 'Campagna inglese', 'In 3D, fiume e canale'],
   ['spagna', 'Spagna verde', 'In 3D, segue i tuoi colpi'],
-  ['canale', 'Canale inglese', 'In 3D, segue i tuoi colpi'],
   ['fiume', 'Fiume disegnato', 'Semplice e leggero'],
   ['file', 'Video dal telefono', 'Scegli uno o più file']
 ];
-const PAESAGGI = ['campagna', 'spagna', 'canale', 'fiume'], in3D = id => id !== 'fiume' && PAESAGGI.includes(id);
+const PAESAGGI = ['campagna', 'spagna', 'fiume'], in3D = id => id !== 'fiume' && PAESAGGI.includes(id);
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
 const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null };
 let storicoPronto = false;
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
+/* Il canale inglese ora fa parte della campagna */
+for (const x of [pref, pref.rifare]) for (const k of ['video', 'paes']) if (x && x[k] === 'canale') x[k] = 'campagna';
 const salva = () => { try { localStorage.setItem('vogatore', JSON.stringify(pref)); } catch (_) {} };
 
 function idVideo(t) {
@@ -382,7 +383,7 @@ function idVideo(t) {
 }
 /* Il 3D si scarica solo se lo si sceglie, già dalla pagina iniziale */
 let modulo3D = null;
-function carica3D() { return modulo3D ||= import('./canale3d.js?v=5').catch(e => { modulo3D = null; throw e; }); }
+function carica3D() { return modulo3D ||= import('./canale3d.js?v=6').catch(e => { modulo3D = null; throw e; }); }
 let clip = [];
 function elencoVideo() {
   if (![...VIDEO, ...pref.miei].some(v => v[0] === pref.video) || (pref.video === 'file' && !clip.length)) pref.video = VIDEO[0][0];

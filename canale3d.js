@@ -133,10 +133,6 @@ function filo(m, x, yy, z, h, colori) {
   const A = [x - Math.cos(a) * w, yy, z - Math.sin(a) * w], B = [x + Math.cos(a) * w, yy, z + Math.sin(a) * w], D = [x + r.tra(-.3, .3) * h, yy + k, z + r.tra(-.3, .3) * h];
   m.tri(A, B, D, [b, b, c], 3, nn, nn, nn); m.tri(B, A, D, [b, b, c], 3, nn, nn, nn);
 }
-function erba(m, x0, x1, y, n, h, colori) {
-  if (STAG === 'inverno') { n *= .3; h *= .8; }
-  for (let i = 0; i < n; i++) { const x = m.r.tra(x0, x1), z = -m.r() * L; filo(m, x, typeof y === 'function' ? y(x) : y, z, h, colori); }
-}
 function canne(m, z, x) {
   const r = m.r;
   for (let i = 0; i < 26; i++) {
@@ -157,7 +153,7 @@ function ponte(m, z) {
   est(s, prof, z - prof / 2, mattone, 1);
   /* Arco in pietra e parapetti, un po' sporgenti */
   const anello = new T.Shape(); for (let i = 0; i <= 20; i++) { const q = Math.PI * (1 - i / 20); anello[i ? 'lineTo' : 'moveTo'](Math.cos(q) * (a + .45), y0 + Math.sin(q) * (h + .45)); }
-  for (let i = 20; i >= 0; i--) { const q = Math.PI * (1 - i / 20); anello.lineTo(Math.cos(q) * a, y0 + Math.sin(q) * h); }
+  for (let i = 20; i >= 0; i--) { const q = Math.PI * (1 - i / 20); anello.lineTo(Math.cos(q) * (a - .06), y0 + Math.sin(q) * (h - .06)); }
   est(anello, prof + .3, z - prof / 2 - .15, pietra, 1);
   const bordo = new T.Shape(); for (let i = 0; i <= 24; i++) { const x = 24 - i * 2; bordo[i ? 'lineTo' : 'moveTo'](x, cima(x) + .22); } for (let i = 24; i >= 0; i--) { const x = 24 - i * 2; bordo.lineTo(x, cima(x) - .03); }
   est(bordo, .5, z - prof / 2 - .1, pietra, 1); est(bordo, .5, z + prof / 2 - .4, pietra, 1);
@@ -211,47 +207,6 @@ function cadute(m, X, alt) {
     const acqua = i % 6 === 0, x = acqua ? r.tra(-4.9, 4.9) : r() < .5 ? r.tra(-8.8, -5.4) : r.tra(6.2, 13), z = -r() * L, y = acqua ? .02 : x < 0 ? .46 : .56, a = r() * 6.28, w = r.tra(.05, .12), l = Math.sign(x), d = r.tra(1.4, 9), px = X && !acqua ? X(l, d, z) : x, py = X && !acqua ? alt(l, d, z) + .05 : y, P = k => [px + Math.cos(a + k) * w, py, z - Math.sin(a + k) * w], n = [0, 1, 0];
     m.tri(P(0), P(2), P(4.2), r.uno(VERDI), 0, n, n, n);
   }
-}
-
-/* ---------- Un pezzo di canale ---------- */
-const DIST = [0, 0, .32, 1, 2.6, 3.8, 5.2, 9, 15, 25, 42, 68, 105, 160];
-function pezzo(i, mat) {
-  const r = caso(1000 + i * 77), m = new Mucchio(r), campo = [r.uno([...ERBA, ...CAMPI]), r.uno(ERBA)], prato = ERBA[1], f1 = r.tra(0, 6), f2 = r.tra(0, 6);
-  const alt = (lato, d, z) => {
-    const base = lato < 0 ? (d < 3.8 ? .42 : .5) : d < .5 ? .1 : d < 1.1 ? .34 : .5;
-    if (d < 5) return base;
-    const t = -z / L, dolce = .5 - .5 * Math.cos(t * 6.283), k = Math.min(1, (d - 5) / 30);
-    return base + Math.pow(d / 160, 1.7) * 15 + dolce * k * (1.6 * Math.sin(d * .07 + (lato < 0 ? f1 : f2)) + d * .012);
-  };
-  for (const lato of [-1, 1]) for (let k = 0; k < DIST.length - 1; k++) for (let j = 0; j < 8; j++) {
-    const z0 = -j * L / 8, z1 = z0 - L / 8, d0 = DIST[k], d1 = DIST[k + 1], X = d => lato * (MEZZO + d), basso = k === 0;
-    const y = (d, z) => alt(lato, d, z), a = [X(d0), basso ? -.5 : y(d0, z0), z0], b = [X(d1), y(d1, z0), z0], c = [X(d1), y(d1, z1), z1], e = [X(d0), basso ? -.5 : y(d0, z1), z1];
-    let col = d0 < 5 ? prato : d0 > 30 && (j >> 2) % 2 ? ERBA[(i + k) % 5] : campo[lato < 0 ? 0 : 1], tipo = 2;
-    if (lato < 0 && k <= 1) { col = tinta(k ? '#b5aa92' : '#8f7f6a'); tipo = 1; } else if (lato < 0 && k === 3) col = tinta('#bfa67c'); else if (lato > 0 && k <= 1) col = tinta('#6b5a3c');
-    lato < 0 ? m.quad(a, e, c, b, col, tipo) : m.quad(a, b, c, e, col, tipo);
-  }
-  const haPonte = i % 6 === 0, zp = -L / 2, libero = z => !haPonte || Math.abs(z - zp) > 5;
-  erba(m, -5.95, -5.45, .42, 200, .3, ERBA); erba(m, -8.8, -7.7, .42, 240, .34, ERBA); erba(m, 5.5, 9.5, x => alt(1, x - MEZZO, 0), 420, .42, ERBA);
-  erba(m, 5.6, 9.5, x => alt(1, x - MEZZO, 0), STAG === 'primavera' ? 170 : 60, .4, FIORI); erba(m, -8.8, -7.8, .42, STAG === 'primavera' ? 110 : 40, .34, FIORI);
-  if (STAG === 'autunno') cadute(m);
-  if (haPonte) { ponte(m, zp); siepe(m, -9.4, .45, -1, zp + 6, 1.5); siepe(m, -9.4, .45, zp - 6, -L + 1, 1.5); }
-  else if (i % 3 !== 1) siepe(m, -9.4, .45, -.8, -L + .8, 1.6);
-  else for (let z = -1.5; z > -L; z -= 3) { m.scatola(-9.3, .4, z, .13, 1.25, .13, LEGNO); for (const h of [.75, 1.15]) m.scatola(-9.3, h, z - 1.5, .05, .1, 3, tinta('#7a624a')); }
-  for (let k = 0; k < 7; k++) { const z = -r.tra(1, L - 1); if (libero(z)) canne(m, z, 5.25); }
-  /* Alberi: vicini sulla riva destra, sparsi oltre la siepe, macchie lontane */
-  const barche = { 1: ['#2f5d8a'], 2: ['#8f2f35', '#2f6a52'], 4: ['#d08a2c'], 7: ['#2f6a52'], 8: ['#3b4f8f', '#b5402f'], 10: ['#8f2f35'] }[i] || [];
-  if (i === 3 || i === 9) salice(m, 8.4, .5, -L * .35, 8);
-  for (let k = 0; k < 4; k++) { const z = -(k + r.tra(.25, .75)) * L / 4; if (libero(z) && !((i === 3 || i === 9) && k === 1)) albero(m, r.tra(10, 14), .5, z, r.tra(6, 9.5), r.uno([VERDI, VERDI, SCURI, SCURI, ORO])); }
-  for (let k = 0; k < 2; k++) { const z = -(k + r.tra(.2, .8)) * L / 2; if (libero(z) && i !== 5 && i !== 11) albero(m, -r.tra(12, 17), alt(-1, 9, z), z, r.tra(6, 9), r.uno([VERDI, SCURI])); }
-  if (i % 4 === 2) for (let k = 0; k < 6; k++) pioppo(m, -22, alt(-1, 17, -4 - k * 7.5), -4 - k * 7.5, r.tra(11, 14), VERDI);
-  for (let k = 0; k < 14; k++) { const l = r() < .5 ? -1 : 1, d = r.tra(25, 110), z = -r() * L; albero(m, l * (MEZZO + d), alt(l, d, z) - .4, z, r.tra(7, 12), r.uno([VERDI, SCURI, SCURI]), false); }
-  barche.forEach((c, k) => chiatta(m, i % 2 ? 3.75 : -3.8, -10 - k * 17, c, r.tra(11, 14)));
-  if (i === 5) casa(m, -15.5, alt(-1, 10, -20), -20, .25, '#e2d3b4', '#7a5648');
-  if (i === 11) { casa(m, -15, alt(-1, 10, -14), -14, -.1, '#b98468', '#5f6468'); casa(m, -17, alt(-1, 12, -31), -31, .3, '#e6dcc6', '#8a5a46'); }
-  if (i === 7) casa(m, 19, alt(1, 14, -26), -26, -.35, '#c99a78', '#6d5048');
-  if (i === 4) chiesa(m, -62, alt(-1, 57, -30), -30);
-  if (i === 1 || i === 9) for (let k = 0; k < 7; k++) { const d = r.tra(12, 30), z = -r.tra(3, L - 3); pecora(m, -MEZZO - d, alt(-1, d, z) - .05, z); }
-  return m.oggetto(mat);
 }
 
 /* ---------- Fiume nella campagna inglese ---------- */
@@ -352,6 +307,88 @@ function pezzoCampagna(i, mat) {
   if (i === 17) { const p = su(-1, 15, -30); chiesa(m, p[0] - 4, p[1] - .3, -30); abita(-1, 8.5, -8, 1.5, muri[1], tetti[0]); abita(1, 9, -14, 1.62, muri[3], tetti[2]); abita(1, 9, -29, 1.5, muri[0], tetti[1]); abita(1, 22, -21, .4, muri[4], tetti[3]); }
   if (borgo || i === 0) for (const l of i === 16 || i === 17 ? [-1, 1] : [{ 4: -1, 5: -1, 8: 1, 11: 1 }[i] || 1]) for (const z of [-6, -22, -40]) lampione(m, ...su(l, 3.4, z));
   if (i === 11) { abita(1, 12, -13, .2, '#efe6d0', '#b0935c'); abita(1, 14, -33, -.35, '#d6bf90', '#b0935c'); }
+  return m.oggetto(mat);
+}
+
+/* ---------- Tratto di canale nella campagna inglese (pezzi da 18 a 24) ----------
+   Il fiume si stringe da 7 a 5 metri per lato: q vale 0 sul fiume e 1 sul canale. Il primo pezzo ha la chiusa, l'ultimo torna al fiume. */
+const DISTC = [0, 0, .32, .5, 1.1, 2, 2.6, 3.6, 3.8, 5.6, 9, 15, 24, 38, 58, 84, 118, 165], MATTONE = ['#a8664c', '#b5745a', '#96594a'];
+function chiusa(m, z) {
+  const nero = tinta('#23282b'), bianco = tinta('#f1eee4'), legno = tinta('#5b4a38'), pietra = tinta('#b9b09c');
+  for (const l of [-1, 1]) {
+    m.scatola(l * 5.35, -.5, z, 1, 1.12, 15, pietra, 1); for (const q of [-7.2, 7.2]) m.scatola(l * 5.35, .62, z + q, 1.05, .16, .7, tinta('#d6cfbd'));
+    /* Porte aperte contro il muro, con la lunga trave che si spinge a mano */
+    m.scatola(l * 4.72, -.4, z + 1.8, .2, 1.75, 4.6, legno); for (const y of [.2, .75, 1.2]) m.scatola(l * 4.6, y, z + 1.8, .06, .12, 4.6, nero);
+    m.scatola(l * 5.1, 1.3, z - 2.4, .34, .34, 6, nero); m.scatola(l * 5.1, 1.29, z - 5.9, .36, .36, 1.1, bianco); m.scatola(l * 4.9, -.4, z - .6, .4, 2.1, .4, legno);
+    for (const q of [-6, 5]) { m.scatola(l * 5.7, .6, z + q, .22, .5, .22, nero); m.scatola(l * 5.7, 1.08, z + q, .26, .1, .26, bianco); }
+  }
+  for (const q of [-.9, .9]) m.scatola(-4.62, .62, z + q + 2, .05, .05, .05, bianco);
+}
+/* Edificio di mattoni: la facciata con le finestre guarda l'acqua. l è la riva */
+function magazzino(m, l, x, y, z, prof, alto, lungo, col, montacarichi) {
+  const c = tinta(col), chiaro = tinta('#d9ccb0'), scuro = tinta('#3a5563'), verde = tinta('#2f5d4a'), fx = x - l * prof / 2, piani = Math.round(alto / 3), n = Math.max(2, Math.round(lungo / 2.6));
+  m.scatola(x, y - .4, z, prof, alto + .4, lungo, c, 1); m.scatola(x, y + alto, z, prof + .3, .22, lungo + .3, chiaro);
+  const t = new T.Shape(); t.moveTo(-prof / 2 - .25, 0); t.lineTo(prof / 2 + .25, 0); t.lineTo(0, prof * .36); t.closePath(); m.forma(new T.ExtrudeGeometry(t, { depth: lungo + .4, bevelEnabled: false }), new T.Matrix4().setPosition(x, y + alto + .2, z - lungo / 2 - .2), tinta('#5f6468'), 1, .8);
+  for (let p = 0; p < piani; p++) for (let k = 0; k < n; k++) {
+    const zz = z - lungo / 2 + (k + .5) * lungo / n, yy = y + .8 + p * 3, centro = montacarichi && k === n >> 1;
+    if (centro) { m.scatola(fx - l * .03, yy - .6, zz, .08, 2.2, 1.3, verde); continue; }
+    m.scatola(fx - l * .02, yy - .14, zz, .1, .14, 1.35, chiaro); m.scatola(fx - l * .02, yy + 1.45, zz, .1, .22, 1.35, chiaro); m.scatola(fx - l * .03, yy, zz, .08, 1.45, 1.05, scuro, 4); m.scatola(fx - l * .06, yy, zz, .06, 1.45, .07, chiaro);
+  }
+  if (montacarichi) { const zz = z - lungo / 2 + ((n >> 1) + .5) * lungo / n; m.scatola(fx - l * .7, y + alto - .5, zz, 1.7, .16, .16, LEGNO); m.scatola(fx - l * 1.35, y + 1.9, zz, .04, alto - 2.4, .04, tinta('#3a3630')); m.scatola(fx - l * 1.35, y + 1.3, zz, .6, .6, .6, tinta('#a8854f')); }
+}
+function pezzoCanale(i, mat) {
+  const r = caso(7000 + i * 77), m = new Mucchio(r), entra = i === 18, esce = i === 24, passa = entra || esce, inv = STAG === 'inverno', pri = STAG === 'primavera', f = [r.tra(0, 6), r.tra(0, 6)];
+  const q = z => { if (!passa) return 1; const t = -z / L, k = Math.min(1, Math.max(0, ((entra ? t : 1 - t) - .1) / .32)); return k * k * (3 - 2 * k); };
+  const PR = [[0, -.4], [.5, -.08], [1.1, .16], [2, .42], [3.6, .6], [5.6, .7]];
+  const fiume = d => { for (let k = 1; k < PR.length; k++) if (d <= PR[k][0]) { const [a, b] = PR[k - 1], [c, e] = PR[k]; return b + (e - b) * (d - a) / (c - a); } return .7 + 30 * Math.pow((d - 5.6) / 160, 1.45); };
+  const canale = (l, d, z) => { const b = l < 0 ? (d < 3.8 ? .42 : .5) : d < .5 ? .1 : d < 1.1 ? .34 : .5; return d < 5.6 ? b : b + Math.pow(d / 160, 1.7) * 17 + (.5 - .5 * Math.cos(-z / L * 6.283)) * Math.min(1, (d - 5.6) / 30) * (1.6 * Math.sin(d * .07 + f[l < 0 ? 0 : 1]) + d * .012); };
+  const X = (l, d, z) => l * (7 - 2 * q(z) + d), alt = (l, d, z) => { const k = q(z); return k * canale(l, d, z) + (1 - k) * fiume(d); }, su = (l, d, z) => [X(l, d, z), alt(l, d, z), z];
+  const N = passa ? 18 : 8, campi = Array.from({ length: 40 }, () => r.uno([...ERBA, ...ERBA, ...CAMPI]));
+  for (const l of [-1, 1]) for (let k = 0; k < DISTC.length - 1; k++) for (let j = 0; j < N; j++) {
+    const z0 = -j * L / N, z1 = z0 - L / N, d0 = DISTC[k], d1 = DISTC[k + 1], w = q((z0 + z1) / 2), P = (d, z, giu) => [X(l, d, z), giu ? -.5 : alt(l, d, z), z], a = P(d0, z0, !k), b = P(d1, z0), c = P(d1, z1), e = P(d0, z1, !k);
+    const muro = d1 <= .5, riva = d0 < 1.1 ? tinta('#75694a') : d0 < 2 ? tinta('#8a8053').lerp(ERBA[2], .7) : ERBA[1], argine = l < 0 && muro ? tinta(k ? '#b5aa92' : '#8f7f6a') : l < 0 && d0 >= 1.1 && d0 < 2.6 ? tinta('#bfa67c') : muro ? tinta('#6b5a3c') : ERBA[1];
+    const col = d0 >= 9 ? campi[(k - 10) * 2 + (j >= N / 2 ? 1 : 0) + (l > 0 ? 16 : 0)] : riva.clone().lerp(argine, w), tipo = l < 0 && muro && w > .5 ? 1 : 2;
+    l < 0 ? m.quad(a, e, c, b, col, tipo) : m.quad(a, b, c, e, col, tipo);
+  }
+  const ponteQui = i === 21, zp = -L / 2, libero = z => !ponteQui || Math.abs(z - zp) > 5, case_ = i === 20 || i === 23, porto = i === 20 ? 1 : 0;
+  /* Erba, fiori, canne, foglie. Sul sentiero non cresce niente */
+  for (let k = 0; k < (inv ? 200 : 620); k++) { const l = r() < .5 ? -1 : 1, z = -r() * L, d = l > 0 ? r.tra(.5, 5) : r() < .4 ? r.tra(.4, 1) : r.tra(2.7, 3.9); if (!(l > 0 && porto)) filo(m, ...su(l, d, z), .38, ERBA); }
+  for (let k = 0; k < (inv ? 0 : pri ? 200 : 80); k++) { const l = r() < .6 ? 1 : -1; if (!(l > 0 && porto)) filo(m, ...su(l, l > 0 ? r.tra(.6, 5) : r.tra(2.8, 3.9), -r() * L), .38, FIORI); }
+  if (!porto) for (let k = 0; k < (passa ? 4 : 6); k++) { const z = -r.tra(passa ? 30 : 1, L - 1); if (libero(z) && !passa) canne(m, z, X(1, .3, z)); }
+  if (STAG === 'autunno') cadute(m, X, alt);
+  /* Siepe o staccionata oltre il sentiero */
+  if (ponteQui) { siepe(m, -9.4, .45, -1, zp + 6, 1.5); siepe(m, -9.4, .45, zp - 6, -L + 1, 1.5); }
+  else if (entra) siepe(m, -9.4, .45, -40, -L + .8, 1.4); else if (esce) siepe(m, -9.4, .45, -.8, -9, 1.4);
+  else if (i === 19) siepe(m, -9.4, .45, -.8, -L + .8, 1.6);
+  else if (i === 22) for (let z = -1.5; z > -L; z -= 3) { m.scatola(-9.3, .4, z, .13, 1.25, .13, LEGNO); for (const h of [.75, 1.15]) m.scatola(-9.3, h, z - 1.5, .05, .1, 3, tinta('#7a624a')); }
+  /* Alberi */
+  if (!case_) for (let k = 0; k < 4; k++) { const z = -(k + r.tra(.25, .75)) * L / 4; if (libero(z) && !(entra && k === 2)) albero(m, ...su(1, r.tra(5, 9), z), r.tra(6, 9.5), r.uno([VERDI, VERDI, SCURI, ORO])); }
+  if (i === 19 || i === 22) for (let k = 0; k < 2; k++) { const z = -(k + r.tra(.2, .8)) * L / 2; albero(m, ...su(-1, r.tra(7, 12), z), r.tra(6, 9), r.uno([VERDI, SCURI])); }
+  if (i === 22) { salice(m, 8.4, .5, -L * .36, 8); for (let k = 0; k < 6; k++) pioppo(m, -24, alt(-1, 19, -4 - k * 7.5), -4 - k * 7.5, r.tra(11, 14), VERDI); }
+  for (let k = 0; k < 12; k++) { const l = r() < .5 ? -1 : 1, d = r.tra(28, 110), z = -r() * L, p = su(l, d, z); albero(m, p[0], p[1] - .4, z, r.tra(7, 11), r.uno([VERDI, SCURI, SCURI]), false); }
+  /* Quello che rende diverso ogni tratto */
+  const barche = { 19: [[-1, -14, '#2f5d8a'], [-1, -31, '#8f2f35']], 20: [[1, -11, '#d08a2c'], [1, -38, '#2f6a52']], 22: [[-1, -28, '#3b4f8f']], 23: [[1, -12, '#8f2f35'], [1, -29, '#2f5d8a']] }[i] || [];
+  for (const [l, z, c] of barche) { chiatta(m, l * 3.85, z, c, r.tra(11, 13.5)); for (const w of [-4, 4]) { m.scatola(l * 5.35, .3, z + w, .1, .4, .1, tinta('#3a3630')); m.scatola(l * 5, .62, z + w, .7, .035, .035, tinta('#d9cfb4')); } }
+  const paperi = { 19: 4, 21: 3.9, 22: 4 }[i]; if (paperi) [[0, 0, '#1f5a45'], [.5, .8, '#7a6248'], [-.4, 1.3, '#7a6248']].forEach(([a, b, c]) => anatra(m, paperi + a, -37 + b, c));
+  if (entra) { chiusa(m, -31); casa(m, -13.2, .5, -28, 1.57, '#e9e1cd', '#5f6468'); lampione(m, -8.2, .42, -22); }
+  if (ponteQui) ponte(m, zp);
+  if (i === 20) {
+    /* Il vecchio porto: banchina di pietra, magazzini e gru */
+    m.scatola(7.9, -.5, zp, 5.8, 1.08, 47.6, tinta('#aaa190'), 1); magazzino(m, 1, 12.6, .55, -11, 7, 9, 15, MATTONE[0], true); magazzino(m, 1, 12.4, .55, -36.5, 6.6, 6, 18, MATTONE[1], true);
+    const fe = tinta('#2c4a5e'), z = -23.6; m.scatola(6.7, .55, z, 1.1, .5, 1.1, tinta('#8d8575')); m.scatola(6.7, 1, z, .3, 3.6, .3, fe); m.forma(new T.BoxGeometry(.2, 4.6, .2), new T.Matrix4().makeRotationZ(.95).setPosition(5.1, 4.9, z), fe, 0, .8); m.scatola(3.4, 3.4, z, .04, 2.6, .04, fe); m.scatola(3.4, 3.1, z, .3, .3, .3, fe);
+    for (const [x, zz, k] of [[8, -20.5, 0], [8.7, -21.4, 1], [7.6, -26.4, 1], [8.6, -26.8, 0], [8.1, -3, 1]]) k ? m.scatola(x, .56, zz, .9, .8, .9, tinta('#a8854f')) : m.forma(new T.CylinderGeometry(.38, .38, 1, 9), new T.Matrix4().setPosition(x, 1.06, zz), tinta('#7a4f30'), 0, .75);
+    casa(m, -14.5, .5, -13, 1.5, '#b98468', '#5f6468'); casa(m, -14, .5, -34, 1.62, '#e6dcc6', '#8a5a46');
+  }
+  if (i === 23) {
+    /* Case di mattoni in fila sul sentiero, locanda e ciminiera */
+    for (let k = 0; k < 5; k++) { const z = -5 - k * 7.7; magazzino(m, -1, -12.4, .5, z, 5.4, 5.6 + (k % 2) * .5, 7.5, MATTONE[k % 3], false); m.scatola(-9.62, .5, z + 2.4, .1, 2.1, .95, tinta(['#2f5d73', '#8f2f35', '#2f5d4a', '#c99a3c', '#3b4f8f'][k])); m.scatola(-12.4, 7.6, z + 3.2, .8, 1.5, .6, tinta('#8a5540'), 1); if (!inv) chioma(m, -9.2, .85, z, .35, .35, 1, 26, .22, tinte(['#d9577a', '#5f8a3a', '#f0c33c'])); }
+    m.forma(new T.CylinderGeometry(1, 1.7, 23, 10), new T.Matrix4().setPosition(24, 12, -30), tinta(MATTONE[2]), 1, .7); m.forma(new T.CylinderGeometry(1.25, 1.05, 1, 10), new T.Matrix4().setPosition(24, 23.6, -30), tinta('#cdbfa2'), 0, .8); magazzino(m, 1, 18, alt(1, 13, -20), -20, 8, 6, 20, MATTONE[2], false);
+    casa(m, 13, .5, -39, -1.57, '#efe6d0', '#7a5648'); for (const z of [-34.5, -37.5]) { m.scatola(8.2, 1.05, z, .8, .08, 1.7, LEGNO); m.scatola(8.2, .5, z, .12, .55, 1.3, LEGNO); for (const x of [7.4, 9]) m.scatola(x, .78, z, .3, .07, 1.7, LEGNO); }
+  }
+  if (i === 22) for (let k = 0; k < 7; k++) pecora(m, ...su(-1, r.tra(8, 26), -r.tra(3, L - 3)));
+  if (i === 19 || i === 22) { m.scatola(-8.1, .42, -21, .5, .42, 1.9, LEGNO); m.scatola(-8.35, .8, -21, .08, .5, 1.9, LEGNO); }
+  if (case_) for (const z of [-7, -24, -42]) lampione(m, -8.4, .42, z);
+  if (esce) { casa(m, 17, alt(1, 11, -14), -14, -.4, '#c99a78', '#6d5048'); m.scatola(-8, .3, -16, .35, .9, .25, tinta('#e9e4d6')); }
   return m.oggetto(mat);
 }
 
@@ -484,8 +521,7 @@ function pezzoSpagna(i, mat) {
 /* ---------- Paesaggi ----------
    curve: [ampiezza, frequenza, sfasamento]; riva: dove l'acqua si scurisce contro il muretto; colline: [distanza, altezza, visibilità, colore, forma, roccia: cime aguzze con la neve in alto] */
 export const PAESAGGI = {
-  canale: { nome: 'Canale inglese', pezzo, mezzo: MEZZO + .1, riva: [5.08, 4.55], fondo: [3.2, 5.1], curve: [[.00055, .0071, 0], [.0004, .0173, 1]], animali: 'anatre', lati: 1, colline: [[420, 50, .16, '#7f9f97', 1], [330, 30, .32, '#76966f', 4], [270, 15, .5, '#6d8f55', 9]] },
-  campagna: { nome: 'Campagna inglese', pezzo: pezzoCampagna, mezzo: 11.5, riva: [90, 80], fondo: [4, 10], curve: [[.0019, .0083, 0], [.0012, .0191, 1]], numero: 18, zone: [[[2, 3, 6, 7, 10, 12, 13, 14, 15], 6, 9], [[1, 9, 10, 3], 1, 2], [[0], 1, 1], [[4, 5, 8, 11, 16, 17], 4, 5], [[1, 9, 10], 1, 2]], animali: 'cigni', lati: 1.7, colline: [[430, 92, .2, '#7f9f97', 2], [350, 66, .34, '#7b9a68', 5], [290, 48, .5, '#74964f', 11]] },
+  campagna: { nome: 'Campagna inglese', pezzo: (i, mat) => (i < 18 ? pezzoCampagna : pezzoCanale)(i, mat), mezzo: 11.5, riva: [90, 80], fondo: [4, 10], curve: [[.0019, .0083, 0], [.0012, .0191, 1]], numero: 25, canale: 18, zone: [[[2, 3, 6, 7, 10, 12, 13, 14, 15], 6, 9], [[1, 9, 10, 3], 1, 2], [[0], 1, 1], [[4, 5, 8, 11, 16, 17], 4, 5], [[1, 9, 10], 1, 2], [[18], 1, 1], [[19, 20, 21, 22, 23], 4, 5], [[24], 1, 1]], animali: 'cigni', lati: 1.7, colline: [[430, 92, .2, '#7f9f97', 2], [350, 66, .34, '#7b9a68', 5], [290, 48, .5, '#74964f', 11]] },
   spagna: { nome: 'Spagna verde', pezzo: pezzoSpagna, mezzo: 11.5, riva: [90, 80], fondo: [4, 10], curve: [[.0021, .0089, 0], [.0014, .0203, 1]], numero: 18, zone: [[[2, 3, 7, 12, 13, 14, 15], 6, 7], [[1, 3, 9, 10], 1, 3], [[0], 1, 1], [[4, 5, 8, 11, 16, 17], 4, 5], [[1, 6, 9, 10], 1, 2]], animali: 'anatre', lati: 1.6, colline: [[470, 160, .55, '#9fa4ab', 3, 1], [400, 104, .5, '#8a958c', 7, 1], [340, 84, .42, '#5f8a55', 5], [285, 58, .6, '#4f8a45', 12]] }
 };
 
@@ -505,7 +541,7 @@ function rumore() {
 }
 
 export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stagione = 'estate', ombra = false } = {}) {
-  const PA = PAESAGGI[paesaggio] || PAESAGGI.canale;
+  const PA = PAESAGGI[paesaggio] || PAESAGGI.campagna;
   const M = MOMENTI[momento] || MOMENTI.mattino, neve = stagione === 'inverno'; SOLE = new T.Vector3(...M.sole).normalize(); scegliStagione(TAVOLE[stagione] ? stagione : 'estate');
   const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), tela = R.domElement;
   tela.style.cssText = 'display:block;width:100%;height:100%'; tela.setAttribute('role', 'img'); tela.setAttribute('aria-label', PA.nome + ', vista dalla barca, ' + M.nome.toLowerCase() + ', ' + STAG); el.replaceChildren(tela);
@@ -634,6 +670,8 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     acqua.visible = barca.visible = false; if (fiocchi) fiocchi.visible = false; const lunghi = fila.slice(5); lunghi.forEach(o => { o.visible = false; }); const vv = cerchi.map(o => o.visible); cerchi.forEach(o => { o.visible = false; });
     R.setRenderTarget(specchio); R.render(scena, sotto); R.setRenderTarget(null); acqua.visible = barca.visible = true; if (fiocchi) fiocchi.visible = true; lunghi.forEach(o => { o.visible = true; }); cerchi.forEach((o, i) => { o.visible = vv[i]; }); R.render(scena, occhio);
   }
+  /* Nel canale stretto i cigni non ci stanno: si vedono solo sul fiume */
+  const nelCanale = z => { const o = PA.canale && fila[Math.floor((L + testa - z) / L)]; return !!o && o.userData.i >= PA.canale; };
   const posa = () => fila.forEach((o, i) => { o.position.z = L + testa - i * L; });
   let testa = 0;
   for (let i = 0; i < ATTIVI; i++) fila.push(prossimo());
@@ -668,7 +706,7 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (.42 + Math.cos(an) * 2.35), .012, REMI - Math.sin(an) * 2.35); o.userData.eta = 0; }
     dentro = spinge;
     cerchi.forEach(o => { const e = o.userData.eta += dt * .55; o.visible = e < 1 && colpi > 2; if (o.visible) { o.position.z += ds; o.scale.setScalar(.14 + e * .75); o.material.opacity = .38 * (1 - e); } });
-    anatre.forEach((o, i) => { o.position.z += ds - dt * .35; const l = i || om ? 1 : -1; if (o.position.z > -22) o.position.x += (l * 3.3 * PA.lati - o.position.x) * dt * .35; o.position.y = Math.sin(tempo * 2.1 + i) * .012; if (o.position.z > 6) { o.position.z = -150 - scelta() * 120; o.position.x = l * 2; } });
+    anatre.forEach((o, i) => { o.position.z += ds - dt * .35; const l = i || om ? 1 : -1; if (o.position.z > -22) o.position.x += (l * 3.3 * PA.lati - o.position.x) * dt * .35; o.position.y = Math.sin(tempo * 2.1 + i) * .012; if (o.position.z > 6) { o.position.z = -150 - scelta() * 120; o.position.x = l * 2; o.userData.via = nelCanale(o.position.z) || nelCanale(o.position.z - 30); } o.visible = !o.userData.via && !nelCanale(o.position.z); });
     /* Dondolio leggero */
     const onda = Math.sin(giro * 6.283) * Math.min(1, vel / 2); barca.position.y = Math.sin(tempo * 1.3) * .012 + onda * .012; barca.rotation.x = onda * .008; barca.rotation.z = Math.sin(tempo * .9) * .012;
     occhio.position.set(Math.sin(tempo * .7) * .02, 1.42 + barca.position.y, .55 + onda * .07); occhio.rotation.set(-.075 + onda * .003, -U.uCurva.value * 45, barca.rotation.z * .45);

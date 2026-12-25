@@ -1,7 +1,7 @@
 /* Fa aprire l'app anche senza rete. I file dell'app si prendono sempre dalla rete, se risponde:
    così ogni aggiornamento arriva subito. Video e copertine di YouTube non passano da qui. */
 const CASSETTO = 'vogatore-1';
-const BASE = ['app.html', 'app.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png', 'anteprime/campagna.jpg', 'anteprime/spagna.jpg', 'anteprime/canale.jpg'];
+const BASE = ['app.html', 'app.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png', 'anteprime/campagna.jpg', 'anteprime/spagna.jpg'];
 /* Non cambiano mai a parità di indirizzo: libreria 3D e caratteri */
 const FISSI = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
