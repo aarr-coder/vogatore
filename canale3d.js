@@ -632,16 +632,28 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     m.scatola(0, .5, -2.95, .03, .16, .03, tinta('#e0b04a')); dove.add(m.oggetto(mt)); };
   scafo(barca, mat);
   const REMI = -1.4; /* dove stanno gli scalmi: più è negativo, più sono verso prua */
-  const faiRemi = (dove, mt) => [-1, 1].map(s => { const m = new Mucchio(caso(4)); m.asciutto = true; const leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.5, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * .95, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mt); o.position.set(s * .42, .5, REMI); o.rotation.order = 'YZX'; dove.add(o); return o; });
-  const remi = faiRemi(barca, mat);
-  /* Le nostre mani chiuse sulle impugnature e gli avambracci, che seguono i remi. PRESA: quanto stanno all'interno dello scalmo */
-  const PRESA = .19, mie = [-1, 1].map(l => {
-    const pelle = tinta('#e3b08c'), blu = tinta('#2d68ad'), chiaro = tinta('#f3efe4'), base = new T.Matrix4(), m = new Mucchio(caso(8)), q = new Mucchio(caso(9)), gira = new T.Matrix4().makeRotationY(Math.PI / 2); m.asciutto = q.asciutto = true;
+  const faiRemi = (dove, mt, dentro = .3) => [-1, 1].map(s => { const m = new Mucchio(caso(4)); m.asciutto = true; const leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.2 + dentro, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * (2.2 - dentro) / 2, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mt); o.position.set(s * .42, .5, REMI); o.rotation.order = 'YZX'; dove.add(o); return o; });
+  const asta = (q, a, b, r1, r2, c, lati = 7) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), h = d.length(); q.forma(new T.CylinderGeometry(r2, r1, h, lati), new T.Matrix4().compose(A.add(B).multiplyScalar(.5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), new T.Vector3(1, 1, 1)), c); };
+  const SCALMO = .5, ALTI = .575, remi = faiRemi(barca, mat, .29); remi.forEach((o, i) => { o.position.set((i ? 1 : -1) * SCALMO, ALTI, REMI); });
+  /* Chi rema, visto dai suoi occhi, come in un kayak a due remi: mani chiuse sulle impugnature, avambracci, gomiti e braccia che escono dallo schermo; gambe distese tra le mani.
+     PRESA: quanto le mani stanno all'interno dello scalmo */
+  const PRESA = .22, pelle = tinta('#e3b08c'), blu = tinta('#2d68ad'), bianco = tinta('#f3efe4'), palla = (q, x, y, z, a, h, p, c, giro = 0) => q.forma(new T.SphereGeometry(1, 12, 8), new T.Matrix4().makeRotationX(giro).multiply(new T.Matrix4().makeScale(a, h, p)).setPosition(x, y, z), c, 0, 1, .02);
+  const mie = [-1, 1].map(l => {
+    const base = new T.Matrix4(), m = new Mucchio(caso(8)), q = new Mucchio(caso(9)), k = new Mucchio(caso(10)), gira = new T.Matrix4().makeRotationY(Math.PI / 2); m.asciutto = q.asciutto = k.asciutto = true;
     for (let i = 0; i < 4; i++) m.forma(new T.TorusGeometry(.04 - .002 * Math.abs(i - 1.5), .0175, 6, 10), base.clone().setPosition((i - 1.5) * .031, 0, 0).multiply(gira), pelle, 0, i % 2 ? 1 : .9, .02);
-    m.forma(new T.SphereGeometry(1, 9, 7), base.clone().makeScale(.066, .034, .07).setPosition(0, .036, .05), pelle, 0, 1, .02);
+    palla(m, 0, .036, .05, .066, .034, .07, pelle);
     m.forma(new T.CylinderGeometry(.015, .018, .085, 6), base.clone().makeRotationZ(Math.PI / 2 - l * .35).setPosition(-l * .05, -.012, .045), pelle, 0, .92, .02);
-    q.forma(new T.CylinderGeometry(.047, .034, .22, 9), base.clone().setPosition(0, .1, 0), pelle, 0, 1, .02); q.forma(new T.CylinderGeometry(.056, .054, .035, 10), base.clone().setPosition(0, .2, 0), chiaro, 0, 1, .02); q.forma(new T.CylinderGeometry(.07, .05, .95, 14), base.clone().setPosition(0, .685, 0), blu, 0, 1, .03);
-    const pugno = m.oggetto(mat), braccio = q.oggetto(mat); pugno.rotation.order = 'YZX'; barca.add(pugno, braccio); return { l, pugno, braccio }; });
+    /* Avambraccio lungo 1, si allunga fino al gomito; il braccio parte dal gomito */
+    asta(q, [0, 0, 0], [0, .3, 0], .034, .046, pelle, 10); asta(q, [0, .25, 0], [0, .3, 0], .055, .057, bianco, 12); asta(q, [0, .29, 0], [0, 1, 0], .054, .07, blu, 14);
+    palla(k, 0, 0, 0, .071, .071, .071, blu); asta(k, [0, 0, 0], [0, 1, 0], .07, .092, blu, 14);
+    const pugno = m.oggetto(mat), avam = q.oggetto(mat), braccio = k.oggetto(mat); pugno.rotation.order = 'YZX'; barca.add(pugno, avam, braccio); return { l, pugno, avam, braccio }; });
+  { const m = new Mucchio(caso(12)), stoffa = tinta('#2c3b52'), ferro = tinta('#8d979c'); m.asciutto = true;
+    for (const l of [-1, 1]) {
+      asta(m, [l * .12, .5, -.2], [l * .108, .63, -1.2], .1, .068, stoffa, 12); palla(m, l * .108, .632, -1.21, .07, .068, .075, stoffa); asta(m, [l * .108, .63, -1.2], [l * .098, .55, -1.86], .066, .045, stoffa, 12);
+      asta(m, [l * .098, .553, -1.83], [l * .098, .55, -1.88], .047, .047, bianco, 12); palla(m, l * .1, .6, -1.95, .046, .115, .05, tinta('#ffd91f'), -.25); m.scatola(l * .1, .5, -1.985, .08, .1, .03, bianco);
+      asta(m, [l * .3, .4, REMI - .12], [l * SCALMO, ALTI - .03, REMI], .012, .012, ferro, 6); asta(m, [l * .3, .4, REMI + .14], [l * SCALMO, ALTI - .03, REMI], .012, .012, ferro, 6); asta(m, [l * SCALMO, ALTI - .05, REMI], [l * SCALMO, ALTI + .05, REMI], .02, .02, ferro, 8);
+    }
+    barca.add(m.oggetto(mat)); }
   /* La barca ombra: un allenamento passato. Ha uno scafo suo, chiuso a prua e a poppa, perché la nostra è disegnata solo per chi ci sta dentro.
      È piena e azzurra, non trasparente: così si legge bene da ogni lato. Chi rema guarda verso poppa, cioè verso di noi */
   let om = null;
@@ -658,7 +670,6 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     for (const i of [5, 12]) { const t = i / n; for (const l of [-1, 1]) m.quad([0, y(t) + .09, z(t)], [w(t) * l * .88, y(t) + .03, z(t)], [w(t) * l * .7, .1, z(t)], [0, .1, z(t)], blu); }
     /* Una bandierina a poppa, per ritrovarla da lontano */
     m.scatola(0, .5, 2.2, .03, 1.2, .03, chiaro); m.tri([0, 1.7, 2.2], [0, 1.3, 2.2], [.62, 1.5, 2.2], tinta('#ffd91f'));
-    const asta = (q, a, b, r1, r2, c) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), h = d.length(); q.forma(new T.CylinderGeometry(r2, r1, h, 7), new T.Matrix4().compose(A.add(B).multiplyScalar(.5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), new T.Vector3(1, 1, 1)), c); };
     for (const l of [-1, 1]) { asta(m, [l * .1, .3, -.55], [l * .12, .52, -.05], .085, .07, scuro); asta(m, [l * .12, .52, -.05], [l * .1, .2, .42], .07, .05, scuro); }
     g.add(m.oggetto(mt));
     /* Busto e testa si inclinano, le braccia seguono le impugnature dei remi */
@@ -703,7 +714,7 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
   misura(); posa(); occhio.position.set(0, 1.42, .55); disegna(); pezzi.forEach(o => { o.visible = fila.includes(o); });
 
   /* fantasma: { d: vogate di vantaggio dell'ombra, colpi: il suo ritmo } */
-  const mano = new T.Vector3(), spalla = new T.Vector3(), su1 = new T.Vector3(0, 1, 0);
+  const mano = new T.Vector3(), spalla = new T.Vector3(), gomito = new T.Vector3(), su2 = new T.Vector3(), su1 = new T.Vector3(0, 1, 0);
   function passo(dt, colpi, fantasma) {
     dt = Math.min(.1, Math.max(0, dt)); tempo += dt;
     if (el.clientWidth !== W || el.clientHeight !== H) misura();
@@ -718,11 +729,12 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     U.uT.value = tempo % 3600; if (fiocchi) fiocchi.material.uniforms.uPasso.value = s % 34; U.uS.value = s % 64; U.uCurva.value = PA.curve.reduce((a, [k, w, f]) => a + k * Math.sin(s * w + f), 0);
     lontano.rotation.y = PA.curve.reduce((a, [k, w, f]) => a + 2 * k / w * Math.cos(s * w + f), 0);
     /* Remi: in acqua si spinge, fuori si torna avanti */
-    const mor = t => t * t * (3 - 2 * t), voga = (rr, q) => { const spinge = q < .4, a = spinge ? .62 - 1.2 * mor(q / .4) : -.58 + 1.2 * mor((q - .4) / .6), su = spinge ? -.21 : -.21 + .3 * Math.sin((q - .4) / .6 * Math.PI);
-      rr.forEach((o, i) => { const l = i ? 1 : -1; o.rotation.set(spinge ? 0 : 1.2 * Math.sin((q - .4) / .6 * Math.PI), l * a, l * su); }); };
-    voga(remi, q);
-    mie.forEach(({ l, pugno, braccio }, i) => { const o = remi[i]; pugno.position.set(-l * PRESA, 0, 0).applyEuler(o.rotation).add(o.position); pugno.rotation.set(o.rotation.x * .25, o.rotation.y * .6, o.rotation.z);
-      mano.set(0, .035, .085).applyEuler(pugno.rotation).add(pugno.position); braccio.position.copy(mano); spalla.set(l * .3, .56, mano.z + .95).sub(mano); braccio.quaternion.setFromUnitVectors(su1, spalla.normalize()); });
+    const mor = t => t * t * (3 - 2 * t), voga = (rr, q, giu = 0) => { const spinge = q < .4, a = spinge ? .62 - 1.2 * mor(q / .4) : -.58 + 1.2 * mor((q - .4) / .6), su = spinge ? -.21 : -.21 + .3 * Math.sin((q - .4) / .6 * Math.PI);
+      rr.forEach((o, i) => { const l = i ? 1 : -1; o.rotation.set(spinge ? 0 : 1.2 * Math.sin((q - .4) / .6 * Math.PI), l * a, l * (su - giu)); }); };
+    voga(remi, q, .03);
+    const tende = (o, da, a, lungo) => { o.position.copy(da); su2.copy(a).sub(da); o.scale.set(1, lungo || su2.length(), 1); o.quaternion.setFromUnitVectors(su1, su2.normalize()); };
+    mie.forEach(({ l, pugno, avam, braccio }, i) => { const o = remi[i], tira = Math.sin(o.rotation.y * l); pugno.position.set(-l * PRESA, 0, 0).applyEuler(o.rotation).add(o.position); pugno.rotation.set(o.rotation.x * .25, o.rotation.y * .6 + l * .3, o.rotation.z);
+      mano.set(0, .035, .085).applyEuler(pugno.rotation).add(pugno.position); gomito.set(l * (.5 + .07 * tira), .66 + .03 * tira, -.79 + .2 * tira); tende(avam, mano, gomito); spalla.set(l * .36, .92, .5); tende(braccio, gomito, spalla); });
     if (om && fantasma) {
       /* Distanze accorciate, così l'ombra resta in vista: alla pari è appena oltre la nostra prua, tutta visibile, poi si allontana sempre meno */
       const f = Math.max(-1e3, Math.min(1e3, fantasma.d)), meta = -5 - Math.sign(f) * 40 * (1 - Math.exp(-Math.abs(f) * 4 / 40)); om.z += (meta - om.z) * Math.min(1, dt * 1.6);
@@ -731,13 +743,13 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
       om.braccia.forEach((o, i) => { const l = o.userData.l; mano.set(-l * .3, 0, 0).applyEuler(om.remi[i].rotation).add(om.remi[i].position); spalla.set(l * .17, .52, 0).applyEuler(om.busto.rotation).add(om.busto.position); o.position.copy(spalla); mano.sub(spalla); o.scale.set(1, mano.length(), 1); o.quaternion.setFromUnitVectors(su1, mano.normalize()); });
       om.g.position.set(-1.6 - .95 * Math.exp(-(om.z * om.z) / 110), Math.sin(tempo * 1.1 + 2) * .012, om.z); om.g.visible = om.z < 5;
     }
-    if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (.42 + Math.cos(an) * 2.35), .012, REMI - Math.sin(an) * 2.35); o.userData.eta = 0; }
+    if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (SCALMO + Math.cos(an) * 2.35), .012, REMI - Math.sin(an) * 2.35); o.userData.eta = 0; }
     dentro = spinge;
     cerchi.forEach(o => { const e = o.userData.eta += dt * .55; o.visible = e < 1 && colpi > 2; if (o.visible) { o.position.z += ds; o.scale.setScalar(.14 + e * .75); o.material.opacity = .38 * (1 - e); } });
     anatre.forEach((o, i) => { o.position.z += ds - dt * .35; const l = i || om ? 1 : -1; if (o.position.z > -22) o.position.x += (l * 3.3 * PA.lati - o.position.x) * dt * .35; o.position.y = Math.sin(tempo * 2.1 + i) * .012; if (o.position.z > 6) { o.position.z = -150 - scelta() * 120; o.position.x = l * 2; o.userData.via = nelCanale(o.position.z) || nelCanale(o.position.z - 30); } o.visible = !o.userData.via && !nelCanale(o.position.z); });
     /* Dondolio leggero */
     const onda = Math.sin(giro * 6.283) * Math.min(1, vel / 2); barca.position.y = Math.sin(tempo * 1.3) * .012 + onda * .012; barca.rotation.x = onda * .008; barca.rotation.z = Math.sin(tempo * .9) * .012;
-    occhio.position.set(Math.sin(tempo * .7) * .02, 1.42 + barca.position.y, .55 + onda * .07); occhio.rotation.set((W > H ? -.125 : -.075) + onda * .003, -U.uCurva.value * 45, barca.rotation.z * .45);
+    occhio.position.set(Math.sin(tempo * .7) * .02, 1.42 + barca.position.y, .55 + onda * .07); occhio.rotation.set((W > H ? -.09 : -.075) + onda * .003, -U.uCurva.value * 45, barca.rotation.z * .45);
     disegna();
   }
   return {
