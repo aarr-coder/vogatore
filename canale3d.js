@@ -635,7 +635,7 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
   const faiRemi = (dove, mt, dentro = .3) => [-1, 1].map(s => { const m = new Mucchio(caso(4)); m.asciutto = true; const leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.2 + dentro, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * (2.2 - dentro) / 2, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mt); o.position.set(s * .42, .5, REMI); o.rotation.order = 'YZX'; dove.add(o); return o; });
   const asta = (q, a, b, r1, r2, c, lati = 7) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), h = d.length(); q.forma(new T.CylinderGeometry(r2, r1, h, lati), new T.Matrix4().compose(A.add(B).multiplyScalar(.5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), new T.Vector3(1, 1, 1)), c); };
   const SCALMO = .5, ALTI = .575, remi = faiRemi(barca, mat, .29); remi.forEach((o, i) => { o.position.set((i ? 1 : -1) * SCALMO, ALTI, REMI); });
-  /* Chi rema, visto dai suoi occhi, come in un kayak a due remi: mani chiuse sulle impugnature, avambracci, gomiti e braccia che escono dallo schermo. Le gambe non si vedono: sono sotto la coperta.
+  /* Chi rema, visto dai suoi occhi, come in un kayak a due remi: mani chiuse sulle impugnature, avambracci, gomiti e braccia che escono dallo schermo. Le gambe non si vedono: sono sotto la tela del pozzetto.
      PRESA: quanto le mani stanno all'interno dello scalmo */
   const PRESA = .22, pelle = tinta('#e3b08c'), blu = tinta('#2d68ad'), bianco = tinta('#f3efe4'), palla = (q, x, y, z, a, h, p, c, giro = 0) => q.forma(new T.SphereGeometry(1, 12, 8), new T.Matrix4().makeRotationX(giro).multiply(new T.Matrix4().makeScale(a, h, p)).setPosition(x, y, z), c, 0, 1, .02);
   const mie = [-1, 1].map(l => {
@@ -651,6 +651,11 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     for (const l of [-1, 1]) {
       asta(m, [l * .3, .4, REMI - .12], [l * SCALMO, ALTI - .03, REMI], .012, .012, ferro, 6); asta(m, [l * .3, .4, REMI + .14], [l * SCALMO, ALTI - .03, REMI], .012, .012, ferro, 6); asta(m, [l * SCALMO, ALTI - .05, REMI], [l * SCALMO, ALTI + .05, REMI], .02, .02, ferro, 8);
     }
+    /* Pozzetto ovale chiuso dal paraspruzzi: tela tesa sul bordo, un po' rialzata sopra le gambe, con la maniglia davanti per sganciarla */
+    const tela = tinta('#2b3b55'), bordo = tinta('#15191d'), giallo = tinta('#ffd91f'), N = 32, coperta = z => { const t = (.9 - z) / 4.3; return .43 + t * t * .16; };
+    const P = (k, i) => { const a = i / N * Math.PI * 2, x = Math.cos(a) * .32 * k, z = -.55 - Math.sin(a) * 1.17 * k; return [x, coperta(z) + .035 + .075 * (1 - k * k) + .035 * (1 - k ** 4) * Math.exp(-((Math.abs(x) - .11) ** 2) / .004), z]; };
+    for (let i = 0; i < N; i++) { for (let k = 0; k < 7; k++) m.quad(P(k / 7, i), P((k + 1) / 7, i), P((k + 1) / 7, i + 1), P(k / 7, i + 1), tela); asta(m, P(1, i), P(1, i + 1), .024, .024, bordo, 7); asta(m, P(.93, i), P(.93, i + 1), .008, .008, giallo, 5); }
+    { const y = coperta(-1.72) + .05; for (const l of [-1, 1]) asta(m, [l * .045, y + .01, -1.66], [l * .035, y + .055, -1.8], .011, .011, giallo, 6); asta(m, [-.04, y + .055, -1.8], [.04, y + .055, -1.8], .013, .013, giallo, 6); }
     barca.add(m.oggetto(mat)); }
   /* La barca ombra: un allenamento passato. Ha uno scafo suo, chiuso a prua e a poppa, perché la nostra è disegnata solo per chi ci sta dentro.
      È piena e azzurra, non trasparente: così si legge bene da ogni lato. Chi rema guarda verso poppa, cioè verso di noi */
