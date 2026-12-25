@@ -53,6 +53,9 @@ button.main{background:var(--giallo);color:var(--ink);font-size:19px;font-weight
 #rifai{flex:0 0 132px;padding:0 8px;line-height:1.2}#rifai[hidden]{display:none}
 #rifai b{display:block;font-size:26px;line-height:1;color:var(--giallo)}
 #rifai small{display:block;margin-top:3px;font-size:14px;font-weight:500;color:var(--testo2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viaggio{flex:0 0 158px;padding:9px 12px;text-align:left;line-height:1.25;display:flex;flex-direction:column;justify-content:center}
+#viaggio b{font-size:19px;line-height:1.15;font-stretch:90%}#viaggio small{font-size:15px;font-weight:500;color:var(--testo2);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avanza{display:block;width:100%;height:10px;margin:7px 0;border-radius:5px;background:var(--fatto);overflow:hidden}.avanza i{display:block;height:100%;border-radius:5px;background:var(--giallo)}
 .p{min-width:0;border:3px solid transparent;padding:9px 12px 11px;text-align:left;display:flex;flex-direction:column;font-weight:500}
 .p b{font-size:19px;line-height:1.15;font-stretch:90%;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p small{font-size:15px;color:var(--testo2)}.p .scopo{color:#fff;font-weight:600;font-stretch:92%;min-height:1.35em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p .barre{height:58px;margin-top:auto;padding-top:9px}
@@ -70,6 +73,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .agg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .spunta{display:flex;gap:12px;align-items:center;min-height:48px;margin-top:8px}
 @media (max-height:380px) and (orientation:landscape){
+ #viaggio{padding:5px 10px}#viaggio b{font-size:16px}#viaggio small{font-size:14px}#viaggio .avanza{margin:4px 0;height:8px}
  #scena{padding:10px 0 4px 14px}#tipo button,#luce select{min-height:44px}.v{flex-basis:150px}.v small{display:none}
  .p{padding:5px 10px 8px}.p b{font-size:16px;white-space:nowrap}.p .barre{height:32px;padding-top:4px}.p small{font-size:14px;line-height:1.25}
  #prog{padding-bottom:4px}#parti{padding-top:4px;padding-bottom:6px}#parti button{padding:0 13px}
@@ -176,6 +180,18 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 @media (orientation:portrait){.sopra #pan{top:auto;left:0;right:0;width:auto;height:60dvh}.paesaggio #schermo{bottom:58dvh}}
 #schermo .preparo{margin:0;height:100%;display:grid;place-content:center;font-weight:600;color:var(--testo2)}
 
+/* ---------- Viaggio ---------- */
+#viaggiop{max-width:1000px;margin:auto;padding:12px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.capop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#viaggiop h1{margin:0;font-size:22px;line-height:1.2}#viaggiop h2{margin:0;font-size:18px;line-height:1.2}#viaggiop p{margin:4px 0 0;color:var(--testo2)}#viaggiop p b{color:var(--giallo)}
+#mappa{display:block;width:100%;font-family:inherit}
+#vdue{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}#vdue>div{background:var(--lastra);border-radius:14px;padding:12px 16px}
+#vdue button,#vdue select{background:#30373c;margin-top:10px}#vdue label{display:block;margin-top:10px;font-size:14px;color:var(--testo2)}#vdue select{margin-top:3px}
+#vpal{display:flex;gap:6px;margin-top:9px}#vpal i{flex:1;height:24px;border-radius:7px;border:2px solid #7d8990}#vpal i.ok{background:var(--giallo);border-color:var(--giallo)}
+#tappa{display:flex;align-items:center;gap:12px;background:var(--lastra);border-radius:14px;padding:8px 14px 8px 8px}#tappa[hidden]{display:none}#tappa p{margin:0;line-height:1.25}#tappa b{color:var(--giallo);font-size:22px}
+#tappa img{height:clamp(40px,14vh,64px);border-radius:9px;display:block}
+@media (orientation:portrait){#mappa{max-width:420px;margin:auto}#vdue{grid-template-columns:minmax(0,1fr)}}
+
 /* ---------- Storico ---------- */
 #storia{max-width:1100px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 #storia h1{margin:0;font-size:22px;line-height:1.2}#storia h2{margin:18px 0 8px;font-size:17px}
@@ -202,7 +218,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 @media (orientation:portrait){#stdati{grid-template-columns:minmax(0,1fr)}#copie button{flex:1}}
 
 /* ---------- Riepilogo ---------- */
-#fine{min-height:100dvh;max-width:1100px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:10px}
+#fine{min-height:100dvh;max-width:1100px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));display:grid;grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;gap:10px}
 #esito{margin:0;font-weight:600;line-height:1.25}#finetasti{display:flex;gap:10px}#finetasti .main{flex:1}
 #riep{margin:0;display:grid;grid-template-columns:1.5fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
 #riep>div{background:var(--lastra);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between}
@@ -213,6 +229,10 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #riep>div:first-child dd{font-size:clamp(80px,29vh,132px)}
 #riep .barre{height:clamp(40px,16vh,76px)}
 #riep .barre .manca{background:var(--fatto)}
+@media (max-height:380px) and (orientation:landscape){
+ #fine{padding-top:8px;padding-bottom:8px;gap:7px}#riep{gap:7px}#riep>div{padding:6px 14px}#riep h1{font-size:18px}#riep dt{font-size:15px;line-height:1.2}#riep dd{font-size:38px}#riep>div:first-child dd{font-size:66px}#riep .barre{height:30px}
+ #tappa{padding:4px 12px 4px 4px}#tappa img{height:38px}#tappa p{font-size:15px;line-height:1.2}#tappa b{font-size:19px;line-height:1}
+}
 @media (orientation:portrait){
  #riep{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr 1fr}#riep>div:first-child{grid-row:auto;grid-column:1/-1}
  #riep dd{font-size:min(72px,17vw,8vh)}#riep>div:first-child dd{font-size:min(140px,32vw,15vh)}#riep .barre{height:min(110px,13vh)}
@@ -228,7 +248,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div id="luce" hidden><select id="momento" aria-label="Momento della giornata"><option value="mattino">Mattino</option><option value="giorno">Giorno</option><option value="tramonto">Tramonto</option><option value="notte">Notte</option></select><select id="stagione" aria-label="Stagione"><option value="primavera">Primavera</option><option value="estate">Estate</option><option value="autunno">Autunno</option><option value="inverno">Inverno</option></select></div>
 </div>
 <input type="file" id="file" accept="video/*" multiple hidden>
-<div id="prog" role="group" aria-label="Allenamento"><button id="crea"><b aria-hidden="true">+</b>Crea il tuo</button><button id="rifai" hidden><b aria-hidden="true">↻</b>Ripeti l'ultimo<small id="rifaicosa"></small></button></div>
+<div id="prog" role="group" aria-label="Allenamento"><button id="crea"><b aria-hidden="true">+</b>Crea il tuo</button><button id="rifai" hidden><b aria-hidden="true">↻</b>Ripeti l'ultimo<small id="rifaicosa"></small></button><button id="viaggio"><b>Viaggio</b><small id="vdove"></small><span class="avanza"><i id="vbarra"></i></span><small id="vsett"></small></button></div>
 <div id="parti">
 <p id="stato" role="status">Chiudi l'app Merach e dai qualche colpo prima di collegare.</p>
 <button id="cv">Vogatore</button><button id="cf">Fascia cardio</button>
@@ -301,8 +321,19 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 
 <main id="fine" hidden>
 <dl id="riep"></dl>
+<div id="tappa" hidden><img id="tfoto" alt=""><p><b class="num" id="tpiu"></b> <span id="tdove"></span></p></div>
 <p id="esito" role="status"></p>
 <div id="finetasti"><button id="finestoria">Storico</button><button class="main" id="nuovo">Torna all'inizio</button></div>
+</main>
+
+<main id="viaggiop" hidden>
+<div class="capop"><h1>Il tuo viaggio</h1><button id="vindietro">Indietro</button></div>
+<svg id="mappa" role="img"></svg>
+<div id="vdue">
+<div><h2 id="vtitolo"></h2><p id="vfiume"></p><span class="avanza"><i id="vbarra2"></i></span><p id="vmanca"></p><button id="vrema"></button></div>
+<div><h2 id="vstitolo"></h2><div id="vpal" aria-hidden="true"></div><p id="vfila"></p><label for="vmeta">Obiettivo a settimana</label><select id="vmeta"></select></div>
+</div>
+<p id="vnota"></p>
 </main>
 
 <main id="storia" hidden>
@@ -363,7 +394,7 @@ const PAESAGGI = ['campagna', 'spagna', 'fiume'], in3D = id => id !== 'fiume' &&
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null, settimana: 3 };
 let storicoPronto = false;
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 /* Il canale inglese ora fa parte della campagna */
@@ -478,8 +509,8 @@ $('rifai').onclick = async () => {
 function anteprima() {
   const p = programma(pref.prog), fermo = !!(p.libero || p.mio), scorri = $('prog').scrollLeft; $('descr').textContent = p.descr;
   $('durov').textContent = p.mio ? 'come l\'hai creato' : pref.duro ? (pref.duro > 0 ? '+' : '−') + Math.abs(pref.duro) + (Math.abs(pref.duro) === 1 ? ' livello' : ' livelli') : 'normale';
-  $('duro').disabled = fermo; if (storicoPronto) dilloSfida();
-  $('prog').replaceChildren($('rifai'), $('crea'), ...[...pref.programmi.map(x => x.id), ...[...PROGRAMMI.keys()].sort((a, b) => !!PROGRAMMI[b].primo - !!PROGRAMMI[a].primo)].map(id => {
+  $('duro').disabled = fermo; if (storicoPronto) { dilloSfida(); dilloViaggio(); }
+  $('prog').replaceChildren($('rifai'), $('viaggio'), $('crea'), ...[...pref.programmi.map(x => x.id), ...[...PROGRAMMI.keys()].sort((a, b) => !!PROGRAMMI[b].primo - !!PROGRAMMI[a].primo)].map(id => {
     const x = programma(id), q = document.createElement('div'), b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), g = document.createElement('div'), o = document.createElement('small');
     q.className = 'q'; o.className = 'scopo'; o.textContent = x.scopo || ''; b.className = 'p'; n.textContent = x.mio ? x.nome : x.nome.split(', ')[0]; d.textContent = x.libero ? 'Senza fine' : minuti(x.fasi);
     g.className = 'barre'; g.setAttribute('aria-hidden', 'true'); barre(g, fasi(id));
@@ -669,7 +700,77 @@ function archivia(s, completo, finto) {
 }
 const crea = (tag, testo, classe) => { const e = document.createElement(tag); if (testo !== undefined) e.textContent = testo; if (classe) e.className = classe; return e; };
 let tutteRighe = false;
-storicoPronto = true; dilloSfida(); $('sfida').onchange = e => { pref.ombra = e.target.value; salva(); dilloSfida(); };
+
+/* ---------- Viaggio a tappe ----------
+   Si avanza con le vogate di tutto lo storico: niente da salvare a parte, e la copia di sicurezza lo contiene già.
+   Ogni paese segue un fiume vero, dalla sorgente verso il mare. p è il paesaggio 3D, se è pronto. */
+const TAPPA = 1500, PAESI = [
+  { n: 'Inghilterra', f: 'il Tamigi', p: 'campagna', t: ['Cricklade', 'Lechlade', 'Oxford', 'Windsor'] },
+  { n: 'Spagna verde', f: 'il Sella', p: 'spagna', t: ['Oseja de Sajambre', 'Cangas de Onís', 'Arriondas', 'Ribadesella'] },
+  { n: 'Pirenei', f: 'l\'Ara', t: ['Torla', 'Broto', 'Fiscal', 'Aínsa'] },
+  { n: 'Francia', f: 'la Dordogna', t: ['Argentat', 'Beaulieu', 'La Roque-Gageac', 'Bergerac'] },
+  { n: 'Germania', f: 'la Mosella', t: ['Treviri', 'Bernkastel', 'Cochem', 'Coblenza'] },
+  { n: 'Danimarca', f: 'il Gudenå', t: ['Tørring', 'Silkeborg', 'Bjerringbro', 'Randers'] },
+  { n: 'Svezia', f: 'il Klarälven', t: ['Sysslebäck', 'Ekshärad', 'Munkfors', 'Karlstad'] },
+  { n: 'Norvegia', f: 'il Rauma', t: ['Bjorli', 'Verma', 'Trollveggen', 'Åndalsnes'] }
+];
+const TAPPE = PAESI.length * 4, migliaia = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.'), vogate = n => n === 1 ? '1 vogata' : migliaia(n) + ' vogate';
+const nomeTappa = k => { const j = (k % TAPPE + TAPPE) % TAPPE; return PAESI[j >> 2].t[j & 3]; };
+function viaggio(tot = storico.reduce((a, x) => a + x.v, 0)) {
+  const k = Math.floor(tot / TAPPA), j = k % TAPPE, fatte = tot % TAPPA;
+  return { tot, k, giro: Math.floor(k / TAPPE) + 1, i: j >> 2, paese: PAESI[j >> 2], n: (j & 3) + 1, verso: nomeTappa(k), fatte, manca: TAPPA - fatte, lungo: (j + fatte / TAPPA) / 4 };
+}
+/* Per l'obiettivo contano gli allenamenti di almeno 10 minuti. La settimana in corso allunga la fila quando è riuscita, ma non la spezza */
+function settimane() {
+  const per = {}, meta = pref.settimana, ora = lunedi(Date.now()); storico.forEach(x => { if (x.t >= 600) { const g = lunedi(x.d).getTime(); per[g] = (per[g] || 0) + 1; } });
+  const n = per[ora.getTime()] || 0; let fila = n >= meta ? 1 : 0; for (let i = 1; (per[settPrima(ora, i)] || 0) >= meta; i++) fila++;
+  return { n, meta, fila };
+}
+function dilloViaggio() {
+  const v = viaggio(), w = settimane(); $('vdove').textContent = v.verso + ', tra ' + migliaia(v.manca); $('vbarra').style.width = v.fatte / TAPPA * 100 + '%'; $('vsett').textContent = 'Settimana: ' + w.n + ' di ' + w.meta;
+  $('viaggio').setAttribute('aria-label', 'Viaggio: ' + v.verso + ' tra ' + vogate(v.manca) + '. Questa settimana ' + w.n + ' allenamenti su ' + w.meta);
+}
+const alto = matchMedia('(orientation:portrait)');
+function mappa(v) {
+  const m = $('mappa'), N = 'http://www.w3.org/2000/svg', su = alto.matches, e = (t, a, x) => { const o = document.createElementNS(N, t); for (const k in a) o.setAttribute(k, a[k]); if (x !== undefined) o.textContent = x; m.append(o); return o; };
+  m.replaceChildren(); m.setAttribute('viewBox', su ? '0 0 340 520' : '0 0 830 190'); m.setAttribute('aria-label', 'Mappa: sei in ' + v.paese.n + ', paese ' + (v.i + 1) + ' di ' + PAESI.length);
+  let d = ''; for (let k = 0; k <= 140; k++) { const t = k / 140, onda = Math.cos(t * 7 * Math.PI); d += (k ? 'L' : 'M') + (su ? (64 - 26 * onda).toFixed(1) + ' ' + (30 + t * 420).toFixed(1) : (50 + t * 690).toFixed(1) + ' ' + (94 + 24 * onda).toFixed(1)); }
+  const fine = su ? 'L64 492' : 'L786 94', via = e('path', { d: d + fine, fill: 'none', stroke: '#333b41', 'stroke-width': 14, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }), tot = via.getTotalLength();
+  /* I paesi stanno sulle anse; l'ultimo tratto porta alla fine della Norvegia */
+  const misura = document.createElementNS(N, 'path'); misura.setAttribute('d', d); const L7 = misura.getTotalLength(), lungo = q => q <= 7 ? q / 7 * L7 : L7 + (q - 7) * (tot - L7), qui = lungo(v.lungo);
+  if (qui > 1) e('path', { d: d + fine, fill: 'none', stroke: '#4a9bff', 'stroke-width': 14, 'stroke-linecap': 'round', 'stroke-dasharray': qui + ' ' + tot * 2 });
+  PAESI.forEach((x, i) => {
+    const p = via.getPointAtLength(lungo(i)), fatto = i <= v.i, sotto = i % 2 === 0, tx = su ? 116 : p.x, ty = su ? p.y - 1 : sotto ? p.y + 36 : p.y - 38, a = su ? 'start' : 'middle', nota = i === v.i ? 'sei qui' : i < v.i ? 'fatto' : x.p ? 'pronto' : 'in arrivo';
+    e('circle', { cx: p.x, cy: p.y, r: 14, fill: fatto ? '#1f6fd0' : '#0e1113', stroke: fatto ? '#fff' : x.p ? '#4a9bff' : '#7d8990', 'stroke-width': fatto ? 2 : 4 }); e('text', { x: p.x, y: p.y + 5, 'text-anchor': 'middle', fill: '#fff', 'font-size': 14, 'font-weight': 700 }, i + 1);
+    e('text', { x: tx, y: ty, 'text-anchor': a, fill: fatto || x.p ? '#fff' : '#b9c2c7', 'font-size': su ? 17 : 16, 'font-weight': 700 }, x.n); e('text', { x: tx, y: ty + 17, 'text-anchor': a, fill: i === v.i ? '#ffd91f' : '#b9c2c7', 'font-size': 14 }, nota);
+  });
+  const q = Math.min(tot - 1, Math.max(qui, 24)), a = via.getPointAtLength(q), b = via.getPointAtLength(q + 1);
+  e('path', { d: 'M0-19C9-8 9 6 5 14H-5C-9 6-9-8 0-19Z', fill: '#ffd91f', stroke: '#0e1113', 'stroke-width': 2.5, transform: 'translate(' + a.x + ' ' + a.y + ') rotate(' + (Math.atan2(b.y - a.y, b.x - a.x) * 57.296 + 90) + ')' });
+}
+function disegnaViaggio() {
+  const v = viaggio(), w = settimane(), veri = storico.filter(x => x.t >= 600).slice(0, 5), media = veri.length ? veri.reduce((a, x) => a + x.v, 0) / veri.length : 650, quanti = Math.max(1, Math.round(v.manca / Math.max(50, media))), P = v.paese;
+  mappa(v); $('vtitolo').textContent = P.n + ', tappa ' + v.n + ' di 4: ' + v.verso; $('vfiume').textContent = 'Scendi ' + P.f + (v.giro > 1 ? ', giro ' + v.giro : ''); $('vbarra2').style.width = v.fatte / TAPPA * 100 + '%';
+  $('vmanca').innerHTML = 'Mancano <b></b>, circa ' + (quanti === 1 ? 'un allenamento' : quanti + ' allenamenti'); $('vmanca').querySelector('b').textContent = vogate(v.manca);
+  $('vrema').hidden = !P.p; $('vrema').textContent = 'Scegli il paesaggio ' + P.n; $('vrema').onclick = () => { pref.video = P.p; salva(); history.back(); };
+  $('vstitolo').textContent = 'Questa settimana: ' + w.n + ' di ' + w.meta; $('vpal').replaceChildren(...Array.from({ length: w.meta }, (_, i) => crea('i', undefined, i < w.n ? 'ok' : '')));
+  $('vfila').textContent = w.fila ? (w.fila === 1 ? 'Una settimana riuscita' : w.fila + ' settimane riuscite di fila') : 'Contano gli allenamenti di almeno 10 minuti.';
+  $('vmeta').value = w.meta; $('vnota').textContent = (v.tot ? 'Finora ' + vogate(v.tot) + ' in tutto. ' : 'Il viaggio parte con il tuo primo allenamento. ') + (P.p ? '' : 'Il paesaggio di questo paese è in arrivo: intanto rema dove vuoi, avanzi lo stesso. ') + 'Le prove non contano.';
+}
+/* A fine allenamento: quanto si è avanzati e se si è raggiunta una tappa */
+function dilloTappa(prima) {
+  const v = viaggio(), da = viaggio(prima), n = v.tot - prima; $('tappa').hidden = n <= 0; if (n <= 0) return;
+  const P = PAESI[(v.k > da.k ? (v.k - 1) % TAPPE : v.k % TAPPE) >> 2]; $('tfoto').hidden = !P.p; if (P.p) $('tfoto').src = 'anteprime/' + P.p + '.jpg';
+  $('tpiu').textContent = '+' + vogate(n); $('tdove').textContent = 'nel viaggio. ' + (v.k > da.k ? 'Sei arrivato ' + (/^[AÅ]/.test(nomeTappa(v.k - 1)) ? 'ad ' : 'a ') + nomeTappa(v.k - 1) + '! Prossima tappa: ' : 'Prossima tappa: ') + v.verso + ', tra ' + vogate(v.manca) + '.';
+}
+if (!(Number.isInteger(pref.settimana) && pref.settimana >= 1 && pref.settimana <= 6)) pref.settimana = 3;
+for (let i = 1; i <= 6; i++) $('vmeta').add(new Option(i === 1 ? '1 allenamento' : i + ' allenamenti', i));
+$('vmeta').onchange = e => { pref.settimana = +e.target.value; salva(); disegnaViaggio(); };
+$('viaggio').onclick = () => { $('avvio').hidden = true; $('viaggiop').hidden = false; disegnaViaggio(); scrollTo(0, 0); history.pushState({ viaggio: true }, ''); };
+$('vindietro').onclick = () => history.back();
+addEventListener('popstate', () => { if ($('viaggiop').hidden) return; $('viaggiop').hidden = true; $('avvio').hidden = false; elencoVideo(); anteprima(); scrollTo(0, 0); });
+alto.addEventListener('change', () => { if (!$('viaggiop').hidden) mappa(viaggio()); });
+
+storicoPronto = true; dilloSfida(); dilloViaggio(); $('sfida').onchange = e => { pref.ombra = e.target.value; salva(); dilloSfida(); };
 function disegnaStoria() {
   const vuoto = !storico.length, tot = storico.reduce((a, x) => a + x.t, 0), min = Math.round(tot / 60);
   $('stdati').hidden = vuoto;
@@ -1051,7 +1152,7 @@ function disegna() {
 }
 function finisci(completo) {
   clearInterval(S.timer); const s = S; S = null; if (completo === true) parla('Allenamento finito'); else zitto();
-  const intero = completo === true && !s.saltato; $('esito').textContent = archivia(s, intero, dati.finto) + esitoGara(s, intero);
+  const intero = completo === true && !s.saltato, prima = viaggio().tot; $('esito').textContent = archivia(s, intero, dati.finto) + esitoGara(s, intero); dilloTappa(prima);
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
   try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } chiudi3D(); $('schermo').replaceChildren(); clearTimeout(tastiT);
   if (blocco) blocco.release().catch(() => {}); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1083,7 +1184,7 @@ function mostraTasti() { $('rema').classList.add('tasti'); clearTimeout(tastiT);
 $('rema').addEventListener('click', e => { if (!S) return; e.target.closest('#comandi') || !$('rema').classList.contains('tasti') ? mostraTasti() : nascondiTasti(); });
 $('rema').addEventListener('input', mostraTasti);
 document.addEventListener('keydown', () => { if (S) mostraTasti(); });
-$('nuovo').onclick = () => { $('fine').hidden = true; $('avvio').hidden = false; elencoVideo(); dilloSfida(); dilloRifai(); scrollTo(0, 0); };
+$('nuovo').onclick = () => { $('fine').hidden = true; $('avvio').hidden = false; elencoVideo(); dilloSfida(); dilloRifai(); dilloViaggio(); scrollTo(0, 0); };
 
 /* ---------- App installabile ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

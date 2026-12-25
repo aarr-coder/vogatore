@@ -47,6 +47,7 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 - Ripeti l'ultimo (`pref.rifare`): rimette allenamento, difficoltà, scenario e gara. Se il vogatore non è collegato, il primo tocco collega e il secondo parte.
 - Nome dell'app: Voga. Icona: barca gialla con remi blu su fondo scuro. Le chiavi in `localStorage` e il file di copia restano `vogatore`: cambiarle farebbe perdere lo storico.
 - Niente classifiche, sfide con altri, account o medaglie. A Strava pensa Garmin Connect.
+- Viaggio a tappe (`viaggio`, `PAESI`): 8 paesi, 4 tappe da 1.500 vogate l'uno, calcolato dalle vogate di tutto lo storico (niente da salvare a parte). Nessun paesaggio bloccato, nessuna punizione, niente sullo schermo mentre si rema. Obiettivo settimanale `pref.settimana` (1-6, di base 3): contano gli allenamenti di almeno 10 minuti. Quando un paesaggio 3D nuovo è pronto, aggiungere `p` al suo paese.
 - Misure della striscia in `--u`, un centesimo della sua altezza: usare quella, non i pixel.
 - Livelli da 1 a 16. Se il comando fallisce, l'app dice quale livello mettere dalla maniglia.
 
