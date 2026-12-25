@@ -153,7 +153,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #num .meta{margin:0;min-height:1.1em;font-weight:700;font-size:calc(5*var(--u));line-height:1.1;font-stretch:80%;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* Consiglio: copre solo le etichette, i numeri restano visibili */
 #consiglio{position:absolute;left:0;right:0;top:0;margin:0;padding:0 calc(1.4*var(--u));background:var(--giallo);color:var(--ink);border-radius:calc(2*var(--u));font-weight:700;font-size:calc(4.7*var(--u));line-height:calc(6*var(--u));font-stretch:85%;white-space:nowrap}
-#consiglio:empty{display:none}#num[data-su=ritmo] #ns,#num[data-su=battiti] #nb{color:var(--giallo)}
+#consiglio:empty{display:none}
 #msg{align-content:center;font-weight:600;font-size:calc(4.4*var(--u));line-height:1.12;font-stretch:88%}
 #msg.lungo{font-size:calc(3.6*var(--u))}
 #msg b{display:block;font-weight:700;font-size:calc(6.6*var(--u));font-stretch:80%}
@@ -252,6 +252,8 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
  .sopra #comandi{bottom:calc(100*var(--u))}.sopra #tasti{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto}
 }
 #schermo .preparo{margin:0;height:100%;display:grid;place-content:center;font-weight:600;color:var(--testo2)}
+
+[data-come=su] :is(.num,.meta){color:#8fc1ff}[data-come=giu] :is(.num,.meta){color:var(--giallo)}
 
 /* ---------- Viaggio ---------- */
 #viaggiop{max-width:1000px;margin:auto;padding:12px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
@@ -1314,7 +1316,7 @@ function consiglia(dt, attivo) {
   const f = S.fasi[S.k], g = S.guida, h = dati.hr, q = limiti(f), quieta = calma(f);
   if (g.k !== S.k) { Object.assign(g, { k: S.k, lento: 0, basso: 0, alto: 0, passi: 0 }); togliConsiglio(); }
   g.da += dt; if (!pref.consigli || S.libero || !attivo) { g.lento = g.basso = g.alto = 0; return; }
-  const guarda = h && q && f.sec >= 180 && S.t >= 90, troppo = h && q && h > q[1] + 2, lento = !quieta && !troppo && S.liscio < f.spm - 2, corta = f.sec < 60;
+  const guarda = h && q && f.sec >= 180 && S.t >= 90, troppo = h && q && h > q[1] + 2, lento = !quieta && !troppo && !(guarda && h >= q[0]) && S.liscio < f.spm - 2, corta = f.sec < 60;
   g.lento = lento && S.t > (corta ? 5 : 8) ? g.lento + dt : 0;
   g.basso = guarda && !quieta && !lento && h < q[0] - 2 ? g.basso + dt : 0;
   g.alto = guarda && troppo ? g.alto + dt : 0;
@@ -1330,7 +1332,7 @@ document.addEventListener('visibilitychange', () => { if (S && !document.hidden)
 function inizia(finto) {
   if (!finto && !(dati.base !== null)) { stato('Prima collega il vogatore e dai un colpo, oppure usa la prova senza vogatore.'); return; }
   Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 });
-  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], fc: [], fcS: 0, fcT: 0, tratti: [], tr: { t: 0, c: 0, h: 0, n: 0 }, inZona: [0, 0, 0], colpiFase: 0, ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
+  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], fc: [], fcS: 0, fcT: 0, come: {}, tratti: [], tr: { t: 0, c: 0, h: 0, n: 0 }, inZona: [0, 0, 0], colpiFase: 0, ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
   ricorda(finto); togliConsiglio(); dilloVoce();
   { const x = avversario(); if (pref.ombra !== 'no' && !S.libero) S.ombra = x ? ombraDa(x) : finto ? ombraFinta(S.fasi) : null; }
   $('ombra').hidden = !S.ombra; $('corso').classList.toggle('gara', !!S.ombra); $('rema').classList.toggle('gara', !!S.ombra);
@@ -1390,7 +1392,19 @@ function passo() {
   gara(ora); guidaVideo(attivo, S.liscio, ora); disegna();
 }
 const cifre = (id, t) => { $(id).textContent = t; $(id).dataset.n = String(t).length; };
-const meta = (id, t) => { $(id).textContent = t ? '→ ' + t : ''; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + t : ''); };
+const FRECCE = { su: '↑ ', giu: '↓ ', ok: '✓ ' };
+const meta = (id, t, come) => { $(id).textContent = t ? (FRECCE[come] || '→ ') + t : ''; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + t : ''); };
+/* Dentro o fuori fascia: '' neutro, su = sotto l'obiettivo, giu = sopra, ok = dentro. Comandano i battiti, il ritmo è un'indicazione.
+   I battiti arrivano in ritardo: sotto la fascia si segnala solo nei tratti lunghi e impegnativi, dopo 90 secondi. Nei tratti tranquilli stare sotto va bene */
+function fascia(f) {
+  if (S.libero || !S.partito || S.pausa) return ['', ''];
+  const h = dati.hr, q = limiti(f), quieta = calma(f), c = S.liscio, tardi = S.t >= 90, sopra = !!h && !!q && h > q[1], dentro = !!h && !!q && h >= q[0] && !sopra;
+  const b = !h || !q ? '' : dentro ? 'ok' : sopra ? (quieta && !tardi ? '' : 'giu') : !quieta && f.sec >= 180 && tardi ? 'su' : '';
+  const v = Math.abs(c - f.spm) <= 2 ? 'ok' : c < f.spm ? (quieta || dentro || sopra ? '' : 'su') : quieta && (!h || !q || sopra) || sopra && b ? 'giu' : '';
+  return [v, b];
+}
+/* Il colore cambia solo se il nuovo stato dura almeno un secondo e mezzo: niente lampeggi al confine */
+function calmo(k, x) { const o = S.come[k] ||= { ora: x, poi: x, da: 0 }; if (x !== o.poi) { o.poi = x; o.da = S.last; } if (o.ora !== o.poi && S.last - o.da >= 1500) o.ora = o.poi; return o.ora; }
 /* La zona a cui puntare occupa sempre la metà centrale della colonna. Fuori dalla zona la scala si stringe a poco a poco: la tacca si muove sempre e non esce mai.
    Senza obiettivo (Libero) la colonna va dal 50% al 100% della frequenza massima */
 function disegnaCuore(f) {
@@ -1407,8 +1421,8 @@ function disegna() {
   const f = S.fasi[S.k]; disegnaCuore(f);
   $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; cifre('ftempo', mmss(S.libero ? S.tot : Math.ceil(Math.max(0, f.sec - S.t))));
   $('lastra').dataset.z = zona(f.liv); cifre('nl', f.liv || '–');
-  $('ns').textContent = Math.round(S.liscio); meta('nsm', S.libero ? '' : f.spm);
-  $('nb').textContent = dati.hr || '–'; { const o = obiettivo(f), manca = !o && !S.libero && !(pref.fcmax >= 120 && pref.fcmax <= 220); meta('nbm', o); if (manca) $('nbm').textContent = 'FC max?'; }
+  $('ns').textContent = Math.round(S.liscio); const [sr, sb] = fascia(f), cr = calmo('r', sr), cb = calmo('b', sb); meta('nsm', S.libero ? '' : f.spm, cr); $('ns').parentNode.dataset.come = cr; $('nb').parentNode.dataset.come = cb;
+  $('nb').textContent = dati.hr || '–'; { const o = obiettivo(f), manca = !o && !S.libero && !(pref.fcmax >= 120 && pref.fcmax <= 220); meta('nbm', o, cb); if (manca) $('nbm').textContent = 'FC max?'; }
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.durata);
   const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; ingrandisci(S.k); $('bar').children[S.k].append(fdur); fdur.lastChild.textContent = '/' + durata(f.sec, f); const poi = S.fasi[S.k + 1]; if (poi) { fpoi.textContent = nomeFase(poi) + ' ' + poi.liv; $('bar').children[S.k + 1].append(fpoi); } else fpoi.remove(); }

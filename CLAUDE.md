@@ -62,6 +62,7 @@ Il cambio automatico del livello è spento di base: si attiva dalle impostazioni
 - Progressi nello storico: stesso allenamento (`g`) completato almeno due volte, vogate e battiti medi dalla prima volta all'ultima.
 - Passaporto e traguardi nella pagina del viaggio: un timbro per paese e tre traguardi (10.000 vogate, 10 ore, 4 settimane di fila), contati dalla partenza del viaggio.
 - Collegamenti: quando vogatore o fascia sono collegati il pulsante diventa bianco con la spunta (`.ok`), non verde, per il daltonismo protano.
+- Dentro o fuori fascia (`fascia`): su colpi e battiti, azzurro con ↑ = sotto, bianco con ✓ = dentro, giallo con ↓ = sopra. Comandano i battiti: se sono giusti il ritmo non viene segnalato e il consiglio sul ritmo tace. Nei tratti tranquilli stare sotto non è un errore; battiti bassi segnalati solo nei tratti impegnativi di almeno 3 minuti, dopo 90 secondi.
 - Misure dei dati in `--u`, un centesimo dell'altezza (nel panorama verticale, della larghezza): usare quella, non i pixel.
 - Livelli da 1 a 16. Se il comando fallisce, l'app dice quale livello mettere dalla maniglia.
 
