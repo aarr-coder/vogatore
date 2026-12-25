@@ -146,7 +146,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 /* Freddo, giusto, caldo: controllati anche per il daltonismo protano. La freccia ripete quello che dice il colore */
 [data-come=su] :is(.num,.freccia){color:#4a9bff}[data-come=ok] .num{color:#3ddc97}[data-come=giu] :is(.num,.freccia){color:#ff5436}[data-come=attesa] .num{color:#9aa5ab}
 /* Livello: sempre in colore neutro. Etichetta gialla quando va messo dalla maniglia */
-#lnome{white-space:pre-line;line-height:1.1}#liv.mano #lnome{background:var(--giallo);color:var(--ink);border-radius:calc(2*var(--u));padding:calc(1*var(--u)) calc(2*var(--u));font-weight:700}
+#lnome{white-space:pre-line;line-height:1.1}#liv.mano #lnome{text-shadow:none;background:var(--giallo);color:var(--ink);border-radius:calc(2*var(--u));padding:calc(1*var(--u)) calc(2*var(--u));font-weight:700}
 #liv .num{display:block;font-size:calc(36*var(--u));line-height:.95}
 #liv.lampo .num{animation:lampo 1s steps(1) infinite}@keyframes lampo{50%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){#liv.lampo .num{animation:none;text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.08em}}
@@ -184,6 +184,18 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 }
 /* Il player di YouTube ha bisogno di larghezza: su schermi stretti e bassi i lati si stringono un po' */
 @media (orientation:landscape) and (max-width:700px){#rema{grid-template-columns:calc(41*var(--u)) minmax(0,1fr) calc(41*var(--u))}#num,#lastra{padding-inline:calc(2*var(--u))}}
+/* Paesaggi e video dal telefono: scenario a tutto schermo e dati sopra, su nero trasparente. YouTube resta a lato: il player non si può coprire */
+.sopra{isolation:isolate}
+.sopra #schermo{grid-area:auto;position:absolute;inset:0;z-index:-2;border-radius:0}
+.sopra::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;--n:rgba(8,11,13,.78);--m:rgba(8,11,13,.4);background:
+ linear-gradient(90deg,var(--n) calc(var(--ss) + 34*var(--u)),var(--m) calc(var(--ss) + 48*var(--u)),transparent calc(var(--ss) + 62*var(--u)),transparent calc(100% - var(--sd) - 62*var(--u)),var(--m) calc(100% - var(--sd) - 48*var(--u)),var(--n) calc(100% - var(--sd) - 34*var(--u)))}
+.sopra :is(#num,#lastra){text-shadow:0 0 calc(1.2*var(--u)) rgba(8,11,13,.7)}
+.sopra :is(#ombra,#msg){background:rgba(8,11,13,.74)}
+.sopra #bar i.fatta{background:rgba(51,59,65,.85)}
+@media (orientation:portrait){
+ .sopra #schermo{bottom:40dvh}
+ .sopra::before{background:linear-gradient(transparent 36%,var(--n) 50%,var(--ink) 60%)}
+}
 #schermo .preparo{margin:0;height:100%;display:grid;place-content:center;font-weight:600;color:var(--testo2)}
 
 /* ---------- Viaggio ---------- */
@@ -211,7 +223,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #satab table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#satab th{font-size:14px;font-weight:500;color:var(--testo2)}
 #satab th,#satab td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--lastra)}#satab :is(th,td):first-child{text-align:left;padding-left:0}#satab small{color:var(--testo2);font-size:14px;white-space:nowrap}
 #satab i{display:inline-block;width:10px;height:18px;margin-right:8px;border-radius:3px;background:var(--c);vertical-align:-3px}
-@media (orientation:portrait){#satab small{display:block}#satab :is(th,td){padding:7px 4px}#satab td:first-child{overflow-wrap:anywhere}#satab i{margin-right:5px;width:7px}}
+@media (orientation:portrait){#satab small{display:block}#satab :is(th,td){padding:7px 4px}#satab :is(th,td):first-child{hyphens:none;font-stretch:75%;font-size:13px}#satab i{margin-right:5px;width:7px}}
 .righe svg{flex:0 0 96px;height:40px}#storia .righe .passi{color:#fff}
 .righe .apri{flex:1;min-width:0;width:auto;font-size:inherit;text-align:left;font-weight:500;display:block}
 
@@ -294,7 +306,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <label class="t" for="link">Aggiungi un video YouTube</label>
 <div class="agg"><input type="text" id="link" placeholder="Incolla il link" inputmode="url"><button id="aggiungi">Aggiungi</button></div>
 <p id="linkmsg" role="status"></p>
-<label class="t" for="velo">Velocità dei video a 22 colpi al minuto</label>
+<label class="t" for="velo">Velocità dei video a 22 vogate al minuto</label>
 <select id="velo"><option value="1">Reale</option><option value="1.5">Più veloce (canali lenti)</option><option value="0.75">Più lenta</option></select>
 <label class="spunta"><input type="checkbox" id="vocesi"><span>Voce che annuncia le fasi</span></label>
 <p id="vocemsg" role="status"></p>
@@ -638,7 +650,7 @@ function disegnaEditor() {
       l.append('Fase', t);
       const durate = DURATE.includes(f[1]) ? DURATE : [...DURATE, f[1]].sort((x, y) => x - y);
       const via = tasto('×', 'Togli la fase', () => { b.fasi.splice(k, 1); if (!b.fasi.length) bb.splice(n, 1); disegnaEditor(); }); via.disabled = sola;
-      r.append(i, l, scelta('Durata', durate.map(x => [x, mmss(x)]), f[1], x => { f[1] = x; }), scelta('Livello', serie(1, 16), f[2], x => { f[2] = x; i.dataset.z = zona(x); }), scelta('Colpi/min', serie(14, 36), f[3], x => { f[3] = x; }), via);
+      r.append(i, l, scelta('Durata', durate.map(x => [x, mmss(x)]), f[1], x => { f[1] = x; }), scelta('Livello', serie(1, 16), f[2], x => { f[2] = x; i.dataset.z = zona(x); }), scelta('Vogate/min', serie(14, 36), f[3], x => { f[3] = x; }), via);
       c.append(r);
     });
     c.append(tasto('Aggiungi una fase da ripetere insieme', '', () => { b.fasi.push(['Recupero', 60, 6, 18]); if (b.volte === 1) b.volte = 2; disegnaEditor(); }, 'piuFase'));
@@ -759,7 +771,7 @@ const settPrima = (g, n) => { const x = new Date(g); x.setDate(x.getDate() - 7 *
 const giorno = (d, anno) => new Date(d).toLocaleDateString('it-IT', anno ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short', year: '2-digit' });
 const virgola = x => x.toFixed(1).replace('.', ',');
 const TIPI = [['Allenamento più lungo', x => x.t, x => mmss(x.t)], ['Più vogate', x => x.v, x => x.v],
-  ['Colpi/min medi più alti', ritmo, x => virgola(ritmo(x))], ['Livello più alto completato', x => x.f ? x.l : 0, x => x.l]];
+  ['Vogate/min medie più alte', ritmo, x => virgola(ritmo(x))], ['Livello più alto completato', x => x.f ? x.l : 0, x => x.l]];
 /* Stesso allenamento: con la durata a scelta il nome da solo non basta */
 const uguale = x => x.n + ', ' + Math.round(x.t / 60) + ' min';
 function nuoviRecord(x, prima) {
@@ -913,7 +925,7 @@ function disegnaStoria() {
   }) : [crea('li', 'Completa un allenamento per iniziare.')]));
   $('lista').replaceChildren(...(tutteRighe ? storico : storico.slice(0, 10)).map(x => {
     const li = crea('li'), d = x.p ? crea('button', undefined, 'apri') : crea('div'), via = crea('button', '×'); if (x.p) d.onclick = () => apriStat(x, 'storia');
-    d.append(crea('b', x.n), crea('small', giorno(x.d, true) + (x.f || x.n === 'Libero' ? '' : ', interrotto')), crea('small', [x.p ? 'Statistiche ›' : '', x.v + ' vogate', x.a > 5 ? virgola(x.v / x.a * 60) + ' colpi/min' : '', x.m ? x.m + ' battiti medi, max ' + x.x : ''].filter(Boolean).join(' · ')));
+    d.append(crea('b', x.n), crea('small', giorno(x.d, true) + (x.f || x.n === 'Libero' ? '' : ', interrotto')), crea('small', [x.p ? 'Statistiche ›' : '', x.v + ' vogate', x.a > 5 ? virgola(x.v / x.a * 60) + ' vogate/min' : '', x.m ? x.m + ' battiti medi, max ' + x.x : ''].filter(Boolean).join(' · ')));
     via.setAttribute('aria-label', 'Elimina ' + x.n + ' del ' + giorno(x.d, true));
     via.onclick = () => { if (!confirm('Eliminare ' + x.n + ' del ' + giorno(x.d, true) + '? Non si può annullare.')) return; storico = storico.filter(y => y !== x); salvaStorico(); disegnaStoria(); };
     li.append(d, crea('span', mmss(x.t), 'num'), via); return li;
@@ -937,14 +949,14 @@ const segno = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 function disegnaStat() {
   const x = statX, q = x.z ? x.z.reduce((a, b) => a + b, 0) : 0;
   $('sanome').textContent = x.n; $('sadata').textContent = giorno(x.d, true) + ', durata ' + mmss(x.t) + (x.f || x.n === 'Libero' ? '' : ', interrotto');
-  const v = [['Vogate', x.v], ['Colpi/min, media', x.a > 5 ? virgola(x.v / x.a * 60) : '–']];
+  const v = [['Vogate', x.v], ['Vogate/min, media', x.a > 5 ? virgola(x.v / x.a * 60) : '–']];
   if (x.m) v.push(['Battiti medi', x.m], ['Battiti massimi', x.x]); if (q >= 30) v.push(['Battiti nella zona giusta', Math.round(x.z[1] / q * 100) + '%']);
   $('sanum').replaceChildren(...v.map(([a, b]) => { const g = crea('div'); g.append(crea('dt', a), crea('dd', b, 'num')); return g; }));
   const y = x.f && x.g && storico.find(o => o.f && o.g === x.g && o.d < x.d), n = y ? x.v - y.v : 0, m = y && x.m && y.m ? x.m - y.m : null;
   $('saprima').hidden = !y; if (y) $('saprima').textContent = 'Rispetto al ' + giorno(y.d) + ': ' + (n ? conta(n, true) : 'stesse vogate') + (m === null ? '.' : m ? ', ' + segno(m) + ' battiti medi.' : ', stessi battiti medi.');
   $('sasoste').hidden = !x.s; $('sasoste').lastChild.replaceChildren(...(x.s || []).map(q => crea('li', 'A ' + mmss(q[0]) + ': ' + SOSTE[q[1]] + ', ' + (q[2] < 60 ? q[2] + ' secondi' : mmss(q[2]) + ' minuti'))));
   $('saht').hidden = !x.h; graficoBattiti(x);
-  const t = crea('table'), testa = crea('tr'), con = !!x.m; testa.append(...['Fase', 'Durata', 'Livello', 'Colpi/min', ...(con ? ['Battiti'] : [])].map(a => crea('th', a))); t.append(testa);
+  const t = crea('table'), testa = crea('tr'), con = !!x.m; testa.append(...['Fase', 'Durata', 'Livello', 'Vogate/min', ...(con ? ['Battiti'] : [])].map(a => crea('th', a))); t.append(testa);
   (x.p || []).forEach(p => {
     const riga = crea('tr'), nome = crea('td'), tacca = crea('i'), c = (a, b) => { const d = crea('td', a); if (b) d.append(' ', crea('small', b)); return d; };
     tacca.dataset.z = zona(p[2]); nome.append(tacca, p[0]); riga.append(nome, c(mmss(p[1])), c(p[2] || '–'), c(p[1] >= 5 ? Math.round(p[4] / p[1] * 60) : '–', p[3] && 'su ' + p[3]), ...(con ? [c(p[5] || '–', p[6] ? p[6] + '–' + p[7] : '')] : [])); t.append(riga);
@@ -1285,7 +1297,7 @@ function inizia(finto) {
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
   const paesaggio = PAESAGGI.includes(pref.video);
-  $('rema').classList.toggle('libero', !!S.libero); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
+  $('rema').classList.toggle('sopra', paesaggio || pref.video === 'file'); $('rema').classList.toggle('libero', !!S.libero); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
   scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.vista = -1; $('liv').classList.remove('lampo'); livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   parla(S.libero ? 'Inizia a remare' : 'Si parte: ' + annuncio(S.fasi[0]));
@@ -1391,7 +1403,7 @@ function finisci(completo) {
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
   try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } chiudi3D(); $('schermo').replaceChildren(); clearTimeout(tastiT);
   if (blocco) blocco.release().catch(() => {}); blocco = null; liberaSchermo();
-  const r = [['Tempo', mmss(s.tot)], ['Vogate', dati.colpi], ['Colpi/min, media', s.attivoT > 5 ? (dati.colpi / s.attivoT * 60).toFixed(1).replace('.', ',') : '–'],
+  const r = [['Tempo', mmss(s.tot)], ['Vogate', dati.colpi], ['Vogate/min, media', s.attivoT > 5 ? (dati.colpi / s.attivoT * 60).toFixed(1).replace('.', ',') : '–'],
     ['Battiti medi', s.hrT ? Math.round(s.hrS / s.hrT) : '–'], ['Battiti massimi', s.hrM || '–']];
   $('riep').replaceChildren(...r.map(([a, b], i) => {
     const g = document.createElement('div'), t = document.createElement('dt'), d = document.createElement('dd');
