@@ -158,16 +158,14 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .tasti #col{grid-template-rows:auto minmax(0,1fr) auto}
 .tasti #comandi{display:grid}.tasti #liv,.tasti #num,.tasti #msg{display:none!important}
 .tasti #prova:not([hidden]){display:block}.tasti.finto #corso{display:none}
-/* Profilo: spento = già fatto, a colori = da fare, linea bianca = sei qui. Con fasi brevi se ne vede un tratto che scorre;
-   la barra sottile e la percentuale sotto sono sempre su tutto l'allenamento */
-#corso{--hb:15}#corso.gara{--hb:9.5}
-#finestra{clip-path:inset(0 calc(-.8*var(--u)))}
-#intero{height:calc(1.4*var(--u));margin-top:calc(1.2*var(--u));border-radius:var(--u);background:var(--fatto);overflow:hidden}#intero i{display:block;height:100%;background:#fff}
+/* Profilo: grigio = fasi fatte, più scuro = parte fatta della fase attuale, a colori = da fare, linea bianca = sei qui.
+   La fase attuale e la successiva sono ingrandite, le altre si stringono: l'allenamento si vede sempre tutto */
+#corso{--hb:16}#corso.gara{--hb:10.5}
 #corso #tempi{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap;font-stretch:75%}#perc{font-size:calc(5*var(--u));line-height:.9}
 #bar{height:calc(var(--hb)*var(--u))}
-#bar i{border-radius:calc(.5*var(--u)) calc(.5*var(--u)) 0 0}
+#bar i{transition:flex-grow .6s;border-radius:calc(.5*var(--u)) calc(.5*var(--u)) 0 0}
 #bar i.fatta{background:var(--fatto)}
-#bar i.ora{position:relative;border-radius:0;background:linear-gradient(90deg,var(--fatto) calc(var(--avanza)*100%),var(--c) 0)}
+#bar i.ora{position:relative;border-radius:0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 50%,var(--ink)) calc(var(--avanza)*100%),var(--c) 0)}
 #bar i.ora::after{content:"";position:absolute;bottom:0;left:calc(var(--avanza)*100%);width:calc(.8*var(--u));height:calc(var(--hb)*var(--u));margin-left:calc(-.4*var(--u));background:#fff;border-radius:calc(.4*var(--u));box-shadow:0 0 0 calc(.35*var(--u)) var(--ink)}
 #corso p{margin:calc(1*var(--u)) calc(.8*var(--u)) 0;font-weight:600;font-size:calc(4*var(--u));line-height:1.1;color:var(--testo2);font-variant-numeric:tabular-nums}
 #corso p b{color:#fff}
@@ -319,7 +317,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="voce"></button><button id="stop">Fine</button></div>
 <div id="prova" hidden><label for="finto">Ritmo di prova</label><input type="range" id="finto" min="0" max="36" value="20"></div>
 </div>
-<div id="corso"><div id="finestra" aria-hidden="true"><div class="barre" id="bar"></div></div><div id="intero" aria-hidden="true"><i></i></div><p id="tempi"><span><b id="nt"></b> <span id="ntd"></span></span><b id="perc"></b></p><p id="ombra" hidden><b id="omdist"></b><span id="omvog"></span></p></div>
+<div id="corso"><div class="barre" id="bar" aria-hidden="true"></div><p id="tempi"><span><b id="nt"></b> <span id="ntd"></span></span><b id="perc"></b></p><p id="ombra" hidden><b id="omdist"></b><span id="omvog"></span></p></div>
 </div></section>
 </main>
 
@@ -1104,8 +1102,8 @@ function inizia(finto) {
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
   const paesaggio = PAESAGGI.includes(pref.video), sopra = paesaggio || pref.video === 'file';
-  $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('finestra').hidden = $('intero').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
-  scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.zoom = ingrandisci(S.fasi, S.durata); $('bar').style.width = S.zoom * 100 + '%'; livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
+  $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
+  scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.vista = -1; livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   parla(S.libero ? 'Inizia a remare' : 'Si parte: ' + annuncio(S.fasi[0]));
   schermoAcceso(); apriVideo(S);
@@ -1113,8 +1111,12 @@ function inizia(finto) {
   if (fs) fs.call(document.documentElement).then(() => screen.orientation.lock('landscape')).catch(() => {});
   disegna(); S.timer = setInterval(passo, 200);
 }
-/* Quante volte allargare il profilo: la fase più breve deve occupare circa un decimo della striscia. Sotto 1,3 si vede tutto intero */
-function ingrandisci(ff, tot) { const z = tot / Math.max(180, Math.min(...ff.map(f => f.sec)) * 10); return z < 1.3 ? 1 : z; }
+/* Larghezza delle barre: la fase attuale occupa almeno un terzo del profilo e la successiva almeno un quinto, le altre si dividono il resto */
+function ingrandisci(k) {
+  const p = S.fasi.map(f => f.sec / S.durata), largo = p.map((x, i) => i === k ? Math.max(x, .32) : i === k + 1 ? Math.max(x, .2) : 0);
+  const resto = p.reduce((a, x, i) => a + (largo[i] ? 0 : x), 0), spazio = Math.max(.1, 1 - largo.reduce((a, x) => a + x, 0));
+  [...$('bar').children].forEach((e, i) => { e.style.flexGrow = 100 * (largo[i] || p[i] / resto * spazio); });
+}
 function passo() {
   const ora = performance.now(), dt = Math.min(5, (ora - S.last) / 1000); S.last = ora;
   if (dati.finto) {
@@ -1156,9 +1158,7 @@ function disegna() {
   $('nb').textContent = dati.hr || '–'; meta('nbm', obiettivo(f));
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.durata);
-  const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; $('intero').firstChild.style.width = q * 100 + '%';
-  /* La linea resta a un terzo della striscia, tranne all'inizio e alla fine */
-  $('bar').style.transform = 'translateX(' + -Math.min(Math.max(q * S.zoom - .33, 0), S.zoom - 1) / S.zoom * 100 + '%)';
+  const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; ingrandisci(S.k); }
   $('bar').style.setProperty('--avanza', Math.min(1, S.t / f.sec));
   [...$('bar').children].forEach((e, i) => e.className = i < S.k ? 'fatta' : i === S.k ? 'ora' : '');
 }
