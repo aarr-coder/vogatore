@@ -158,15 +158,19 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .tasti #col{grid-template-rows:auto minmax(0,1fr) auto}
 .tasti #comandi{display:grid}.tasti #liv,.tasti #num,.tasti #msg{display:none!important}
 .tasti #prova:not([hidden]){display:block}.tasti.finto #corso{display:none}
-/* Profilo: grigio = fasi fatte, più scuro = parte fatta della fase attuale, a colori = da fare, linea bianca = sei qui.
-   La fase attuale e la successiva sono ingrandite, le altre si stringono: l'allenamento si vede sempre tutto */
-#corso{--hb:16}#corso.gara{--hb:10.5}
+/* Profilo: grigio = fasi fatte, a colori = da fare. La fase attuale e la successiva sono ingrandite, le altre si stringono.
+   Sulla fase attuale: quanto manca, quanto dura e una barretta bianca che sale */
+#corso{--hb:17}#corso.gara{--hb:10.5}
 #corso #tempi{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap;font-stretch:75%}#perc{font-size:calc(5*var(--u));line-height:.9}
 #bar{height:calc(var(--hb)*var(--u))}
 #bar i{transition:flex-grow .6s;border-radius:calc(.5*var(--u)) calc(.5*var(--u)) 0 0}
 #bar i.fatta{background:var(--fatto)}
-#bar i.ora{position:relative;border-radius:0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 50%,var(--ink)) calc(var(--avanza)*100%),var(--c) 0)}
-#bar i.ora::after{content:"";position:absolute;bottom:0;left:calc(var(--avanza)*100%);width:calc(.8*var(--u));height:calc(var(--hb)*var(--u));margin-left:calc(-.4*var(--u));background:#fff;border-radius:calc(.4*var(--u));box-shadow:0 0 0 calc(.35*var(--u)) var(--ink)}
+#bar i.ora{position:relative;color:var(--t);min-height:calc(10*var(--u));padding-left:calc(2.8*var(--u));background:linear-gradient(var(--c),var(--c)) calc(2.8*var(--u)) 0 no-repeat}
+#bar i.ora::before,#bar i.ora::after{content:"";position:absolute;left:0;bottom:0;width:calc(2*var(--u));height:calc(var(--hb)*var(--u));border-radius:calc(.6*var(--u));background:#59646b}
+#bar i.ora::after{background:#fff;height:calc(var(--avanza)*var(--hb)*var(--u))}
+#fdur{height:100%;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;overflow:hidden;font-style:normal;font-weight:700;font-size:calc(5*var(--u));line-height:.95;font-stretch:72%;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+#fdur span{font-size:calc(4.2*var(--u));line-height:1.13}
+.gara #fdur span{display:none}.gara #bar i.ora{min-height:calc(5.4*var(--u))}
 #corso p{margin:calc(1*var(--u)) calc(.8*var(--u)) 0;font-weight:600;font-size:calc(4*var(--u));line-height:1.1;color:var(--testo2);font-variant-numeric:tabular-nums}
 #corso p b{color:#fff}
 #corso #ombra{display:flex;justify-content:space-between;gap:calc(1*var(--u));white-space:nowrap;font-stretch:80%;color:#fff}#corso #ombra[hidden]{display:none}#omdist{min-width:0;overflow:hidden;text-overflow:ellipsis}#ombra.avanti b{color:var(--giallo)}
@@ -1111,9 +1115,11 @@ function inizia(finto) {
   if (fs) fs.call(document.documentElement).then(() => screen.orientation.lock('landscape')).catch(() => {});
   disegna(); S.timer = setInterval(passo, 200);
 }
+const fdur = document.createElement('div'); fdur.id = 'fdur'; fdur.append('', document.createElement('span'));
+const durata = (n, f) => f.sec <= 90 ? n + 's' : mmss(n);
 /* Larghezza delle barre: la fase attuale occupa almeno un terzo del profilo e la successiva almeno un quinto, le altre si dividono il resto */
 function ingrandisci(k) {
-  const p = S.fasi.map(f => f.sec / S.durata), largo = p.map((x, i) => i === k ? Math.max(x, .32) : i === k + 1 ? Math.max(x, .2) : 0);
+  const p = S.fasi.map(f => f.sec / S.durata), largo = p.map((x, i) => i === k ? Math.max(x, .36) : i === k + 1 ? Math.max(x, .2) : 0);
   const resto = p.reduce((a, x, i) => a + (largo[i] ? 0 : x), 0), spazio = Math.max(.1, 1 - largo.reduce((a, x) => a + x, 0));
   [...$('bar').children].forEach((e, i) => { e.style.flexGrow = 100 * (largo[i] || p[i] / resto * spazio); });
 }
@@ -1158,7 +1164,8 @@ function disegna() {
   $('nb').textContent = dati.hr || '–'; meta('nbm', obiettivo(f));
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.durata);
-  const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; ingrandisci(S.k); }
+  const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; ingrandisci(S.k); $('bar').children[S.k].append(fdur); fdur.lastChild.textContent = '/' + durata(f.sec, f); }
+  fdur.firstChild.data = durata(Math.ceil(Math.max(0, f.sec - S.t)), f);
   $('bar').style.setProperty('--avanza', Math.min(1, S.t / f.sec));
   [...$('bar').children].forEach((e, i) => e.className = i < S.k ? 'fatta' : i === S.k ? 'ora' : '');
 }
