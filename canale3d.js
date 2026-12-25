@@ -24,23 +24,24 @@ function caso(seme) {
 
 /* ---------- Mucchio di triangoli: ogni pezzo di canale diventa un solo oggetto da disegnare ----------
    tipo: 0 liscio, 1 pietra o mattoni, 2 terreno, 3 foglie (si muovono al vento), 4 finestre (di sera si accendono).
-   asciutto: non prende la neve */
+   asciutto: non prende la neve. f, due valori in più per vertice: per le foglie il punto del ritaglio (255, 255 = pieno), per le ombre a terra di quanto sono spostate dal tronco */
+const PUNTO = new T.Vector3();
 class Mucchio {
-  constructor(r) { this.r = r; this.p = []; this.n = []; this.c = []; this.t = []; this.asciutto = false; }
-  tri(a, b, c, col, tipo = 0, na, nb, nc) {
+  constructor(r) { this.r = r; this.p = []; this.n = []; this.c = []; this.t = []; this.f = []; this.asciutto = false; }
+  tri(a, b, c, col, tipo = 0, na, nb, nc, f) {
     if (!na) {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1; na = nb = nc = [x / l, y / l, z / l];
     }
-    this.p.push(...a, ...b, ...c); this.n.push(...na, ...(nb || na), ...(nc || na));
-    const k = Array.isArray(col) ? col : [col, col, col];
-    for (const q of k) { this.c.push(q.r, q.g, q.b); this.t.push(tipo); }
+    nb ||= na; nc ||= na; this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.n.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
+    f ? this.f.push(...f) : this.f.push(255, 255, 255, 255, 255, 255);
+    const u = Array.isArray(col), x = u ? col[0] : col, y = u ? col[1] : col, z = u ? col[2] : col; this.c.push(x.r, x.g, x.b, y.r, y.g, y.b, z.r, z.g, z.b); this.t.push(tipo, tipo, tipo);
   }
   quad(a, b, c, d, col, tipo) { this.tri(a, b, c, col, tipo); this.tri(a, c, d, col, tipo); }
   forma(geo, m, col, tipo = 0, ombra = 1, varia = .05) {
     const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, v = [];
     let y0 = 1e9, y1 = -1e9;
-    for (let i = 0; i < P.count; i++) { const q = new T.Vector3().fromBufferAttribute(P, i).applyMatrix4(m); v.push([q.x, q.y, q.z]); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    for (let i = 0; i < P.count; i++) { const q = PUNTO.fromBufferAttribute(P, i).applyMatrix4(m); v.push([q.x, q.y, q.z]); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
     for (let i = 0; i < v.length; i += 3) {
       const j = 1 + (this.r() - .5) * 2 * varia;
       this.tri(v[i], v[i + 1], v[i + 2], [0, 1, 2].map(k => col.clone().multiplyScalar(j * (ombra + (1 - ombra) * (v[i + k][1] - y0) / (y1 - y0 || 1)))), tipo);
@@ -51,7 +52,7 @@ class Mucchio {
     const g = new T.BufferGeometry(), n = this.t.length, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), A = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) {
       for (let k = 0; k < 3; k++) { N[i * 4 + k] = this.n[i * 3 + k] * 127; C[i * 4 + k] = Math.min(255, Math.sqrt(Math.max(0, this.c[i * 3 + k])) * 255); }
-      C[i * 4 + 3] = 255; A[i * 4] = this.t[i]; A[i * 4 + 1] = this.asciutto ? 1 : 0;
+      C[i * 4 + 3] = 255; A[i * 4] = this.t[i]; A[i * 4 + 1] = this.asciutto ? 1 : 0; A[i * 4 + 2] = this.f[i * 2]; A[i * 4 + 3] = this.f[i * 2 + 1];
     }
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('normal', new T.BufferAttribute(N, 4, true));
     g.setAttribute('tinta', new T.BufferAttribute(C, 4, true)); g.setAttribute('tipo', new T.BufferAttribute(A, 4));
@@ -74,25 +75,29 @@ function scegliStagione(st) {
 }
 
 /* ---------- Piante ---------- */
-function chioma(m, x, y, z, rx, ry, rz, n, lato, colori, giu = 0) {
-  const r = m.r, nucleo = colori[0].clone().multiplyScalar(.5);
-  m.forma(new T.IcosahedronGeometry(1, n < 60 ? 0 : 1), new T.Matrix4().makeScale(rx * .86, ry * .86, rz * .86).setPosition(x, y, z), nucleo, 3, .7);
+/* Il centro è un volume scuro; intorno, triangoli su cui è ritagliato un mazzetto di foglie. Quelli rivolti dalla parte opposta a noi non si vedono mai: si saltano */
+const GIRI = [0, 2.094, 4.189], VERSI = [[0, 0, 255, 0, 0, 255], [255, 0, 0, 255, 0, 0], [0, 255, 0, 0, 255, 0]], FITTI = VERSI.map(v => v.map(q => q ? 254 : 1)); /* fitti: foglie più piccole, per gli alberi lontani */
+function chioma(m, x, y, z, rx, ry, rz, n, lato, colori, giu = 0, lontana = false) {
+  const r = m.r, fini = n >= 60 || lontana, k0 = lontana ? .58 : fini ? .68 : .86, nucleo = colori[0].clone().multiplyScalar(fini ? .36 : .5);
+  m.forma(new T.IcosahedronGeometry(1, n < 60 ? 0 : 1), new T.Matrix4().makeRotationY(r() * 6).premultiply(new T.Matrix4().makeScale(rx * k0, ry * k0, rz * k0)).setPosition(x, y, z), nucleo, 3, .7);
   for (let i = 0; i < n; i++) {
-    const u = r.tra(-.75, 1), a = r() * 6.283, s = Math.sqrt(1 - u * u), d = new T.Vector3(s * Math.cos(a), u, s * Math.sin(a)), q = r.tra(.86, 1.1);
+    const u = r.tra(-.8, 1), a = r() * 6.283, s = Math.sqrt(1 - u * u), d = new T.Vector3(s * Math.cos(a), u, s * Math.sin(a)), q = fini ? r.tra(.74, 1.1) : r.tra(.86, 1.1); if (fini && d.z < -.5) continue;
     const c = new T.Vector3(x + d.x * rx * q, y + d.y * ry * q, z + d.z * rz * q);
     const verso = d.clone().add(new T.Vector3(r.tra(-.5, .5), r.tra(-.3, .6), r.tra(-.5, .5))).normalize();
-    const e = new T.Vector3(r() - .5, r() - .5, r() - .5).cross(verso).normalize(), f = verso.clone().cross(e), g = lato * r.tra(.65, 1.25);
-    const v = [0, 2.094, 4.189].map(k => { const w = k + a, p = c.clone().addScaledVector(e, Math.cos(w) * g * .62).addScaledVector(f, Math.sin(w) * g * .62); return p; });
-    if (giu) v[2].copy(c).add(new T.Vector3(0, -giu * r.tra(.5, 1.2), 0));
-    const col = r.uno(colori).clone().multiplyScalar((.55 + .55 * (u * .5 + .5)) * r.tra(.85, 1.15)), nn = [d.x, d.y + .25, d.z];
-    const A = v[0].toArray(), B = v[1].toArray(), D = v[2].toArray();
-    const fuori = new T.Vector3().subVectors(v[1], v[0]).cross(new T.Vector3().subVectors(v[2], v[0])).dot(d) > 0;
-    fuori ? m.tri(A, B, D, col, 3, nn, nn, nn) : m.tri(A, D, B, col, 3, nn, nn, nn);
+    const e = new T.Vector3(r() - .5, r() - .5, r() - .5).cross(verso).normalize(), f = verso.clone().cross(e), g = lato * r.tra(.65, 1.25) * (fini ? 1.5 : 1);
+    const v = GIRI.map(k => { const p = Math.cos(k + a) * g * .62, w = Math.sin(k + a) * g * .62; return [c.x + e.x * p + f.x * w, c.y + e.y * p + f.y * w, c.z + e.z * p + f.z * w]; });
+    if (giu) v[2] = [c.x, c.y - giu * r.tra(.5, 1.2), c.z];
+    /* Le foglie più interne e più basse stanno in ombra */
+    const col = r.uno(colori).clone().multiplyScalar((.5 + .62 * (u * .5 + .5)) * (fini ? .45 + .55 * (q - .74) / .3 : 1) * r.tra(.85, 1.15)), N = p => { const i = (p[0] - x) / rx, j = (p[1] - y) / ry + .25, k = (p[2] - z) / rz, l = Math.sqrt(i * i + j * j + k * k) || 1; return [i / l, j / l, k / l]; };
+    const [O, P, Q] = v, ax = P[0] - O[0], ay = P[1] - O[1], az = P[2] - O[2], bx = Q[0] - O[0], by = Q[1] - O[1], bz = Q[2] - O[2], fuori = (ay * bz - az * by) * d.x + (az * bx - ax * bz) * d.y + (ax * by - ay * bx) * d.z > 0, A = O, B = fuori ? P : Q, D = fuori ? Q : P;
+    m.tri(A, B, D, col, 3, N(A), N(B), N(D), fini ? (lontana ? FITTI : VERSI)[i % 3] : undefined);
   }
 }
-function ombraTerra(m, x, y, z, r1, col) {
-  const q = Math.atan2(SOLE.x, SOLE.z) + Math.PI, lx = Math.sin(q), lz = Math.cos(q), n = 10, cx = x + lx * r1 * 1.3, cz = z + lz * r1 * 1.3, pt = i => { const a = i / n * 6.283, u = Math.cos(a) * r1 * 2.1, w = Math.sin(a) * r1 * .95; return [cx + lx * u - lz * w, y, cz + lz * u + lx * w]; };
-  for (let i = 0; i < n; i++) m.tri([cx, y, cz], pt(i + 1), pt(i), col, 2);
+/* Ombra a terra, sfumata verso il bordo. Doppia faccia: nei tratti specchiati si ribalta, per restare dalla parte opposta al sole */
+function ombraTerra(m, x, y, z, r1, col, vicino) {
+  const q = Math.atan2(SOLE.x, SOLE.z) + Math.PI, lx = Math.sin(q), lz = Math.cos(q), n = 10, cx = x + lx * r1 * 1.3, cz = z + lz * r1 * 1.3, pt = i => { const a = i / n * 6.283, w0 = 1 + .14 * Math.sin(i * 2.6 + x), u = Math.cos(a) * r1 * 2.1 * w0, w = Math.sin(a) * r1 * .95 * w0; return [cx + lx * u - lz * w, y, cz + lz * u + lx * w]; };
+  const F = v => v.flatMap(p => [Math.max(0, Math.min(255, Math.round((p[0] - x) * 8 + 128))), 1]), bordo = vicino ? col.clone().lerp(ERBA[1], .75) : col, C = [cx, y, cz];
+  for (let i = 0; i < n; i++) { const a = pt(i % n), b = pt((i + 1) % n); m.tri(C, b, a, [col, bordo, bordo], 2, [0, 1, 0], 0, 0, F([C, b, a])); m.tri(C, a, b, [col, bordo, bordo], 2, [0, 1, 0], 0, 0, F([C, a, b])); }
 }
 function ramo(m, p, d, lungo, r0, giri, stretto = 1) {
   const q = p.clone().addScaledVector(d, lungo), e = new T.Vector3(.3, .2, 1).cross(d).normalize(), f = d.clone().cross(e), r1 = r0 * .62, c = LEGNO.clone().multiplyScalar(m.r.tra(.85, 1.2));
@@ -100,19 +105,39 @@ function ramo(m, p, d, lungo, r0, giri, stretto = 1) {
   for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; m.quad(A[i], A[j], B[j], B[i], c, 0); }
   if (giri) for (let i = 0; i < 3; i++) { const a = i * 2.094 + m.r() * 1.6, v = d.clone().multiplyScalar(1.05).addScaledVector(e, Math.cos(a) * .72 * stretto).addScaledVector(f, Math.sin(a) * .72 * stretto); v.y += .12; ramo(m, p.clone().lerp(q, m.r.tra(.72, 1)), v.normalize(), lungo * m.r.tra(.6, .8), r1, giri - 1, stretto); }
 }
+/* Tronco o ramo dritto da a a b */
+function legno(m, a, b, r0, r1, col = LEGNO, lati = 6) {
+  const A = new T.Vector3(...a), d = new T.Vector3(...b).sub(A), h = d.length(); m.forma(new T.CylinderGeometry(r1, r0, h, lati, 1, true), new T.Matrix4().compose(A.addScaledVector(d, .5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), new T.Vector3(1, 1, 1)), col, 0, .65);
+}
+/* Cinque portamenti diversi, ognuno con misure e tinta proprie: due alberi uguali non capitano mai.
+   Ogni chioma è un insieme di masse [spostamento x, altezza, spostamento z, raggio, schiacciamento, foglie] */
+const PORTAMENTI = ['tondo', 'tondo', 'largo', 'largo', 'alto', 'alto', 'betulla', 'doppio'];
 function albero(m, x, y, z, h, colori, vicino = true) {
-  if (STAG === 'inverno') { ombraTerra(m, x, y + .05, z, h * .2, OMBRA); ramo(m, new T.Vector3(x, y - .1, z), new T.Vector3(m.r.tra(-.05, .05), 1, m.r.tra(-.05, .05)).normalize(), h * .33, h * .032, vicino ? 5 : 3); return; }
-  const r = m.r, k = h / 7, n = vicino ? 1 : .13;
-  m.forma(new T.CylinderGeometry(.13 * k, .26 * k, h * .5, 6, 1, true), new T.Matrix4().makeRotationZ(r.tra(-.06, .06)).setPosition(x, y + h * .24, z), LEGNO, 0, .6);
-  if (Math.abs(x) > 7) ombraTerra(m, x, y + .05, z, 1.9 * k, OMBRA);
-  chioma(m, x, y + h * .62, z, 2 * k, 1.7 * k, 2 * k, 330 * n, .6 * k / Math.sqrt(n), colori);
-  for (let i = 0; i < 4; i++) { const a = i * 1.57 + r() * 1.2; chioma(m, x + Math.cos(a) * 1.35 * k, y + h * r.tra(.46, .66), z + Math.sin(a) * 1.35 * k, 1.25 * k, 1.05 * k, 1.25 * k, 150 * n, .52 * k / Math.sqrt(n), colori); }
-  chioma(m, x + r.tra(-.4, .4) * k, y + h * .84, z, 1.25 * k, 1.15 * k, 1.25 * k, 150 * n, .52 * k / Math.sqrt(n), colori);
+  const r = m.r;
+  if (STAG === 'inverno') { ombraTerra(m, x, y + .05, z, h * .2, OMBRA, vicino); ramo(m, new T.Vector3(x, y - .1, z), new T.Vector3(r.tra(-.1, .1), 1, r.tra(-.1, .1)).normalize(), h * r.tra(.26, .37), h * r.tra(.026, .038), vicino ? 5 : 3, r.tra(.7, 1.25)); return; }
+  const come = r.uno(PORTAMENTI), k = h / 7 * (come === 'largo' ? 1.12 : 1), n = vicino ? 1 : .2, bet = come === 'betulla', giro = r() * 6.283, piega = [r.tra(-.09, .09) * h, r.tra(-.09, .09) * h];
+  const t = [r.tra(.84, 1.14), r.tra(.9, 1.08), r.tra(.78, 1.12)], tinte_ = colori.map(c => { const q = c.clone(); q.r *= t[0] * (bet ? 1.1 : 1); q.g *= t[1] * (bet ? 1.08 : 1); q.b *= t[2]; return q; }), corteccia = bet ? tinta('#d9d4c6') : LEGNO.clone().multiplyScalar(r.tra(.8, 1.25));
+  const V = [], g = (q, d, alto, raggio, piatto, f) => V.push([Math.cos(giro + q) * d * k, h * alto, Math.sin(giro + q) * d * k, raggio * k, piatto, f]);
+  if (come === 'tondo') { g(0, r.tra(0, .4), r.tra(.6, .66), 1.9, .86, 300); for (let i = 0, c = 3 + (r() < .5); i < c; i++) g(i * 6.283 / c + r(), r.tra(1.1, 1.7), r.tra(.44, .68), r.tra(.95, 1.4), .84, 150); g(r() * 6, .5, r.tra(.8, .88), r.tra(1, 1.35), .9, 150); }
+  else if (come === 'largo') { g(0, .3, .6, 1.7, .75, 220); for (let i = 0; i < 6; i++) g(i * 1.047 + r.tra(-.3, .3), r.tra(1.5, 2.5), r.tra(.43, .66), r.tra(.9, 1.4), .68, 125); g(1, .7, .79, 1.25, .72, 110); }
+  else if (come === 'alto') for (let i = 0, c = 5; i < c; i++) g(i * 2.4 + r(), r.tra(.2, .75), .34 + i * .145 + r.tra(-.03, .03), [1.15, 1.4, 1.3, 1.05, .7][i] * r.tra(.9, 1.15), 1.08, [190, 230, 210, 170, 110][i]);
+  else if (bet) for (let i = 0; i < 8; i++) g(i * 2.4, r.tra(.4, 1.15) * (1.15 - i * .09), .36 + i * .085, r.tra(.6, .9) * (1.15 - i * .05), .95, 95);
+  else { for (const [q, a, b] of [[0, 1.2, .62], [3.1, 1.3, .52]]) { g(q, a, b, 1.35, .95, 220); g(q + .8, a + .5, b - .12, 1, .85, 120); g(q - .5, a * .8, b + .19, .95, .95, 120); } }
+  const cima = [x + piega[0] * .6, y + h * (bet ? .85 : .55), z + piega[1] * .6], r0 = (bet ? .1 : come === 'largo' ? .29 : .23) * k, forca = [x + piega[0] * .3, y + h * .26, z + piega[1] * .3];
+  if (come !== 'doppio') { legno(m, [x, y - .15, z], forca, r0 * 1.25, r0 * .85, corteccia); legno(m, forca, cima, r0 * .85, r0 * .35, corteccia); if (bet && vicino) for (let i = 0; i < 6; i++) m.scatola(x + r.tra(-.03, .03), y + h * r.tra(.03, .3), z + r0 * .95, r0 * 1.1, .05, .06, tinta('#3a3630')); }
+  /* I rami vanno verso le masse di foglie e si vedono da sotto */
+  if (vicino && !bet) V.slice(0, 6).forEach((v, i) => { if (i || come === 'doppio') legno(m, come === 'doppio' ? [x, y - .1, z] : forca, [x + v[0] * .85, y + v[1], z + v[2] * .85], r0 * (come === 'doppio' ? .8 : .5), r0 * .15, corteccia, 4); });
+  if (Math.abs(x) > 7) ombraTerra(m, x, y + .05, z, (come === 'largo' ? 2.4 : come === 'alto' || bet ? 1.4 : 1.9) * k, OMBRA, vicino);
+  const alza = piega.map(p => p * 1.1); for (const [a, b, c, rr, sch, f] of V) { const q = b / h; chioma(m, x + a + alza[0] * q, y + b, z + c + alza[1] * q, rr, rr * sch, rr * r.tra(.9, 1.1), vicino ? f : Math.max(16, f * n), (vicino ? .5 : 1.05) * k * (bet ? .85 : 1), tinte_, bet ? .55 * k : 0, !vicino); }
+}
+/* Posizioni lungo la riva a gruppi, con radure in mezzo, invece che a passo regolare: [z, scarto di distanza, scala] */
+function gruppi(r, n) {
+  const v = []; while (v.length < n) { const c = -r.tra(3, L - 3), q = Math.min(n - v.length, 1 + Math.floor(r() * 3.6)); for (let i = 0; i < q; i++) v.push([Math.max(-L + 1.5, Math.min(-1.5, c + (i ? r.tra(-5, 5) : 0))), i ? r.tra(-1, 5) : 0, i ? r.tra(.55, 1) : r.tra(.95, 1.25)]); } return v;
 }
 function pioppo(m, x, y, z, h, colori) {
   if (STAG === 'inverno') { ramo(m, new T.Vector3(x, y - .1, z), new T.Vector3(0, 1, 0), h * .36, h * .018, 4, .38); return; }
   m.scatola(x, y, z, .28, h * .3, .28, LEGNO); ombraTerra(m, x, y + .05, z, h * .11, OMBRA);
-  for (let i = 0; i < 4; i++) chioma(m, x, y + h * (.28 + i * .18), z, h * (.105 - i * .017), h * .16, h * (.105 - i * .017), 110, h * .042, colori);
+  for (let i = 0; i < 4; i++) chioma(m, x, y + h * (.28 + i * .18), z, h * (.105 - i * .017), h * .16, h * (.105 - i * .017), 130, h * .056, colori);
 }
 function salice(m, x, y, z, h) {
   const r = m.r, spoglio = STAG === 'inverno'; if (spoglio) ramo(m, new T.Vector3(x, y + h * .4, z), new T.Vector3(0, 1, 0), h * .16, .22, 3, 1.5);
@@ -126,12 +151,20 @@ function salice(m, x, y, z, h) {
   }
 }
 function siepe(m, x, y, z0, z1, h) {
-  for (let z = z0; z > z1; z -= 1.7) chioma(m, x + m.r.tra(-.12, .12), y + h * .45, z, .75, h * m.r.tra(.5, .62), 1.15, 75, .36, SIEPE);
+  for (let z = z0; z > z1; z -= 1.7) chioma(m, x + m.r.tra(-.12, .12), y + h * .45, z, .75, h * m.r.tra(.5, .62), 1.15, 90, .52, SIEPE);
 }
+/* Un ciuffo di fili sottili. Guardano verso di noi: la barca va sempre nella stessa direzione e il retro non si vede mai */
 function filo(m, x, yy, z, h, colori) {
-  const r = m.r, a = r() * 6.283, w = h * .12, k = h * r.tra(.6, 1.3), c = r.uno(colori).clone().multiplyScalar(r.tra(.8, 1.2)), b = c.clone().multiplyScalar(.6), nn = [0, 1, 0];
-  const A = [x - Math.cos(a) * w, yy, z - Math.sin(a) * w], B = [x + Math.cos(a) * w, yy, z + Math.sin(a) * w], D = [x + r.tra(-.3, .3) * h, yy + k, z + r.tra(-.3, .3) * h];
-  m.tri(A, B, D, [b, b, c], 3, nn, nn, nn); m.tri(B, A, D, [b, b, c], 3, nn, nn, nn);
+  const r = m.r, base = r.uno(colori).clone().multiplyScalar(r.tra(.75, 1.2)), n = 4;
+  for (let i = 0; i < n; i++) {
+    const a = r.tra(-.7, .7), w = h * r.tra(.035, .06), k = h * r.tra(.55, 1.35), px = x + r.tra(-.22, .22), pz = z + r.tra(-.15, .15), c = base.clone().multiplyScalar(r.tra(.85, 1.2)), b = c.clone().multiplyScalar(.5), nn = [0, 1, 0], cs = Math.cos(a) * w, sn = Math.sin(a) * w;
+    m.tri([px - cs, yy - .03, pz + sn], [px + cs, yy - .03, pz - sn], [px + r.tra(-.4, .4) * h, yy + k, pz + r.tra(-.1, .3) * h], [b, b, c], 3, nn, nn, nn);
+  }
+}
+/* Fiore: stelo e corolla */
+function fiore(m, x, yy, z, h, colori) {
+  const r = m.r, k = h * r.tra(.7, 1.3), w = .05 * r.tra(.8, 1.5), c = r.uno(colori), n = [0, 1, 0], v = tinta('#6f8f45'), px = x + r.tra(-.1, .1);
+  m.tri([x - .012, yy, z], [x + .012, yy, z], [px, yy + k, z], v, 3, n, n, n); for (const g of [0, 1.05]) { const P = a => [px + Math.cos(a + g) * w, yy + k + Math.sin(a + g) * w, z + .01 + g * .01]; m.tri(P(0), P(2.09), P(4.19), c, 3, n, n, n); }
 }
 function canne(m, z, x) {
   const r = m.r;
@@ -269,21 +302,21 @@ function pezzoCampagna(i, mat) {
   }
   const su = (l, d, z) => [X(l, d, z), alt(l, d, z), z], libero = z => !ponte || Math.abs(z - zp) > 5.5, dado = () => r() < .5 ? -1 : 1;
   /* Siepi basse tra i campi, sulle colline */
-  const ciuffo = (l, d, z) => { const [x, y] = su(l, d, z), h = r.tra(1, 1.7); m.forma(new T.IcosahedronGeometry(1, 0), new T.Matrix4().makeRotationY(r() * 6).multiply(new T.Matrix4().makeScale(2.5, h, 1.7)).setPosition(x, y + h * .4, z), r.uno(SIEPE.slice(0, 2)).clone().multiplyScalar(.8), 3, .6, .15); };
+  const ciuffo = (l, d, z) => { if (r() < .16) return; d += r.tra(-.7, .7); z = Math.max(-L, z + r.tra(-1, 1)); const [x, y] = su(l, d, z), h = r() < .12 ? r.tra(2, 3.2) : r.tra(.7, 1.6), c = SIEPE.slice(0, 2).map(q => q.clone().multiplyScalar(r.tra(.7, 1.1))); chioma(m, x, y + h * .4, z, r.tra(1.3, 2.5), h, r.tra(1.2, 1.9), 20, .95, c, 0, true); };
   if (!selva) for (const l of [-1, 1]) { for (const d of [24, 38, 58, 84]) for (let z = -1.5; z > -L; z -= 3.4) ciuffo(l, d, z); for (let d = 26; d < 116; d += 3.6) ciuffo(l, d, -L / 2); }
   /* Erba alta, fiori, canne, ninfee */
   const inv = STAG === 'inverno', pri = STAG === 'primavera';
   for (let k = 0; k < (inv ? 260 : selva ? 1700 : borgo ? 700 : 1000); k++) { const l = dado(), z = -r() * L, d = r.tra(1.3, 7.5); filo(m, ...su(l, d, z), (d < 3 ? .55 : .38) * (selva ? 1.75 : borgo ? .75 : 1), ERBA); }
-  for (let k = 0; k < (inv ? 0 : pri ? 330 : 130); k++) filo(m, ...su(dado(), r.tra(1.8, 11), -r() * L), .42, FIORI);
+  for (let k = 0; k < (inv ? 0 : pri ? 330 : 130); k++) fiore(m, ...su(dado(), r.tra(1.8, 11), -r() * L), .42, FIORI);
   for (let k = 0; k < (i === 10 || i === 12 ? 18 : selva ? 11 : borgo ? 3 : 7); k++) { const z = -r.tra(2, L - 2), l = dado(); if (libero(z)) canne(m, z, X(l, .55, z)); }
   if (i === 1 || i === 10 || selva) for (let k = 0; k < 3; k++) { const z = -r.tra(5, L - 5), l = dado(); ninfee(m, X(l, -1.5, z), z); }
   if (STAG === 'autunno') cadute(m, X, alt);
   /* Cespugli che scendono fino all'acqua */
-  for (let k = 0; k < (selva ? 20 : borgo ? 3 : 9); k++) { const l = dado(), z = -r.tra(1.5, L - 1.5), p = su(l, selva && k > 9 ? r.tra(2, 9) : r.tra(.7, 1.8), z), h = r.tra(.5, selva ? 1.5 : 1.15); if (libero(z)) chioma(m, p[0], p[1] + h * .55, z, h * 1.25, h, h * 1.5, inv ? 26 : 85, .3, r.uno([SIEPE, SIEPE, VERDI])); }
+  for (let k = 0; k < (selva ? 20 : borgo ? 3 : 9); k++) { const l = dado(), z = -r.tra(1.5, L - 1.5), p = su(l, selva && k > 9 ? r.tra(2, 9) : r.tra(.7, 1.8), z), h = r.tra(.5, selva ? 1.5 : 1.15); if (libero(z)) chioma(m, p[0], p[1] + h * .55, z, h * 1.25, h, h * 1.5, inv ? 80 : 120, .3 + h * .22, r.uno([SIEPE, SIEPE, VERDI])); }
   /* Alberi lungo la riva e oltre */
   const vuoto = { 4: -1, 5: -1, 8: 1, 11: 1, 17: -1 }[i], fitto = i === 7 || i === 13 ? 6 : selva ? 5 : i === 16 ? 0 : borgo ? 2 : 3;
   if ([2, 3, 8, 10, 12, 15].includes(i)) { const l = i === 8 ? -1 : i === 2 ? 1 : dado(), z = -L * .36, p = su(l, 2.6, z); salice(m, p[0], p[1], z, r.tra(7.5, 9)); }
-  for (const l of [-1, 1]) for (let k = 0; k < fitto; k++) { const z = -(k + r.tra(.2, .8)) * L / fitto, d = selva ? r.tra(2.4, 6.5) : r.tra(3.4, 10); if (libero(z) && vuoto !== l) albero(m, ...su(l, d, z), r.tra(6, 10), r.uno([VERDI, VERDI, SCURI, SCURI, ORO])); }
+  for (const l of [-1, 1]) for (const [z, dd, q] of gruppi(r, fitto + (selva ? 2 : 0))) { const d = Math.max(2.6, (selva ? r.tra(2.6, 6.5) : r.tra(3.4, 10)) + dd); if (libero(z) && vuoto !== l) albero(m, ...su(l, d, z), r.tra(6, 10) * q, r.uno([VERDI, VERDI, SCURI, SCURI, ORO])); }
   for (let k = 0; k < (selva ? 30 : 12); k++) { const l = dado(), d = r.tra(selva ? 13 : 20, selva ? 75 : 120), z = -r() * L, p = su(l, d, z); albero(m, p[0], p[1] - .4, z, r.tra(7, 11), r.uno([VERDI, SCURI, SCURI]), false); }
   /* Quello che rende diverso ogni tratto */
   if (i === 0) ponteArchi(m, zp, pietra, chiara);
@@ -353,7 +386,7 @@ function pezzoCanale(i, mat) {
   const ponteQui = i === 21, zp = -L / 2, libero = z => !ponteQui || Math.abs(z - zp) > 5, case_ = i === 20 || i === 23, porto = i === 20 ? 1 : 0;
   /* Erba, fiori, canne, foglie. Sul sentiero non cresce niente */
   for (let k = 0; k < (inv ? 200 : 620); k++) { const l = r() < .5 ? -1 : 1, z = -r() * L, d = l > 0 ? r.tra(.5, 5) : r() < .4 ? r.tra(.4, 1) : r.tra(2.7, 3.9); if (!(l > 0 && porto)) filo(m, ...su(l, d, z), .38, ERBA); }
-  for (let k = 0; k < (inv ? 0 : pri ? 200 : 80); k++) { const l = r() < .6 ? 1 : -1; if (!(l > 0 && porto)) filo(m, ...su(l, l > 0 ? r.tra(.6, 5) : r.tra(2.8, 3.9), -r() * L), .38, FIORI); }
+  for (let k = 0; k < (inv ? 0 : pri ? 200 : 80); k++) { const l = r() < .6 ? 1 : -1; if (!(l > 0 && porto)) fiore(m, ...su(l, l > 0 ? r.tra(.6, 5) : r.tra(2.8, 3.9), -r() * L), .38, FIORI); }
   if (!porto) for (let k = 0; k < (passa ? 4 : 6); k++) { const z = -r.tra(passa ? 30 : 1, L - 1); if (libero(z) && !passa) canne(m, z, X(1, .3, z)); }
   if (STAG === 'autunno') cadute(m, X, alt);
   /* Siepe o staccionata oltre il sentiero */
@@ -418,7 +451,7 @@ function masso(m, x, y, z, s, col = '#aeaa9d') {
 function eucalipto(m, x, y, z, h, vicino = true) {
   const r = m.r, col = tinte(['#7d9a72', '#8ba67c', '#6c8b66', '#97ae80']), n = vicino ? 1 : .2, k = h / 12, cx = r.tra(-.06, .06), M = new T.Matrix4().makeRotationZ(cx).setPosition(x, y + h * .42, z);
   m.forma(new T.CylinderGeometry(.09 * k, .24 * k, h * .9, 6, 1, true), M, tinta('#cbbda4'), 0, .75, .12); ombraTerra(m, x, y + .05, z, 1.1 * k, OMBRA);
-  for (let i = 0; i < 5; i++) { const a = i * 2.4 + r(), q = i / 4; chioma(m, x - cx * h * .4 + Math.cos(a) * 1.2 * k * (1 - q * .7), y + h * (.55 + q * .4), z + Math.sin(a) * 1.2 * k * (1 - q * .7), 1.15 * k, .95 * k, 1.15 * k, 120 * n, .42 * k / Math.sqrt(n), col, .25 * k); }
+  for (let i = 0; i < 5; i++) { const a = i * 2.4 + r(), q = i / 4; chioma(m, x - cx * h * .4 + Math.cos(a) * 1.2 * k * (1 - q * .7), y + h * (.55 + q * .4), z + Math.sin(a) * 1.2 * k * (1 - q * .7), 1.15 * k, .95 * k, 1.15 * k, 120 * n, .42 * k / Math.sqrt(n), col, .25 * k, !vicino); }
 }
 function felce(m, x, y, z, s) {
   const r = m.r, c = r.uno(STAG === 'inverno' || STAG === 'autunno' ? tinte(['#a0703a', '#8a6a3c']) : VERDI), n = [0, 1, 0];
@@ -487,14 +520,14 @@ function pezzoSpagna(i, mat) {
   /* Riva di sassi e massi, anche nell'acqua bassa */
   for (let k = 0; k < (selva ? 34 : borgo ? 10 : 20); k++) { const l = dado(), z = -r.tra(1, L - 1), d = r.tra(-.7, 1.5), s = r.tra(.2, selva ? .95 : .6); if (libero(z)) masso(m, X(l, d, z), Math.max(-.05, alt(l, Math.max(0, d), z)) + s * .12, z, s, r.uno(['#aeaa9d', '#bdb8a8', '#96948a'])); }
   for (let k = 0; k < (inv ? 260 : selva ? 1100 : borgo ? 650 : 950); k++) { const l = dado(), d = r.tra(1.5, 7.5); filo(m, ...su(l, d, -r() * L), selva ? .6 : .36, verde); }
-  for (let k = 0; k < (inv ? 0 : pri ? 300 : 120); k++) filo(m, ...su(dado(), r.tra(2, 11), -r() * L), .4, FIORI);
+  for (let k = 0; k < (inv ? 0 : pri ? 300 : 120); k++) fiore(m, ...su(dado(), r.tra(2, 11), -r() * L), .4, FIORI);
   for (let k = 0; k < (selva ? 60 : borgo ? 6 : 18); k++) { const z = -r() * L; if (libero(z)) felce(m, ...su(dado(), r.tra(1.4, 8), z), r.tra(.7, 1.3)); }
   if (STAG === 'autunno') cadute(m, X, alt);
   /* Cespugli e ginestre gialle */
-  for (let k = 0; k < (selva ? 11 : borgo ? 2 : 7); k++) { const l = dado(), z = -r.tra(1.5, L - 1.5), p = su(l, r.tra(1.2, 9), z), h = r.tra(.5, 1.2), gin = k % 3 === 0 && caldo; if (libero(z)) chioma(m, p[0], p[1] + h * .55, z, h * 1.25, h, h * 1.4, inv ? 26 : 80, .3, gin ? tinte(['#e8c52e', '#7f9a3a', '#f0d84a']) : SIEPE.slice(0, 2)); }
+  for (let k = 0; k < (selva ? 11 : borgo ? 2 : 7); k++) { const l = dado(), z = -r.tra(1.5, L - 1.5), p = su(l, r.tra(1.2, 9), z), h = r.tra(.5, 1.2), gin = k % 3 === 0 && caldo; if (libero(z)) chioma(m, p[0], p[1] + h * .55, z, h * 1.25, h, h * 1.4, inv ? 80 : 115, .3 + h * .22, gin ? tinte(['#e8c52e', '#7f9a3a', '#f0d84a']) : SIEPE.slice(0, 2)); }
   /* Boschi: querce, castagni ed eucalipti */
   const vuoto = { 4: -1, 5: 1, 8: 1, 11: -1, 13: 1 }[i], fitto = selva ? 6 : i === 16 || i === 17 ? 0 : borgo ? 2 : 3;
-  for (const l of [-1, 1]) for (let k = 0; k < fitto; k++) { const z = -(k + r.tra(.2, .8)) * L / fitto; if (!libero(z) || vuoto === l) continue; const euc = i === 7 || i === 15 ? r() < .75 : k % 4 === 3; euc ? eucalipto(m, ...su(l, r.tra(3, 8), z), r.tra(11, 16)) : albero(m, ...su(l, selva ? r.tra(2.6, 6.5) : r.tra(3.6, 10), z), r.tra(6, 9.5), r.uno([BOSCO, BOSCO, SCURI])); }
+  for (const l of [-1, 1]) for (const [k, [z, dd, g]] of gruppi(r, fitto + (selva ? 1 : 0)).entries()) { if (!libero(z) || vuoto === l) continue; const euc = i === 7 || i === 15 ? r() < .75 : k % 4 === 3; euc ? eucalipto(m, ...su(l, r.tra(3, 8), z), r.tra(11, 16) * g) : albero(m, ...su(l, Math.max(2.6, (selva ? r.tra(2.6, 6.5) : r.tra(3.6, 10)) + dd), z), r.tra(6, 9.5) * g, r.uno([BOSCO, BOSCO, SCURI])); }
   for (let k = 0; k < (selva ? 42 : 26); k++) { const l = dado(), z = -r() * L, d = selva ? r.tra(12, 80) : r.tra(34, 115), p = su(l, d, z); k % 3 ? albero(m, p[0], p[1] - .4, z, r.tra(7, 11), r.uno([BOSCO, SCURI, sec]), false) : eucalipto(m, p[0], p[1] - .4, z, r.tra(10, 15), false); }
   if (i === 13) cascata(m, su, 1, -L * .55);
   if (i === 2 || i === 14) airone(m, ...su(-1, .8, -L * .5)); if (i === 12) tronco(m, ...su(1, .9, -L * .6), 1);
@@ -540,35 +573,53 @@ function rumore() {
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 
+/* Il mazzetto di foglie ritagliato sui triangoli delle chiome. Rosso = dove c'è la foglia, verde = quanto è chiara */
+function mazzetto() {
+  const n = 256, c = document.createElement('canvas'), r = caso(31); c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, n, n);
+  /* Il triangolo vero ha i lati uguali, sulla tela è mezzo quadrato: si disegna già deformato */
+  g.setTransform(n, 0, -n * .5774, n * 1.1547, 0, 0);
+  for (let i = 0; i < 100; i++) {
+    if (i === 46) { g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.moveTo(n, 0); g.lineTo(n, n); g.lineTo(0, n); g.clip(); g.setTransform(-n, 0, n * .5774, -n * 1.1547, n, n); }
+    let u = r(), v = r(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const k = i < 46 ? .8 : 1, a = .5 + ((u + v * .5) - .5) * k, b = .2887 + (v * .866 - .2887) * k, l = r.tra(.075, .12), chiaro = Math.floor(r.tra(70, 255));
+    g.save(); g.translate(a, b); g.rotate(r() * 6.283); g.fillStyle = `rgb(255,${chiaro},0)`; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(-l * .1, -l * .75, l, 0); g.quadraticCurveTo(-l * .1, l * .75, -l, 0); g.fill();
+    g.strokeStyle = `rgb(255,${chiaro * .6 | 0},0)`; g.lineWidth = l * .09; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l * .7, 0); g.stroke(); g.restore();
+  }
+  const t = new T.CanvasTexture(c); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; return t;
+}
+
 export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stagione = 'estate', ombra = false } = {}) {
   const PA = PAESAGGI[paesaggio] || PAESAGGI.campagna;
   const M = MOMENTI[momento] || MOMENTI.mattino, neve = stagione === 'inverno'; SOLE = new T.Vector3(...M.sole).normalize(); scegliStagione(TAVOLE[stagione] ? stagione : 'estate');
   const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), tela = R.domElement;
   tela.style.cssText = 'display:block;width:100%;height:100%'; tela.setAttribute('role', 'img'); tela.setAttribute('aria-label', PA.nome + ', vista dalla barca, ' + M.nome.toLowerCase() + ', ' + STAG); el.replaceChildren(tela);
-  const scena = new T.Scene(), occhio = new T.PerspectiveCamera(58, 1, .1, 900), sotto = new T.PerspectiveCamera(), rum = rumore();
+  const scena = new T.Scene(), occhio = new T.PerspectiveCamera(58, 1, .1, 900), sotto = new T.PerspectiveCamera(), rum = rumore(), foglie = mazzetto();
   occhio.rotation.order = sotto.rotation.order = 'YXZ';
-  const U = { uSole: { value: SOLE }, uCurva: { value: 0 }, uT: { value: 0 }, uS: { value: 0 }, uRum: { value: rum }, uRes: { value: new T.Vector2() }, uRif: { value: null },
+  const U = { uSole: { value: SOLE }, uCurva: { value: 0 }, uT: { value: 0 }, uS: { value: 0 }, uS2: { value: 0 }, uVel: { value: 0 }, uFoglie: { value: foglie }, uRum: { value: rum }, uRes: { value: new T.Vector2() }, uRif: { value: null },
     uAriaF: { value: new T.Vector3(...M.f) }, uAriaC: { value: new T.Vector3(...M.c) }, uZen: { value: new T.Vector3(...M.z) }, uNubi: { value: new T.Vector3(...M.nubi) }, uBag: { value: new T.Vector3(...M.bagliore) }, uNebbia: { value: new T.Vector2(M.nebbia * (neve ? 1.25 : 1), M.bassa) }, uAcqua: { value: M.acqua }, uRiva: { value: new T.Vector4(...PA.riva, ...PA.fondo) }, uNotte: { value: M.notte }, uNeve: { value: neve ? 1 : 0 } };
   scena.add(new T.HemisphereLight(M.su, M.giu, M.amb)); const luce = new T.DirectionalLight(M.luce, M.forza); luce.position.copy(SOLE); scena.add(luce);
 
   /* Un solo materiale per tutto quello che è solido */
-  const mat = new T.MeshLambertMaterial();
+  const mat = new T.MeshLambertMaterial({ alphaToCoverage: true });
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CURVA + 'attribute vec4 tinta; attribute vec4 tipo; uniform float uT; varying vec3 vTinta; varying vec3 vLoc; varying float vTipo; varying float vNeve; uniform float uNeve;')
-      .replace('#include <project_vertex>', `vec4 w=modelMatrix*vec4(transformed,1.); vTinta=tinta.rgb*tinta.rgb; vLoc=position; vTipo=tipo.x; vNeve=uNeve*(1.-tipo.y)*smoothstep(.35,.8,normal.y);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + CURVA + 'attribute vec4 tinta; attribute vec4 tipo; uniform float uT; varying vec3 vTinta; varying vec2 vFoglia; varying vec3 vLoc; varying float vTipo; varying float vNeve; uniform float uNeve;')
+      .replace('#include <project_vertex>', `vec3 pl=transformed; if(tipo.x>1.5&&tipo.x<2.5&&tipo.w<1.5&&modelMatrix[0][0]<0.) pl.x-=(tipo.z-128.)*.25; vFoglia=tipo.z+tipo.w>509.?vec2(9.):(tipo.z>253.5&&tipo.z<254.5||tipo.z>.5&&tipo.z<1.5)?step(128.,tipo.zw)*2.:tipo.zw/255.;
+        vec4 w=modelMatrix*vec4(pl,1.); vTinta=tinta.rgb*tinta.rgb; vLoc=position; vTipo=tipo.x; vNeve=uNeve*(1.-tipo.y)*smoothstep(.35,.8,normal.y);
         if(tipo.x>2.5&&tipo.x<3.5){ float q=clamp(position.y*.12,0.,1.); w.x+=sin(uT*1.4+position.z*.7+position.y)*.09*q; w.z+=cos(uT*1.1+position.x*.9)*.06*q; }
         w=curva(w); vMondo=w.xyz; vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMUNE + 'uniform sampler2D uRum; varying vec3 vTinta; varying vec3 vLoc; varying float vTipo; varying float vNeve; uniform float uNotte; uniform vec3 uBag;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMUNE + 'uniform sampler2D uRum; varying vec3 vTinta; varying vec3 vLoc; varying float vTipo; varying float vNeve; uniform float uNotte,uT,uS2; uniform vec3 uBag; uniform sampler2D uFoglie; varying vec2 vFoglia;')
       .replace('#include <color_fragment>', `diffuseColor.rgb*=vTinta;
         if(vTipo>.5&&vTipo<1.5){ vec2 b=vec2(vLoc.x+vLoc.z,vLoc.y)/vec2(.56,.2); float ri=floor(b.y); b.x+=.5*mod(ri,2.); vec2 q=abs(fract(b)-.5); float vic=1.-smoothstep(12.,45.,length(vMondo));
           float giunto=max(smoothstep(.44,.49,q.x),smoothstep(.38,.47,q.y)); float cas=fract(sin(dot(vec2(floor(b.x),ri),vec2(12.99,78.23)))*43758.5);
           diffuseColor.rgb*=mix(1.,mix(.78+.4*cas,.62,giunto),vic); diffuseColor.rgb*=.8+.4*texture2D(uRum,vec2(vLoc.x+vLoc.z,vLoc.y)*.09).r; }
         else if(vTipo>1.5&&vTipo<2.5){ float g=texture2D(uRum,vLoc.xz*.31).r*.6+texture2D(uRum,vLoc.xz*.05).g*.6; diffuseColor.rgb*=.5+.85*g; }
         else if(vTipo<.5) diffuseColor.rgb*=.86+.28*texture2D(uRum,vec2(vLoc.x*3.+vLoc.y,vLoc.z*.22+vLoc.y*.3)).b;
+        else if(vTipo<3.5){ if(vFoglia.x+vFoglia.y<5.){ vec2 k=texture2D(uFoglie,vFoglia).rg; float a=clamp((k.r-.45)/max(fwidth(k.r),.001)+.5,0.,1.); if(a<.3) discard; diffuseColor.a=a; diffuseColor.rgb*=.62+.75*k.g; }
+          else diffuseColor.rgb*=.7+.6*texture2D(uRum,vLoc.xy*.23+vLoc.z*.17).r; }
         if(vNeve>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),clamp(vNeve*(.55+.9*texture2D(uRum,vLoc.xz*.21).g),0.,.97));`)
       .replace('#include <tonemapping_fragment>', `if(vTipo>2.5&&vTipo<3.5) gl_FragColor.rgb+=diffuseColor.rgb*uBag*pow(max(dot(normalize(vMondo-cameraPosition),uSole),0.),4.)*.7*(1.-uNotte*.6);
         if(vTipo>3.5) gl_FragColor.rgb+=vec3(1.,.56,.2)*uNotte*1.15;
+        gl_FragColor.rgb*=1.-.42*(1.-uNotte)*smoothstep(.47,.62,texture2D(uRum,vec2(vMondo.x,vMondo.z-uS2)/256.+vec2(uT*.0012,0.)).b)*smoothstep(2.,14.,length(vMondo.xz));
         gl_FragColor.rgb=foschia(gl_FragColor.rgb);`);
   };
 
@@ -582,14 +633,14 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
       if(uNotte>.9){ c+=vec3(.95,.97,1.)*smoothstep(.99955,.9997,s); vec3 g=d*90.; vec3 k=floor(g); float a=fract(sin(dot(k,vec3(12.99,78.23,37.72)))*43758.5); c+=vec3(.8,.88,1.)*step(.985,a)*smoothstep(.38,.1,length(fract(g)-.5))*smoothstep(.06,.4,h)*(1.-smoothstep(.45,.6,n)); } gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }` }));
-  cielo.renderOrder = -2; lontano.add(cielo);
+  cielo.renderOrder = 3; /* per ultimi, così si calcolano solo dove si vedono */ lontano.add(cielo);
   PA.colline.forEach(([dist, alto, vel, col, f, roccia]) => {
     const p = [], n = roccia ? 420 : 160, c = tinta(roccia ? col : neve ? '#c9d3dc' : STAG === 'autunno' ? '#9a7f4e' : col).multiplyScalar({ notte: .1, tramonto: .6 }[momento] || 1), punta = x => Math.acos(Math.cos(x)) / Math.PI, h = a => roccia ? alto * (.34 + .3 * punta(a * 9 + f) + .22 * punta(a * 20 + f * 2) + .13 * punta(a * 47 + f) + .05 * punta(a * 101)) : alto * (.55 + .3 * Math.sin(a * 5 + f) + .2 * Math.sin(a * 11 + f * 2) + .06 * Math.sin(a * 37 + f)), P = (a, y) => [Math.sin(a) * dist, y, -Math.cos(a) * dist];
     for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; p.push(...P(a, -4), ...P(b, -4), ...P(b, h(b)), ...P(a, -4), ...P(b, h(b)), ...P(a, h(a))); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
     const o = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, uCol: { value: c }, uV: { value: vel }, uCima: { value: roccia ? new T.Vector2(alto * (neve ? .25 : .7), alto * (neve ? .5 : .92)) : new T.Vector2(1e4, 1e5) }, uBianco: { value: { notte: .05, tramonto: .75 }[momento] || 1 } }, vertexShader: 'varying vec3 vMondo; void main(){ vMondo=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vMondo,1.); }',
       fragmentShader: COMUNE + 'uniform vec3 uCol; uniform float uV,uBianco; uniform vec2 uCima; void main(){ vec3 a=aria(normalize(vMondo)); vec3 k=mix(uCol,vec3(.93,.95,1.)*uBianco,smoothstep(uCima.x,uCima.y,vMondo.y)); gl_FragColor=vec4(mix(a,k,uV*smoothstep(-6.,40.,vMondo.y)),1.);\n#include <colorspace_fragment>\n}' }));
-    o.frustumCulled = false; o.renderOrder = -1; lontano.add(o);
+    o.frustumCulled = false; o.renderOrder = 2; lontano.add(o);
   });
 
   /* Pezzi di canale, riusati in ordine casuale */
@@ -605,20 +656,26 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     daPonte++; if (ponti.length && daPonte > 3) { daPonte = 0; return scelta.uno(ponti); } return scelta.uno(altri);
   };
 
+  /* Ogni tratto può presentarsi anche specchiato: il doppio della varietà senza disegnare nulla in più. Il canale no: il sentiero deve restare dalla stessa parte */
+  const gira = o => { o.scale.x = !(PA.canale && o.userData.i >= PA.canale) && scelta() < .5 ? -1 : 1; return o; };
+
   /* Acqua: riflette davvero la scena, disegnata una seconda volta a bassa risoluzione */
   const specchio = new T.WebGLRenderTarget(256, 256, { type: T.HalfFloatType }); U.uRif.value = specchio.texture;
   const ga = new T.PlaneGeometry(PA.mezzo * 2, 340, 1, 90); ga.rotateX(-Math.PI / 2); ga.translate(0, 0, -150);
   const acqua = new T.Mesh(ga, new T.ShaderMaterial({ uniforms: U, vertexShader: CURVA + 'varying vec3 vPiano; void main(){ vec4 w=modelMatrix*vec4(position,1.); vPiano=w.xyz; w=curva(w); vMondo=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: COMUNE + `uniform sampler2D uRum,uRif; uniform vec2 uRes; uniform float uT,uS,uAcqua; uniform vec4 uRiva; uniform vec3 uBag; varying vec3 vPiano; void main(){
+    fragmentShader: COMUNE + `uniform sampler2D uRum,uRif; uniform vec2 uRes; uniform float uT,uS,uAcqua,uVel; uniform vec4 uRiva; uniform vec3 uBag; varying vec3 vPiano; void main(){
       vec2 p=vec2(vPiano.x,vPiano.z-uS); vec2 n=texture2D(uRum,p*vec2(.125,.0625)+vec2(uT*.012,uT*.02)).rg+texture2D(uRum,p*vec2(.5,.25)-vec2(uT*.03,uT*.017)).gb-1.;
-      vec3 v=cameraPosition-vMondo; float d=length(v); v/=d; vec2 uv=gl_FragCoord.xy/uRes; uv.y=1.-uv.y; uv+=n*vec2(.035,.075)*(.35+.65*exp(-d*.03));
-      vec3 rif=texture2D(uRif,clamp(uv,.002,.998)).rgb; float fr=.3+.7*pow(1.-clamp(v.y+n.x*.12,0.,1.),3.);
+      /* Increspature fini da vicino e scia a V della nostra prua */
+      vec3 v=cameraPosition-vMondo; float d=length(v); v/=d; n+=(texture2D(uRum,p*vec2(1.7,.9)+vec2(uT*.05,-uT*.06)).rg-.5)*.9*exp(-d*.09);
+      float sc=abs(vPiano.x)-.12-(vPiano.z+3.3)*.42; n.x+=sign(vPiano.x)*uVel*step(-3.3,vPiano.z)*(.55*exp(-sc*sc*26.)-.35*exp(-(sc+.34)*(sc+.34)*30.));
+      vec2 uv=gl_FragCoord.xy/uRes; uv.y=1.-uv.y; uv+=n*vec2(.035,.075)*(.35+.65*exp(-d*.03));
+      vec3 rif=texture2D(uRif,clamp(uv,.002,.998)).rgb; float fr=.2+.8*pow(1.-clamp(v.y+n.x*.16+n.y*.1,0.,1.),3.);
       vec3 fondo=mix(vec3(.035,.06,.035),vec3(.07,.075,.035),smoothstep(uRiva.z,uRiva.w,abs(vPiano.x)))*uAcqua; vec3 c=mix(fondo,rif,fr); c*=.45+.55*(1.-smoothstep(uRiva.y,uRiva.x,abs(vPiano.x)));
       vec3 nn=normalize(vec3(n.x*.5,1.,n.y*.5)); c+=uBag*pow(max(dot(reflect(-v,nn),uSole),0.),140.)*.9;
       gl_FragColor=vec4(foschia(c),1.);
       #include <colorspace_fragment>
     }` }));
-  acqua.frustumCulled = false; scena.add(acqua);
+  acqua.frustumCulled = false; acqua.renderOrder = 1; scena.add(acqua);
 
   /* La nostra barca e i remi */
   const barca = new T.Group(); scena.add(barca);
@@ -683,6 +740,10 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     const remi = faiRemi(g, mt); remi.forEach(o => { o.position.z = -.12; o.position.y = .56; }); scena.add(g); om = { g, busto, braccia, remi, giro: .1, z: -4.6 };
   }
   const cerchi = Array.from({ length: 10 }, () => { const o = new T.Mesh(new T.RingGeometry(.82, 1, 28), new T.MeshBasicMaterial({ color: { notte: '#5f7396', tramonto: '#f0b48c' }[momento] || '#f5f1e4', transparent: true, opacity: 0, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = .012; o.visible = false; o.userData.eta = 9; scena.add(o); return o; }); let nc = 0;
+  /* Gocce sollevate dalle pale quando entrano ed escono dall'acqua */
+  const NG = 36, gp = new Float32Array(NG * 3).fill(-9), gv = new Float32Array(NG * 3), gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(gp, 3)); let ng = 0;
+  const gocce = new T.Points(gg, new T.PointsMaterial({ color: { notte: '#7f93b8', tramonto: '#ffd2a8' }[momento] || '#f4fbff', size: .035, transparent: true, opacity: .8, depthWrite: false })); gocce.frustumCulled = false; scena.add(gocce);
+  const spruzza = (x, z, quante, forza) => { for (let i = 0; i < quante; i++) { const k = ng++ % NG * 3; gp[k] = x + (Math.random() - .5) * .5; gp[k + 1] = .02; gp[k + 2] = z + (Math.random() - .5) * .15; gv[k] = (Math.random() - .5) * .8; gv[k + 1] = forza * (.4 + Math.random()); gv[k + 2] = (Math.random() - .3) * .9; } };
   /* Anatre che nuotano piano e si spostano al nostro arrivo */
   const anatre = [0, 1].map(k => { const m = new Mucchio(caso(20 + k)); m.asciutto = true; if (PA.animali === 'cigni') { cigno(m, 0, 0); if (k) { cigno(m, .9, .8); for (const q of [[.2, 1.4], [-.3, 1.9], [.5, 2.1]]) cigno(m, ...q, .45); } } else [[0, 0, '#1f5a45'], [.55, .7, '#7a6248'], [-.4, 1.1, '#7a6248']].forEach(q => anatra(m, ...q)); const o = m.oggetto(mat); o.position.set(k || ombra ? 2.2 : -2.1, 0, -40 - k * 75); scena.add(o); return o; });
 
@@ -698,21 +759,24 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
   }
 
   /* ---------- Movimento ---------- */
-  let s = 0, vel = 0, giro = .2, tempo = 0, dentro = false, W = 0, H = 0, scala = Math.min(devicePixelRatio || 1, 1.75), media = 16, conta = 0, fermo = 0;
+  let s = 0, vel = 0, giro = .2, tempo = 0, dentro = false, W = 0, H = 0, scala = Math.min(devicePixelRatio || 1, 1.75), media = 16, conta = 0, fermo = 0, pari = false;
   function misura() {
     W = el.clientWidth || 1; H = el.clientHeight || 1; R.setPixelRatio(scala); R.setSize(W, H, false); occhio.aspect = W / H; occhio.fov = W < H ? 72 : 56; occhio.updateProjectionMatrix();
-    U.uRes.value.set(tela.width, tela.height); if (U.uAlt) U.uAlt.value = tela.height; specchio.setSize(Math.max(64, tela.width >> 1), Math.max(64, tela.height >> 1));
+    U.uRes.value.set(tela.width, tela.height); if (U.uAlt) U.uAlt.value = tela.height; specchio.setSize(Math.max(64, tela.width >> 1), Math.max(64, tela.height >> 1)); pari = false;
   }
+  /* I riflessi si aggiornano un fotogramma sì e uno no: con le increspature non si nota e il telefono lavora meno */
   function disegna() {
+    pari = !pari; if (!pari) { R.render(scena, occhio); return; }
     sotto.position.set(occhio.position.x, -occhio.position.y, occhio.position.z); sotto.rotation.set(-occhio.rotation.x, occhio.rotation.y, -occhio.rotation.z, 'YXZ'); sotto.projectionMatrix.copy(occhio.projectionMatrix); sotto.projectionMatrixInverse.copy(occhio.projectionMatrixInverse);
-    acqua.visible = barca.visible = false; if (fiocchi) fiocchi.visible = false; const lunghi = fila.slice(5); lunghi.forEach(o => { o.visible = false; }); const vv = cerchi.map(o => o.visible); cerchi.forEach(o => { o.visible = false; });
-    R.setRenderTarget(specchio); R.render(scena, sotto); R.setRenderTarget(null); acqua.visible = barca.visible = true; if (fiocchi) fiocchi.visible = true; lunghi.forEach(o => { o.visible = true; }); cerchi.forEach((o, i) => { o.visible = vv[i]; }); R.render(scena, occhio);
+    acqua.visible = barca.visible = gocce.visible = false; if (fiocchi) fiocchi.visible = false; const lunghi = fila.slice(5).filter(o => o.visible); lunghi.forEach(o => { o.visible = false; }); const vv = cerchi.map(o => o.visible); cerchi.forEach(o => { o.visible = false; });
+    R.setRenderTarget(specchio); R.render(scena, sotto); R.setRenderTarget(null); acqua.visible = barca.visible = gocce.visible = true; if (fiocchi) fiocchi.visible = true; lunghi.forEach(o => { o.visible = true; }); cerchi.forEach((o, i) => { o.visible = vv[i]; }); R.render(scena, occhio);
   }
   /* Nel canale stretto i cigni non ci stanno: si vedono solo sul fiume */
   const nelCanale = z => { const o = PA.canale && fila[Math.floor((L + testa - z) / L)]; return !!o && o.userData.i >= PA.canale; };
-  const posa = () => fila.forEach((o, i) => { o.position.z = L + testa - i * L; });
+  /* Il primo tratto è alle nostre spalle: dopo pochi metri non si vede più */
+  const posa = () => { fila.forEach((o, i) => { o.position.z = L + testa - i * L; }); fila[0].visible = testa < 5; };
   let testa = 0;
-  for (let i = 0; i < ATTIVI; i++) fila.push(prossimo());
+  for (let i = 0; i < ATTIVI; i++) fila.push(gira(prossimo()));
   /* Il primo disegno mostra tutto, così ogni pezzo è già pronto nella scheda grafica e non ci sono scatti dopo */
   misura(); posa(); occhio.position.set(0, 1.42, .55); disegna(); pezzi.forEach(o => { o.visible = fila.includes(o); });
 
@@ -727,9 +791,9 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     const passata = giro; if (colpi > 2) giro += dt * colpi / 60; const q = giro % 1, spinge = q < .4;
     vel += (colpi / 22 * 3.1 * (colpi > 2 ? (spinge ? 1.22 : .86) : 0) - vel) * Math.min(1, dt * (colpi > 2 ? 2.2 : .5));
     const ds = Math.max(0, vel) * dt; s += ds; testa += ds;
-    if (testa > L) { testa -= L; const via = fila.shift(); via.visible = false; const n = prossimo(); n.visible = true; fila.push(n); }
+    if (testa > L) { testa -= L; const via = fila.shift(); via.visible = false; const n = gira(prossimo()); n.visible = true; fila.push(n); }
     posa();
-    U.uT.value = tempo % 3600; if (fiocchi) fiocchi.material.uniforms.uPasso.value = s % 34; U.uS.value = s % 64; U.uCurva.value = PA.curve.reduce((a, [k, w, f]) => a + k * Math.sin(s * w + f), 0);
+    U.uT.value = tempo % 3600; if (fiocchi) fiocchi.material.uniforms.uPasso.value = s % 34; U.uS.value = s % 64; U.uS2.value = s % 256; U.uVel.value = Math.min(1, vel / 3); U.uCurva.value = PA.curve.reduce((a, [k, w, f]) => a + k * Math.sin(s * w + f), 0);
     lontano.rotation.y = PA.curve.reduce((a, [k, w, f]) => a + 2 * k / w * Math.cos(s * w + f), 0);
     /* Remi: in acqua si spinge, fuori si torna avanti */
     const mor = t => t * t * (3 - 2 * t), voga = (rr, q, giu = 0) => { const spinge = q < .4, a = spinge ? .62 - 1.2 * mor(q / .4) : -.58 + 1.2 * mor((q - .4) / .6), su = spinge ? -.21 : -.21 + .3 * Math.sin((q - .4) / .6 * Math.PI);
@@ -746,7 +810,8 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
       om.braccia.forEach((o, i) => { const l = o.userData.l; mano.set(-l * .3, 0, 0).applyEuler(om.remi[i].rotation).add(om.remi[i].position); spalla.set(l * .17, .52, 0).applyEuler(om.busto.rotation).add(om.busto.position); o.position.copy(spalla); mano.sub(spalla); o.scale.set(1, mano.length(), 1); o.quaternion.setFromUnitVectors(su1, mano.normalize()); });
       om.g.position.set(-1.6 - .9 * Math.exp(-(om.z * om.z) / 110), Math.sin(tempo * 1.1 + 2) * .012, om.z); om.g.visible = om.z < 5;
     }
-    if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (SCALMO + Math.cos(an) * 2.35), .012, REMI - Math.sin(an) * 2.35); o.userData.eta = 0; }
+    if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (SCALMO + Math.cos(an) * 2.35), .012, REMI - Math.sin(an) * 2.35); o.userData.eta = 0; if (colpi > 2) spruzza(o.position.x, o.position.z, spinge ? 8 : 4, spinge ? 1.5 : .9); }
+    for (let i = 0; i < NG * 3; i += 3) if (gp[i + 1] > -1) { gv[i + 1] -= 6 * dt; gp[i] += gv[i] * dt; gp[i + 1] += gv[i + 1] * dt; gp[i + 2] += gv[i + 2] * dt + ds; if (gp[i + 1] < 0) gp[i + 1] = -9; } gg.attributes.position.needsUpdate = true;
     dentro = spinge;
     cerchi.forEach(o => { const e = o.userData.eta += dt * .55; o.visible = e < 1 && colpi > 2; if (o.visible) { o.position.z += ds; o.scale.setScalar(.14 + e * .75); o.material.opacity = .38 * (1 - e); } });
     anatre.forEach((o, i) => { o.position.z += ds - dt * .35; const l = i || om ? 1 : -1; if (o.position.z > -22) o.position.x += (l * 3.3 * PA.lati - o.position.x) * dt * .35; o.position.y = Math.sin(tempo * 2.1 + i) * .012; if (o.position.z > 6) { o.position.z = -150 - scelta() * 120; o.position.x = l * 2; o.userData.via = nelCanale(o.position.z) || nelCanale(o.position.z - 30); } o.visible = !o.userData.via && !nelCanale(o.position.z); });
@@ -757,6 +822,6 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
   }
   return {
     passo, remo: () => giro % 1, info: () => ({ fps: Math.round(1000 / media), nitidezza: Math.round(scala / Math.min(devicePixelRatio || 1, 1.75) * 100), triangoli: R.info.render.triangles, oggetti: R.info.memory.geometries, metri: s }),
-    chiudi() { scena.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); specchio.dispose(); rum.dispose(); R.dispose(); R.forceContextLoss(); tela.remove(); }
+    chiudi() { scena.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); specchio.dispose(); rum.dispose(); foglie.dispose(); R.dispose(); R.forceContextLoss(); tela.remove(); }
   };
 }
