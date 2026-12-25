@@ -269,6 +269,9 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <p id="descr"></p>
 <label class="t" for="duro">Difficoltà: <output id="durov"></output></label>
 <input type="range" id="duro" min="-3" max="5" step="1" value="0">
+<label class="t" for="fcmax">Frequenza cardiaca massima, per i battiti obiettivo</label>
+<input type="text" id="fcmax" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Per esempio: 185">
+<p id="fcmsg" role="status"></p>
 <label class="t" for="sfida">Gara contro la tua ombra</label>
 <select id="sfida"><option value="no">Nessuna gara</option><option value="meglio">Il tuo migliore</option><option value="ultimo">Il tuo ultimo</option></select>
 <p id="sfidamsg" role="status"></p>
@@ -279,9 +282,6 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <p id="linkmsg" role="status"></p>
 <label class="t" for="velo">Velocità dei video a 22 colpi al minuto</label>
 <select id="velo"><option value="1">Reale</option><option value="1.5">Più veloce (canali lenti)</option><option value="0.75">Più lenta</option></select>
-<label class="t" for="fcmax">Frequenza cardiaca massima</label>
-<input type="text" id="fcmax" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Per esempio: 185">
-<p id="fcmsg" role="status"></p>
 <label class="spunta"><input type="checkbox" id="vocesi"><span>Voce che annuncia le fasi</span></label>
 <p id="vocemsg" role="status"></p>
 <label class="spunta"><input type="checkbox" id="consigli"><span>Consigli su ritmo e battiti</span></label>
@@ -423,7 +423,7 @@ function idVideo(t) {
 }
 /* Il 3D si scarica solo se lo si sceglie, già dalla pagina iniziale */
 let modulo3D = null;
-function carica3D() { return modulo3D ||= import('./canale3d.js?v=6').catch(e => { modulo3D = null; throw e; }); }
+function carica3D() { return modulo3D ||= import('./canale3d.js?v=7').catch(e => { modulo3D = null; throw e; }); }
 let clip = [];
 function elencoVideo() {
   if (![...VIDEO, ...pref.miei].some(v => v[0] === pref.video) || (pref.video === 'file' && !clip.length)) pref.video = VIDEO[0][0];
@@ -887,7 +887,7 @@ async function collega(servizio, aggancia, bottone, nome) {
     const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [servizio] }] });
     stato('Collego ' + nome + '…');
     await aggancia(d);
-    $(bottone).textContent = nome + ': collegat' + (bottone === 'cv' ? 'o' : 'a'); stato(nome + ' ok');
+    $(bottone).textContent = nome + ': collegat' + (bottone === 'cv' ? 'o' : 'a'); stato(bottone === 'cf' && !obiettivo({ nome: 'Costante', sec: 1800 }) ? 'Fascia ok. Per i battiti obiettivo scrivi più in basso la tua frequenza massima.' : nome + ' ok');
     if (!d._seguito) {
       d._seguito = true;
       d.addEventListener('gattserverdisconnected', async () => {
@@ -1164,7 +1164,7 @@ function disegna() {
   $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; cifre('ftempo', mmss(S.libero ? S.tot : Math.ceil(Math.max(0, f.sec - S.t))));
   $('lastra').dataset.z = zona(f.liv); cifre('nl', f.liv || '–');
   $('ns').textContent = Math.round(S.liscio); meta('nsm', S.libero ? '' : f.spm);
-  $('nb').textContent = dati.hr || '–'; meta('nbm', obiettivo(f));
+  $('nb').textContent = dati.hr || '–'; { const o = obiettivo(f), manca = !o && !S.libero && !(pref.fcmax >= 120 && pref.fcmax <= 220); meta('nbm', o); if (manca) $('nbm').textContent = 'FC max?'; }
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.durata);
   const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; ingrandisci(S.k); $('bar').children[S.k].append(fdur); fdur.lastChild.textContent = '/' + durata(f.sec, f); }

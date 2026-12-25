@@ -634,15 +634,31 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
   const REMI = -1.4; /* dove stanno gli scalmi: più è negativo, più sono verso prua */
   const faiRemi = (dove, mt) => [-1, 1].map(s => { const m = new Mucchio(caso(4)); m.asciutto = true; const leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.5, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * .95, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mt); o.position.set(s * .42, .5, REMI); o.rotation.order = 'YZX'; dove.add(o); return o; });
   const remi = faiRemi(barca, mat);
-  /* La barca ombra: un allenamento passato, trasparente e un po' luminosa, con chi rema a bordo */
+  /* La barca ombra: un allenamento passato. Ha uno scafo suo, chiuso a prua e a poppa, perché la nostra è disegnata solo per chi ci sta dentro.
+     È piena e azzurra, non trasparente: così si legge bene da ogni lato. Chi rema guarda verso poppa, cioè verso di noi */
   let om = null;
   if (ombra) {
-    const mt = new T.MeshLambertMaterial({ transparent: true, opacity: .86, color: '#cfe1ff', emissive: '#86b0ff', emissiveIntensity: M.notte > .5 ? .4 : .75 }); mt.onBeforeCompile = mat.onBeforeCompile;
-    const g = new T.Group(), busto = new T.Group(), m = new Mucchio(caso(6)), c = tinta('#f2f6ff'); m.asciutto = true; scafo(g, mt);
+    const mt = new T.MeshLambertMaterial({ side: T.DoubleSide, emissive: '#5f8fe0', emissiveIntensity: M.notte > .5 ? .3 : .22 }); mt.onBeforeCompile = mat.onBeforeCompile;
+    const g = new T.Group(), blu = tinta('#6fa8ff'), scuro = tinta('#3d6fc4'), chiaro = tinta('#eef5ff'), corpo = tinta('#dbe8ff'), m = new Mucchio(caso(3)), n = 18, LU = 5;
+    const w = t => .44 * Math.pow(Math.sin(Math.PI * Math.min(.995, Math.max(.005, t))), .62), z = t => LU * (.5 - t), y = t => .34 + .2 * Math.pow(Math.abs(2 * t - 1), 2.4), aperto = i => i >= 5 && i < 12; m.asciutto = true;
+    for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n;
+      for (const l of [-1, 1]) { const P = (t, k, h) => [w(t) * l * k, h, z(t)];
+        m.quad(P(a, 1, y(a)), P(a, .82, .08), P(b, .82, .08), P(b, 1, y(b)), blu); m.quad(P(a, .82, .08), P(a, .1, -.12), P(b, .1, -.12), P(b, .82, .08), scuro);
+        m.quad(P(a, 1.1, y(a) + .035), P(a, .86, y(a) + .035), P(b, .86, y(b) + .035), P(b, 1.1, y(b) + .035), chiaro); m.quad(P(a, 1.1, y(a) + .035), P(a, 1, y(a) - .03), P(b, 1, y(b) - .03), P(b, 1.1, y(b) + .035), chiaro);
+        if (aperto(i)) { m.quad(P(a, .88, y(a) + .03), P(a, .7, .1), P(b, .7, .1), P(b, .88, y(b) + .03), scuro); m.quad(P(a, .7, .1), P(a, 0, .1), P(b, 0, .1), P(b, .7, .1), scuro); }
+        else m.quad(P(a, .88, y(a) + .03), [0, y(a) + .09, z(a)], [0, y(b) + .09, z(b)], P(b, .88, y(b) + .03), blu); } }
+    for (const i of [5, 12]) { const t = i / n; for (const l of [-1, 1]) m.quad([0, y(t) + .09, z(t)], [w(t) * l * .88, y(t) + .03, z(t)], [w(t) * l * .7, .1, z(t)], [0, .1, z(t)], blu); }
     /* Una bandierina a poppa, per ritrovarla da lontano */
-    m.scatola(0, -.1, 1.9, .03, 1.75, .03, c); for (const q of [-1, 1]) m.tri([0, 1.62, 1.9], q > 0 ? [0, 1.2, 1.9] : [.75, 1.41, 1.9], q > 0 ? [.75, 1.41, 1.9] : [0, 1.2, 1.9], tinta('#ffd91f'), 0);
-    m.forma(new T.CylinderGeometry(.2, .15, .62, 8), new T.Matrix4().setPosition(0, .34, 0), c); m.forma(new T.IcosahedronGeometry(.14, 1), new T.Matrix4().setPosition(0, .84, 0), c);
-    busto.add(m.oggetto(mt)); busto.position.set(0, .42, -.8); g.add(busto); scena.add(g); om = { g, busto, remi: faiRemi(g, mt), giro: .1, z: -3.2 };
+    m.scatola(0, .5, 2.2, .03, 1.2, .03, chiaro); m.tri([0, 1.7, 2.2], [0, 1.3, 2.2], [.62, 1.5, 2.2], tinta('#ffd91f'));
+    const asta = (q, a, b, r1, r2, c) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), h = d.length(); q.forma(new T.CylinderGeometry(r2, r1, h, 7), new T.Matrix4().compose(A.add(B).multiplyScalar(.5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), new T.Vector3(1, 1, 1)), c); };
+    for (const l of [-1, 1]) { asta(m, [l * .1, .3, -.55], [l * .12, .52, -.05], .085, .07, scuro); asta(m, [l * .12, .52, -.05], [l * .1, .2, .42], .07, .05, scuro); }
+    g.add(m.oggetto(mt));
+    /* Busto e testa si inclinano, le braccia seguono le impugnature dei remi */
+    const busto = new T.Group(), bm = new Mucchio(caso(6)), base = new T.Matrix4(); bm.asciutto = true; bm.forma(new T.CylinderGeometry(.19, .14, .52, 9), base.clone().makeScale(1, 1, .68).setPosition(0, .28, 0), corpo); bm.forma(new T.SphereGeometry(.19, 9, 5), base.clone().makeScale(1, .45, .68).setPosition(0, .54, 0), corpo);
+    bm.forma(new T.CylinderGeometry(.05, .06, .12, 7), base.clone().setPosition(0, .65, 0), chiaro); bm.forma(new T.IcosahedronGeometry(.125, 1), base.clone().makeScale(.9, 1.1, 1).setPosition(0, .8, 0), chiaro); bm.forma(new T.SphereGeometry(.13, 9, 4, 0, 6.3, 0, 1.45), base.clone().setPosition(0, .83, 0), tinta('#ffd91f'));
+    busto.add(bm.oggetto(mt)); g.add(busto);
+    const braccia = [-1, 1].map(l => { const q = new Mucchio(caso(7)); q.asciutto = true; q.forma(new T.CylinderGeometry(.035, .05, 1, 6), new T.Matrix4().setPosition(0, .5, 0), corpo); const o = q.oggetto(mt); o.userData.l = l; g.add(o); return o; });
+    const remi = faiRemi(g, mt); remi.forEach(o => { o.position.z = -.12; o.position.y = .56; }); scena.add(g); om = { g, busto, braccia, remi, giro: .1, z: -5 };
   }
   const cerchi = Array.from({ length: 10 }, () => { const o = new T.Mesh(new T.RingGeometry(.82, 1, 28), new T.MeshBasicMaterial({ color: { notte: '#5f7396', tramonto: '#f0b48c' }[momento] || '#f5f1e4', transparent: true, opacity: 0, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = .012; o.visible = false; o.userData.eta = 9; scena.add(o); return o; }); let nc = 0;
   /* Anatre che nuotano piano e si spostano al nostro arrivo */
@@ -679,6 +695,7 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
   misura(); posa(); occhio.position.set(0, 1.42, .55); disegna(); pezzi.forEach(o => { o.visible = fila.includes(o); });
 
   /* fantasma: { d: vogate di vantaggio dell'ombra, colpi: il suo ritmo } */
+  const mano = new T.Vector3(), spalla = new T.Vector3(), su1 = new T.Vector3(0, 1, 0);
   function passo(dt, colpi, fantasma) {
     dt = Math.min(.1, Math.max(0, dt)); tempo += dt;
     if (el.clientWidth !== W || el.clientHeight !== H) misura();
@@ -697,11 +714,12 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
       rr.forEach((o, i) => { const l = i ? 1 : -1; o.rotation.set(spinge ? 0 : 1.2 * Math.sin((q - .4) / .6 * Math.PI), l * a, l * su); }); };
     voga(remi, q);
     if (om && fantasma) {
-      /* Distanze accorciate, così l'ombra resta in vista: alla pari è di fianco alla prua, poi si allontana sempre meno */
-      const f = Math.max(-1e3, Math.min(1e3, fantasma.d)), meta = -3.2 - Math.sign(f) * 40 * (1 - Math.exp(-Math.abs(f) * 4 / 40)); om.z += (meta - om.z) * Math.min(1, dt * 1.6);
+      /* Distanze accorciate, così l'ombra resta in vista: alla pari è appena oltre la nostra prua, tutta visibile, poi si allontana sempre meno */
+      const f = Math.max(-1e3, Math.min(1e3, fantasma.d)), meta = -5 - Math.sign(f) * 40 * (1 - Math.exp(-Math.abs(f) * 4 / 40)); om.z += (meta - om.z) * Math.min(1, dt * 1.6);
       if (fantasma.colpi > 2) om.giro += dt * fantasma.colpi / 60; const p = om.giro % 1; voga(om.remi, p);
-      om.busto.rotation.x = p < .4 ? -.35 + .75 * mor(p / .4) : .4 - .75 * mor((p - .4) / .6);
-      om.g.position.set(-1.5 - 1.2 * Math.exp(-(om.z * om.z) / 90), Math.sin(tempo * 1.1 + 2) * .012, om.z); om.g.visible = om.z < 5;
+      const av = p < .4 ? 1 - mor(p / .4) : mor((p - .4) / .6); om.busto.rotation.x = -.3 + .72 * av; om.busto.position.set(0, .26, -.72 + .16 * av);
+      om.braccia.forEach((o, i) => { const l = o.userData.l; mano.set(-l * .3, 0, 0).applyEuler(om.remi[i].rotation).add(om.remi[i].position); spalla.set(l * .17, .52, 0).applyEuler(om.busto.rotation).add(om.busto.position); o.position.copy(spalla); mano.sub(spalla); o.scale.set(1, mano.length(), 1); o.quaternion.setFromUnitVectors(su1, mano.normalize()); });
+      om.g.position.set(-1.6 - .95 * Math.exp(-(om.z * om.z) / 110), Math.sin(tempo * 1.1 + 2) * .012, om.z); om.g.visible = om.z < 5;
     }
     if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (.42 + Math.cos(an) * 2.35), .012, REMI - Math.sin(an) * 2.35); o.userData.eta = 0; }
     dentro = spinge;
