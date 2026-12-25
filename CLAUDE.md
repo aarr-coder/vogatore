@@ -7,6 +7,7 @@ App web per allenarsi su un vogatore Merach R15 Pro (16 livelli). Il telefono An
 - `app.html`: l'app. File unico, HTML, CSS e JavaScript senza build.
 - `index.html`: pagina di test Bluetooth, con dati grezzi, registro copiabile e prova dei comandi di livello.
 - `canale3d.js`: paesaggi in 3D (Three.js 0.170.0 da jsDelivr, scena tutta disegnata dal codice), con momento della giornata (`MOMENTI`) e stagione (`STAGIONI`) a scelta. Solo migliorie leggere: la fluidità conta più del realismo. Paesaggi in `PAESAGGI`: canale, campagna inglese e Spagna verde; gli ultimi due alternano zone selvagge e villaggi (`zone`). Per i nuovi fiumi usare `letto()`, che fa acqua, rive e colline. Prossimi: fiume di montagna, Norvegia, Germania o Francia, Svezia e Danimarca. Solo fiumi, niente laghi. `canale.html` è l'anteprima per misurare la fluidità. L'app lo carica solo se si sceglie un paesaggio 3D (`apri3D`) e passa al fiume disegnato se non si scarica, non parte o si blocca. Se cambia `canale3d.js`, aumentare `?v=` sia in `app.html` sia in `canale.html`. Miniature in `anteprime/`.
+- `app.webmanifest`, `sw.js`, `icone/`: app installabile e apertura senza rete. `sw.js` prende i file dell'app sempre prima dalla rete, così gli aggiornamenti arrivano subito. Se si aggiunge una miniatura, metterla anche in `BASE`. Il browser integrato di Claude non avvia i service worker: provarlo in Chrome.
 
 Si pubblica con GitHub Pages: Web Bluetooth e il player YouTube richiedono https.
 
@@ -41,6 +42,10 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 - Battiti a cui puntare: calcolati dalla frequenza massima (`pref.fcmax`, solo sul telefono, mai nel codice) per ogni fase, in base al nome e, se il nome non è noto, al livello scritto nel programma. La difficoltà non li cambia. Sotto il valore attuale di colpi e battiti c'è sempre l'obiettivo.
 - Storico: solo sul telefono (`localStorage`, `vogatore-storico`), una riga per allenamento vero di almeno un minuto; le prove non entrano. Durante l'allenamento c'è un salvataggio provvisorio (`vogatore-corso`). Record: durata, vogate, colpi/min medi, livello previsto, e vogate a parità di programma. Copia e ripristino con un file JSON: il ripristino aggiunge solo quello che manca.
 - Gara contro l'ombra (`pref.ombra`: no, meglio, ultimo): confronto in vogate con un proprio allenamento completato con stesse durate e livelli (`impronta`). Distacco in secondi e vogate, intermedio alla fine delle fasi da almeno un minuto, battiti medi alla fine. Ogni riga dello storico salva le vogate ogni 10 secondi (`o`); le righe più vecchie non ce l'hanno. Se si salta una fase la gara finisce. Nella prova senza vogatore l'ombra segue i ritmi del programma. La barca ombra c'è solo nei paesaggi 3D. I metri del vogatore potranno servire solo se la prova reale mostra che sono coerenti, e mai mostrati come metri.
+- Consigli (`consiglia`): ritmo sotto l'obiettivo di oltre 2 colpi per 10 secondi (6 nelle fasi sotto il minuto); battiti solo nelle fasi di almeno 3 minuti, dopo 90 secondi e per 30 secondi di fila; poi "un livello in più" dopo un altro minuto. Nelle fasi tranquille mai "spingi". Al massimo uno al minuto. L'app suggerisce soltanto, non cambia il livello. Soglie da regolare dopo la prova con la fascia vera.
+- Voce del telefono (`parla`): annuncia partenza, fase successiva, consigli e fine. Si spegne dai pulsanti o dalle impostazioni.
+- Ripeti l'ultimo (`pref.rifare`): rimette allenamento, difficoltà, scenario e gara. Se il vogatore non è collegato, il primo tocco collega e il secondo parte.
+- Niente classifiche, sfide con altri, account o medaglie. A Strava pensa Garmin Connect.
 - Misure della striscia in `--u`, un centesimo della sua altezza: usare quella, non i pixel.
 - Livelli da 1 a 16. Se il comando fallisce, l'app dice quale livello mettere dalla maniglia.
 
@@ -48,9 +53,8 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 
 1. Provare la nuova grafica sul telefono, remando.
 2. Correzioni in base al registro della prova reale sul vogatore.
-3. App installabile (PWA).
-4. Zone cardio che abbassano il livello.
-5. Paesaggi in 3D: provarli sul telefono remando (fluidi per 30 minuti? scalda?), poi costruire i prossimi fiumi.
+3. Regolare i consigli su ritmo e battiti dopo la prova con la fascia.
+4. Paesaggi in 3D: provarli sul telefono remando (fluidi per 30 minuti? scalda?), poi costruire i prossimi fiumi.
 
 ## Regole di lavoro
 

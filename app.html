@@ -6,6 +6,8 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0e1113">
 <title>Vogatore</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icone/icona-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&display=swap">
 <style>
 *{box-sizing:border-box}
@@ -48,6 +50,9 @@ button.main{background:var(--giallo);color:var(--ink);font-size:19px;font-weight
 .q .modifica{position:absolute;right:3px;top:20px;min-height:44px;padding:0 12px;background:none;font-size:15px;text-decoration:underline;text-underline-offset:3px}
 #crea{flex:0 0 92px;padding:0 6px;line-height:1.2}
 #crea b{display:block;font-size:30px;line-height:1;color:var(--giallo)}
+#rifai{flex:0 0 132px;padding:0 8px;line-height:1.2}#rifai[hidden]{display:none}
+#rifai b{display:block;font-size:26px;line-height:1;color:var(--giallo)}
+#rifai small{display:block;margin-top:3px;font-size:14px;font-weight:500;color:var(--testo2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p{min-width:0;border:3px solid transparent;padding:9px 12px 11px;text-align:left;display:flex;flex-direction:column;font-weight:500}
 .p b{font-size:19px;line-height:1.15;font-stretch:90%;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p small{font-size:15px;color:var(--testo2)}.p .scopo{color:#fff;font-weight:600;font-stretch:92%;min-height:1.35em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p .barre{height:58px;margin-top:auto;padding-top:9px}
@@ -129,10 +134,13 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 [data-z="3"] #liv.mano{background:var(--ink);color:#fff}
 #liv.mano #nl{font-size:calc(19*var(--u))}
 #num,#msg{height:calc(24*var(--u));margin:0;padding:0 calc(.8*var(--u))}
-#num{display:grid;grid-template-columns:1fr 1.45fr;gap:calc(1.4*var(--u));align-content:center}
+#num{position:relative;display:grid;grid-template-columns:1fr 1.45fr;gap:calc(1.4*var(--u));align-content:center}
 #num small{display:block;font-weight:600;font-size:calc(3.8*var(--u));line-height:1.1;font-stretch:80%;white-space:nowrap;color:var(--testo2)}
 #num .num{font-size:calc(13*var(--u));line-height:1}
 #num .meta{margin:0;min-height:1.1em;font-weight:700;font-size:calc(5*var(--u));line-height:1.1;font-stretch:80%;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Consiglio: copre solo le etichette, i numeri restano visibili */
+#consiglio{position:absolute;left:0;right:0;top:0;margin:0;padding:0 calc(1.4*var(--u));background:var(--giallo);color:var(--ink);border-radius:calc(2*var(--u));font-weight:700;font-size:calc(4.7*var(--u));line-height:calc(6*var(--u));font-stretch:85%;white-space:nowrap}
+#consiglio:empty{display:none}#num[data-su=ritmo] #ns,#num[data-su=battiti] #nb{color:var(--giallo)}
 #msg{align-content:center;font-weight:600;font-size:calc(4.4*var(--u));line-height:1.12;font-stretch:88%}
 #msg.lungo{font-size:calc(3.6*var(--u))}
 #msg b{display:block;font-weight:700;font-size:calc(6.6*var(--u));font-stretch:80%}
@@ -220,7 +228,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div id="luce" hidden><select id="momento" aria-label="Momento della giornata"><option value="mattino">Mattino</option><option value="giorno">Giorno</option><option value="tramonto">Tramonto</option><option value="notte">Notte</option></select><select id="stagione" aria-label="Stagione"><option value="primavera">Primavera</option><option value="estate">Estate</option><option value="autunno">Autunno</option><option value="inverno">Inverno</option></select></div>
 </div>
 <input type="file" id="file" accept="video/*" multiple hidden>
-<div id="prog" role="group" aria-label="Allenamento"><button id="crea"><b aria-hidden="true">+</b>Crea il tuo</button></div>
+<div id="prog" role="group" aria-label="Allenamento"><button id="crea"><b aria-hidden="true">+</b>Crea il tuo</button><button id="rifai" hidden><b aria-hidden="true">↻</b>Ripeti l'ultimo<small id="rifaicosa"></small></button></div>
 <div id="parti">
 <p id="stato" role="status">Chiudi l'app Merach e dai qualche colpo prima di collegare.</p>
 <button id="cv">Vogatore</button><button id="cf">Fascia cardio</button>
@@ -245,11 +253,15 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <label class="t" for="fcmax">Frequenza cardiaca massima</label>
 <input type="text" id="fcmax" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="Per esempio: 185">
 <p id="fcmsg" role="status"></p>
+<label class="spunta"><input type="checkbox" id="vocesi"><span>Voce che annuncia le fasi</span></label>
+<p id="vocemsg" role="status"></p>
+<label class="spunta"><input type="checkbox" id="consigli"><span>Consigli su ritmo e battiti</span></label>
 <label class="spunta"><input type="checkbox" id="auto"><span>Cambia il livello da solo</span></label>
 <div id="autobox" hidden>
 <p>Attivalo solo dopo aver trovato il formato giusto con la pagina di test.</p>
 <select id="formato" aria-label="Formato del comando"><option value="A">Formato A</option><option value="B">Formato B</option><option value="C">Formato C</option></select>
 </div>
+<button id="installa" hidden>Installa l'app sul telefono</button>
 </details>
 </div>
 </main>
@@ -275,11 +287,12 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 </div>
 <p id="msg" role="status"></p>
 <div id="num">
+<p id="consiglio" role="status"></p>
 <div><small>Colpi/min</small><div class="num" id="ns"></div><p class="meta" id="nsm"></p></div>
 <div><small>Battiti</small><div class="num" id="nb"></div><p class="meta" id="nbm"></p></div>
 </div>
 <div id="comandi">
-<div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="stop">Fine</button></div>
+<div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="voce"></button><button id="stop">Fine</button></div>
 <div id="prova" hidden><label for="finto">Ritmo di prova</label><input type="range" id="finto" min="0" max="36" value="20"></div>
 </div>
 <div id="corso"><div class="barre" id="bar" aria-hidden="true"></div><p><b id="nt"></b> <span id="ntd"></span></p><p id="ombra" hidden><b id="omdist"></b><span id="omvog"></span></p></div>
@@ -351,7 +364,7 @@ const PAESAGGI = ['campagna', 'spagna', 'canale', 'fiume'], in3D = id => id !== 
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no' };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null };
 let storicoPronto = false;
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 const salva = () => { try { localStorage.setItem('vogatore', JSON.stringify(pref)); } catch (_) {} };
@@ -428,27 +441,44 @@ const inFasi = (ff, duro = 0) => ff.map(f => ({ nome: f[0], sec: f[1], base: f[2
 const fasi = (id = pref.prog) => { const p = programma(id); return inFasi(p.fasi, p.mio ? 0 : pref.duro); };
 /* Battiti a cui puntare, in parti della frequenza massima: prima il nome della fase, poi il livello scritto nel programma.
    La difficoltà non li cambia. Nei recuperi brevi i battiti non fanno in tempo a scendere. */
-const obiettivo = f => {
-  const m = +pref.fcmax, n = f.nome.replace(/ \d+ di \d+$/, '').trim().toLowerCase(), l = f.base;
-  if (!(m >= 120 && m <= 220)) return '';
+const nomeFase = f => f.nome.replace(/ \d+ di \d+$/, '').trim();
+/* Fasi in cui non si chiede mai di spingere */
+const calma = f => ['riscaldamento', 'defaticamento', 'recupero', 'piano', 'leggero', 'discesa'].includes(nomeFase(f).toLowerCase()) || (!!f.base && f.base <= 6);
+const limiti = f => {
+  const m = +pref.fcmax, n = nomeFase(f).toLowerCase(), l = f.base;
+  if (!(m >= 120 && m <= 220)) return null;
   const q = n === 'riscaldamento' || n === 'defaticamento' ? [.55, .7]
     : ['recupero', 'piano', 'leggero', 'discesa'].includes(n) ? (f.sec < 60 ? [.8, .9] : f.sec <= 90 ? [.7, .85] : [.65, .75])
     : n === 'forte' ? (f.sec < 180 ? [.85, .92] : [.88, .95]) : n === 'medio' ? [.8, .87]
     : n === 'costante' || n === 'passo costante' ? [.65, .75]
     : !l ? null : l <= 6 ? [.6, .7] : l <= 9 ? [.7, .8] : l <= 11 ? [.8, .87] : [.85, .92];
-  return q ? q.map(x => Math.round(m * x)).join('–') : '';
+  return q && q.map(x => Math.round(m * x));
 };
+const obiettivo = f => (limiti(f) || []).join('–');
 const zona = l => !l ? 2 : l <= 6 ? 1 : l <= 9 ? 2 : l <= 11 ? 3 : 4;
 function barre(el, ff) {
   const alto = Math.max(10, ...ff.map(x => x.liv || 0));
   el.replaceChildren(...ff.map(f => { const i = document.createElement('i'); i.dataset.z = zona(f.liv); i.style.flex = f.sec + ' 1 0'; i.style.height = (f.liv || 4) / alto * 100 + '%'; return i; }));
 }
 const minuti = ff => { const t = ff.reduce((a, f) => a + f[1], 0); return t % 60 ? mmss(t) : t / 60 + (t === 60 ? ' minuto' : ' minuti'); };
+/* Ripeti l'ultimo: stesso allenamento, difficoltà, scenario e gara. Una prova conta solo finché manca un allenamento vero */
+const RIFARE = ['prog', 'duro', 'video', 'momento', 'stagione', 'ombra'];
+function dilloRifai() { const x = pref.rifare, p = x && programma(x.prog); $('rifai').hidden = !p; if (p) $('rifaicosa').textContent = p.nome.split(', ')[0]; }
+function ricorda(finto) { if (finto && pref.rifare && !pref.rifare.finto) return; pref.rifare = { finto }; RIFARE.forEach(k => { pref.rifare[k] = pref[k]; }); salva(); }
+$('rifai').onclick = async () => {
+  RIFARE.forEach(k => { pref[k] = pref.rifare[k]; }); if (pref.video === 'file' && !clip.length) pref.video = pref.paes;
+  $('duro').value = pref.duro; $('momento').value = pref.momento; $('stagione').value = pref.stagione; salva(); elencoVideo(); anteprima();
+  if (dati.base !== null) { inizia(false); return; }
+  /* Si parte al secondo tocco: così c'è il tempo di collegare la fascia e Chrome concede lo schermo intero */
+  if (!navigator.bluetooth) { stato('Allenamento pronto. Per collegare il vogatore serve Chrome su Android.'); return; }
+  if ($('cv').textContent === 'Vogatore') await collega(FTMS, agganciaVogatore, 'cv', 'Vogatore');
+  if ($('cv').textContent !== 'Vogatore') stato('Dai un colpo, collega la fascia se la usi, poi tocca ancora Ripeti l\'ultimo.');
+};
 function anteprima() {
   const p = programma(pref.prog), fermo = !!(p.libero || p.mio), scorri = $('prog').scrollLeft; $('descr').textContent = p.descr;
   $('durov').textContent = p.mio ? 'come l\'hai creato' : pref.duro ? (pref.duro > 0 ? '+' : '−') + Math.abs(pref.duro) + (Math.abs(pref.duro) === 1 ? ' livello' : ' livelli') : 'normale';
   $('duro').disabled = fermo; if (storicoPronto) dilloSfida();
-  $('prog').replaceChildren($('crea'), ...[...pref.programmi.map(x => x.id), ...[...PROGRAMMI.keys()].sort((a, b) => !!PROGRAMMI[b].primo - !!PROGRAMMI[a].primo)].map(id => {
+  $('prog').replaceChildren($('rifai'), $('crea'), ...[...pref.programmi.map(x => x.id), ...[...PROGRAMMI.keys()].sort((a, b) => !!PROGRAMMI[b].primo - !!PROGRAMMI[a].primo)].map(id => {
     const x = programma(id), q = document.createElement('div'), b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), g = document.createElement('div'), o = document.createElement('small');
     q.className = 'q'; o.className = 'scopo'; o.textContent = x.scopo || ''; b.className = 'p'; n.textContent = x.mio ? x.nome : x.nome.split(', ')[0]; d.textContent = x.libero ? 'Senza fine' : minuti(x.fasi);
     g.className = 'barre'; g.setAttribute('aria-hidden', 'true'); barre(g, fasi(id));
@@ -456,11 +486,14 @@ function anteprima() {
     if (x.mio) { q.classList.add('mia'); const m = document.createElement('button'); m.className = 'modifica'; m.textContent = 'Modifica'; m.setAttribute('aria-label', 'Modifica ' + x.nome); m.onclick = () => apriEditor(id); q.append(m); }
     return q;
   }));
-  $('prog').scrollLeft = scorri;
+  $('prog').scrollLeft = scorri; dilloRifai();
 }
 if (!programma(pref.prog)) pref.prog = 0;
 $('duro').value = pref.duro; $('auto').checked = pref.auto; $('formato').value = pref.formato; $('velo').value = pref.velo;
 $('autobox').hidden = !pref.auto;
+$('vocesi').checked = pref.voce; $('consigli').checked = pref.consigli;
+$('vocesi').onchange = e => { pref.voce = e.target.checked; salva(); $('vocemsg').textContent = ''; if (pref.voce && !parla('Voce attiva')) $('vocemsg').textContent = 'Non trovo una voce italiana: aggiungila nelle impostazioni di sintesi vocale del telefono.'; };
+$('consigli').onchange = e => { pref.consigli = e.target.checked; salva(); };
 $('duro').oninput = e => { pref.duro = +e.target.value; salva(); anteprima(); };
 $('auto').onchange = e => { pref.auto = e.target.checked; $('autobox').hidden = !pref.auto; salva(); };
 $('formato').onchange = e => { pref.formato = e.target.value; salva(); };
@@ -908,10 +941,46 @@ function avviso(t, forte, poi) {
 }
 /* Etichetta accanto al numero: in evidenza quando il livello va messo dalla maniglia */
 function livello(t, mano) { $('lnome').textContent = t; $('liv').classList.toggle('mano', !!mano); if (S) S.livT = performance.now(); }
-function bip(f) {
+function bip(f, dopo = 0) {
   if (!suono) return;
   const o = suono.createOscillator(), g = suono.createGain(); o.frequency.value = f; g.gain.value = .12;
-  o.connect(g).connect(suono.destination); o.start(); o.stop(suono.currentTime + .14);
+  o.connect(g).connect(suono.destination); o.start(suono.currentTime + dopo); o.stop(suono.currentTime + dopo + .14);
+}
+/* Voce del telefono. Risponde falso se non può parlare italiano */
+let frase = null;
+function parla(t) {
+  const v = window.speechSynthesis; if (!pref.voce || !v) return false;
+  const tutte = v.getVoices(), it = tutte.filter(x => /^it/i.test(x.lang)); if (tutte.length && !it.length) return false;
+  if (v.speaking || v.pending) v.cancel();
+  frase = new SpeechSynthesisUtterance(t); frase.lang = 'it-IT'; const x = it.find(y => y.localService) || it[0]; if (x) frase.voice = x; v.speak(frase); return true;
+}
+const zitto = () => { if (window.speechSynthesis) speechSynthesis.cancel(); };
+if (window.speechSynthesis) speechSynthesis.getVoices();
+const annuncio = f => nomeFase(f) + (f.liv ? ', livello ' + f.liv : '');
+
+/* ---------- Consigli su ritmo e battiti ----------
+   I battiti seguono lo sforzo in ritardo: si guardano solo nelle fasi di almeno 3 minuti e dopo i primi 90 secondi.
+   Un consiglio al minuto al massimo. Il livello non cambia mai da solo per questo. */
+const CONSIGLI = { ritmo: ['Aumenta il ritmo', 'ritmo'], spingi: ['Spingi di più', 'battiti'], livello: ['Un livello in più', ''], piano: ['Rallenta un po\'', 'battiti'] };
+function togliConsiglio() { $('consiglio').textContent = ''; delete $('num').dataset.su; if (S) S.guida.vistoT = 0; }
+function consiglio(k) {
+  const [t, su] = CONSIGLI[k], g = S.guida; $('consiglio').textContent = t; $('num').dataset.su = su;
+  Object.assign(g, { da: 0, vistoT: performance.now(), lento: 0, basso: 0, alto: 0 });
+  const sale = k !== 'piano'; bip(sale ? 440 : 587); bip(sale ? 587 : 440, .17); parla(k === 'livello' ? 'Prova un livello in più' : t);
+}
+function consiglia(dt, attivo) {
+  const f = S.fasi[S.k], g = S.guida, h = dati.hr, q = limiti(f), quieta = calma(f);
+  if (g.k !== S.k) { Object.assign(g, { k: S.k, lento: 0, basso: 0, alto: 0, passi: 0 }); togliConsiglio(); }
+  g.da += dt; if (!pref.consigli || S.libero || !attivo) { g.lento = g.basso = g.alto = 0; return; }
+  const guarda = h && q && f.sec >= 180 && S.t >= 90, troppo = h && q && h > q[1] + 2, lento = !quieta && !troppo && S.liscio < f.spm - 2, corta = f.sec < 60;
+  g.lento = lento && S.t > (corta ? 5 : 8) ? g.lento + dt : 0;
+  g.basso = guarda && !quieta && !lento && h < q[0] - 2 ? g.basso + dt : 0;
+  g.alto = guarda && troppo ? g.alto + dt : 0;
+  if (guarda && h >= q[0]) g.passi = 0;
+  if (g.da < 60 || S.avvisoT || f.sec - S.t < (corta ? 11 : 15)) return;
+  if (g.alto >= 30) consiglio('piano');
+  else if (g.lento >= (corta ? 6 : 10)) consiglio('ritmo');
+  else if (g.passi < 2 && g.basso >= (g.passi ? 60 : 30)) consiglio(g.passi++ ? 'livello' : 'spingi');
 }
 async function schermoAcceso() { try { blocco = await navigator.wakeLock.request('screen'); } catch (_) {} }
 document.addEventListener('visibilitychange', () => { if (S && !document.hidden) schermoAcceso(); });
@@ -919,7 +988,8 @@ document.addEventListener('visibilitychange', () => { if (S && !document.hidden)
 function inizia(finto) {
   if (!finto && !(dati.base !== null)) { stato('Prima collega il vogatore e dai un colpo, oppure usa la prova senza vogatore.'); return; }
   Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 });
-  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], colpiFase: 0, ombra: null };
+  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], colpiFase: 0, ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
+  ricorda(finto); togliConsiglio(); dilloVoce();
   { const x = avversario(); if (pref.ombra !== 'no' && !S.libero) S.ombra = x ? ombraDa(x) : finto ? ombraFinta(S.fasi) : null; }
   $('ombra').hidden = !S.ombra; $('corso').classList.toggle('gara', !!S.ombra);
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
@@ -928,6 +998,7 @@ function inizia(finto) {
   $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
   scrollTo(0, 0); barre($('bar'), S.fasi); livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
+  parla(S.libero ? 'Inizia a remare' : 'Si parte: ' + annuncio(S.fasi[0]));
   schermoAcceso(); apriVideo(S);
   const fs = document.documentElement.requestFullscreen;
   if (fs) fs.call(document.documentElement).then(() => screen.orientation.lock('landscape')).catch(() => {});
@@ -951,14 +1022,16 @@ function passo() {
     if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); }
     if (!dati.finto && S.tot >= 60 && S.tot - S.bozzaT >= 15) { S.bozzaT = S.tot; scriviDati('vogatore-corso', riga(S, false)); }
     const resta = S.fasi[S.k].sec - S.t, poi = S.fasi[S.k + 1];
-    if (poi && prima > 10 && resta <= 10) avviso('Tra 10 secondi', true, poi);
+    if (poi && prima > 10 && resta <= 10) { avviso('Tra 10 secondi', true, poi); parla((S.fasi[S.k].sec < 60 ? '' : 'Tra 10 secondi: ') + annuncio(poi)); }
     if (!S.libero) for (const s of [3, 2, 1]) if (prima > s && resta <= s) bip(660);
     if (resta <= 0) {
       if (!poi) { finisci(true); return; }
       const f = S.fasi[S.k]; S.k++; S.t = -resta; bip(990); mandaLivello(); intermedio(f, ora);
     }
+    consiglia(dt, attivo);
   }
   if (S.avvisoT && S.partito && ora - S.avvisoT > 10000) { avviso(''); S.avvisoT = 0; }
+  if (S.guida.vistoT && ora - S.guida.vistoT > 10000) togliConsiglio();
   if (S.livT && ora - S.livT > 15000) { livello('Livello'); S.livT = 0; }
   gara(ora); guidaVideo(attivo, S.liscio, ora); disegna();
 }
@@ -976,7 +1049,7 @@ function disegna() {
   [...$('bar').children].forEach((e, i) => e.className = i < S.k ? 'fatta' : i === S.k ? 'ora' : '');
 }
 function finisci(completo) {
-  clearInterval(S.timer); const s = S; S = null;
+  clearInterval(S.timer); const s = S; S = null; if (completo === true) parla('Allenamento finito'); else zitto();
   const intero = completo === true && !s.saltato; $('esito').textContent = archivia(s, intero, dati.finto) + esitoGara(s, intero);
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
   try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } chiudi3D(); $('schermo').replaceChildren(); clearTimeout(tastiT);
@@ -996,7 +1069,9 @@ function finisci(completo) {
 }
 $('via').onclick = () => inizia(false);
 $('demo').onclick = () => inizia(true);
-$('pausa').onclick = () => { S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; disegna(); };
+$('pausa').onclick = () => { S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; if (S.pausa) { zitto(); togliConsiglio(); } disegna(); };
+function dilloVoce() { $('voce').textContent = pref.voce ? 'Voce: sì' : 'Voce: no'; }
+$('voce').onclick = () => { pref.voce = $('vocesi').checked = !pref.voce; salva(); dilloVoce(); if (pref.voce) parla('Voce attiva'); else zitto(); };
 $('audio').onclick = () => { muto = !muto; if (film) film.muted = muto; $('audio').textContent = muto ? 'Audio' : 'Muto'; if (ytPronto) muto ? yt.mute() : yt.unMute(); };
 $('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('corso').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
 $('stop').onclick = finisci;
@@ -1007,7 +1082,14 @@ function mostraTasti() { $('rema').classList.add('tasti'); clearTimeout(tastiT);
 $('rema').addEventListener('click', e => { if (!S) return; e.target.closest('#comandi') || !$('rema').classList.contains('tasti') ? mostraTasti() : nascondiTasti(); });
 $('rema').addEventListener('input', mostraTasti);
 document.addEventListener('keydown', () => { if (S) mostraTasti(); });
-$('nuovo').onclick = () => { $('fine').hidden = true; $('avvio').hidden = false; elencoVideo(); dilloSfida(); scrollTo(0, 0); };
+$('nuovo').onclick = () => { $('fine').hidden = true; $('avvio').hidden = false; elencoVideo(); dilloSfida(); dilloRifai(); scrollTo(0, 0); };
+
+/* ---------- App installabile ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+let invito = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); invito = e; $('installa').hidden = false; });
+addEventListener('appinstalled', () => { invito = null; $('installa').hidden = true; });
+$('installa').onclick = async () => { if (!invito) return; const x = invito; invito = null; $('installa').hidden = true; await x.prompt(); };
 </script>
 </body>
 </html>

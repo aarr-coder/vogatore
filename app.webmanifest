@@ -1,0 +1,17 @@
+{
+  "id": "app.html",
+  "name": "Vogatore",
+  "short_name": "Vogatore",
+  "description": "Allenamenti al vogatore con paesaggi, battiti e storico",
+  "lang": "it",
+  "start_url": "app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1113",
+  "theme_color": "#0e1113",
+  "icons": [
+    { "src": "icone/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
