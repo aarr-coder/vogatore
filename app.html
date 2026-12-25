@@ -128,139 +128,63 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
  #edtasti button{padding:0 14px}
 }
 
-/* ---------- Allenamento: video 16:9 a tutta altezza, dati nella striscia ----------
-   --u è un centesimo dell'altezza della striscia: tutto cresce insieme allo schermo. */
-#rema{height:100dvh;overflow:hidden;position:relative;display:grid;grid-template-columns:minmax(0,177.78dvh) minmax(45dvh,1fr);grid-template-rows:minmax(0,1fr);background:#000;padding:var(--sa) var(--sd) var(--sb) var(--ss)}
-#schermo{min-width:0;min-height:0;background:#000}
+/* ---------- Allenamento: tre zone ----------
+   A sinistra come stai andando (battiti, vogate), al centro lo scenario senza niente sopra, a destra che cosa fare (livello), in basso il profilo.
+   --u è un centesimo dell'altezza (in verticale, della larghezza): tutto cresce insieme allo schermo. */
+#rema{--sa:env(safe-area-inset-top);--sd:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--ss:env(safe-area-inset-left);
+ --u:min(1dvh,.5dvw);height:100dvh;overflow:hidden;position:relative;display:grid;background:var(--ink);cursor:pointer;padding:var(--sa) var(--sd) var(--sb) var(--ss);
+ grid-template-columns:calc(43*var(--u)) minmax(0,1fr) calc(43*var(--u));grid-template-rows:calc(12*var(--u)) minmax(0,1fr) auto;grid-template-areas:"io testa fai" "io video fai" "giu giu giu"}
+#schermo{grid-area:video;min-width:0;min-height:0;background:#000;border-radius:calc(2*var(--u));overflow:hidden}
 #schermo iframe,#schermo>div{width:100%;height:100%;border:0;display:block}
-#pan{position:relative;container-type:size;min-width:0;min-height:0;background:var(--ink)}
-#col{--u:min(1cqh,2.04cqw)}
-#col{height:100cqh;padding:calc(2*var(--u));display:grid;gap:calc(1.8*var(--u));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;cursor:pointer}
-#lastra{display:flex;flex-direction:column;min-width:0;min-height:0}
-#fnome{align-self:start;max-width:100%;padding:calc(1.1*var(--u)) calc(2.6*var(--u));border-radius:calc(4*var(--u));background:var(--c);color:var(--t);transition:background .5s;font-weight:700;font-size:calc(4.8*var(--u));line-height:1.15;font-stretch:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#ftempo{font-size:calc(19*var(--u));line-height:1}
-#ftempo[data-n="5"]{font-size:calc(14.6*var(--u));line-height:1.3}
-#ftempo[data-n="6"]{font-size:calc(12*var(--u));line-height:1.55}
-#liv{flex:1;display:flex;align-items:center;justify-content:space-between;min-height:0}
-#lnome{font-weight:700;font-size:calc(4.4*var(--u));line-height:1.1;font-stretch:85%;white-space:pre-line}
-#nl{font-size:calc(21*var(--u));line-height:.86}
-#liv.mano{background:var(--giallo);color:var(--ink);border-radius:calc(2.6*var(--u));padding:0 calc(1.8*var(--u))}
-#liv.mano #nl{font-size:calc(19*var(--u))}
-#num,#msg{height:calc(24*var(--u));margin:0;padding:0 calc(.8*var(--u))}
-#num{position:relative;display:grid;grid-template-columns:1fr 1.45fr;gap:calc(1.4*var(--u));align-content:center}
-#num small{display:block;font-weight:600;font-size:calc(3.8*var(--u));line-height:1.1;font-stretch:80%;white-space:nowrap;color:var(--testo2)}
-#num .num{font-size:calc(13*var(--u));line-height:1}
-#num .meta{margin:0;min-height:1.1em;font-weight:700;font-size:calc(5*var(--u));line-height:1.1;font-stretch:80%;white-space:nowrap;font-variant-numeric:tabular-nums}
-/* Consiglio: copre solo le etichette, i numeri restano visibili */
-#consiglio{position:absolute;left:0;right:0;top:0;margin:0;padding:0 calc(1.4*var(--u));background:var(--giallo);color:var(--ink);border-radius:calc(2*var(--u));font-weight:700;font-size:calc(4.7*var(--u));line-height:calc(6*var(--u));font-stretch:85%;white-space:nowrap}
-#consiglio:empty{display:none}
-#msg{align-content:center;font-weight:600;font-size:calc(4.4*var(--u));line-height:1.12;font-stretch:88%}
-#msg.lungo{font-size:calc(3.6*var(--u))}
-#msg b{display:block;font-weight:700;font-size:calc(6.6*var(--u));font-stretch:80%}
-#msg.forte{color:var(--giallo)}
-#msg:empty{display:none}#msg:not(:empty)+#num{display:none}
-#comandi{display:none;grid-template-rows:minmax(0,1fr) auto;gap:calc(1*var(--u));min-height:0}
-#tasti{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:calc(1.6*var(--u));min-height:0}
-#tasti button{min-height:0;padding:0;border-radius:calc(3*var(--u));background:#30373c;font-size:calc(4.5*var(--u));font-stretch:88%}
-#prova{font-weight:600;font-size:calc(3.8*var(--u));color:var(--testo2)}
-#prova input{min-height:calc(9*var(--u))}
-.tasti:not(.sopra) #col{grid-template-rows:auto minmax(0,1fr) auto}
-.tasti #comandi{display:grid}.tasti:not(.sopra) :is(#liv,#num,#msg){display:none!important}
-.tasti #prova:not([hidden]){display:block}.tasti.finto:not(.sopra) #corso{display:none}
-/* Profilo: grigio = fasi fatte, a colori = da fare. La fase attuale e la successiva sono ingrandite, le altre si stringono.
-   Sulla fase attuale: quanto manca e quanto dura */
-#corso{--hb:17}#corso.gara{--hb:10.5}
-#corso #tempi{display:flex;justify-content:space-between;align-items:baseline;white-space:nowrap;font-stretch:75%}#perc{font-size:calc(5*var(--u));line-height:.9}
-#bar{height:calc(var(--hb)*var(--u))}
-#bar i{transition:flex-grow .6s;border-radius:calc(.5*var(--u)) calc(.5*var(--u)) 0 0}
+#schermo video{width:100%;height:100%;object-fit:cover;display:block}
+#num{grid-area:io}#lastra{grid-area:fai}
+#num,#lastra{min-width:0;min-height:0;padding:calc(2.5*var(--u)) calc(3*var(--u));display:flex;flex-direction:column;justify-content:space-between}
+#rema .eti{display:flex;align-items:baseline;justify-content:space-between;font-weight:600;font-size:calc(6*var(--u));line-height:1.05;font-stretch:85%;color:#d8dfe3;white-space:nowrap}
+#rema .num{font-size:calc(27*var(--u));line-height:.9;font-stretch:76%;transition:color .4s}
+#num .freccia{font-size:calc(11*var(--u));line-height:.6;font-weight:700}
+#num .meta{margin:0;min-height:1em;font-weight:700;font-size:calc(7*var(--u));line-height:1;font-stretch:80%;white-space:nowrap;color:#d8dfe3;font-variant-numeric:tabular-nums}
+/* Freddo, giusto, caldo: controllati anche per il daltonismo protano. La freccia ripete quello che dice il colore */
+[data-come=su] :is(.num,.freccia){color:#4a9bff}[data-come=ok] .num{color:#3ddc97}[data-come=giu] :is(.num,.freccia){color:#ff5436}[data-come=attesa] .num{color:#9aa5ab}
+/* Livello: sempre in colore neutro. Etichetta gialla quando va messo dalla maniglia */
+#lnome{white-space:pre-line;line-height:1.1}#liv.mano #lnome{background:var(--giallo);color:var(--ink);border-radius:calc(2*var(--u));padding:calc(1*var(--u)) calc(2*var(--u));font-weight:700}
+#liv .num{display:block;font-size:calc(36*var(--u));line-height:.95}
+#liv.lampo .num{animation:lampo 1s steps(1) infinite}@keyframes lampo{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){#liv.lampo .num{animation:none;text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.08em}}
+#ftempo{display:none}.libero #ftempo{display:block;font-size:calc(17*var(--u))}
+#tempi{margin:0;display:flex;flex-direction:column;font-weight:600;font-size:calc(5.4*var(--u));line-height:1.15;font-stretch:80%;color:#d8dfe3;white-space:nowrap;font-variant-numeric:tabular-nums}
+#tempi b{color:#fff}#perc{font-size:calc(9*var(--u));line-height:1}
+/* Riga sopra lo scenario: fase, avvisi, consigli e distacco dall'ombra. Avvisi e consigli prendono il posto del nome della fase */
+#insegna{grid-area:testa;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:calc(2*var(--u));font-weight:700;font-size:calc(5.8*var(--u));line-height:1.05;font-stretch:85%;white-space:nowrap}
+#insegna>*{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;border-radius:calc(4*var(--u));padding:calc(1.5*var(--u)) calc(3*var(--u))}
+#fnome{background:var(--c);color:var(--t);transition:background .5s}
+#consiglio{background:var(--giallo);color:var(--ink)}
+#msg{background:#30373c}#msg.lungo{font-size:.78em;white-space:normal;padding-block:calc(.6*var(--u))}#msg.lungo~#ombra{display:none}#msg b{margin:0 .35em}#msg.forte{color:var(--giallo)}
+#insegna :is(#msg,#consiglio):empty,#insegna:has(#msg:not(:empty)) :is(#fnome,#consiglio),#insegna:has(#consiglio:not(:empty)) #fnome{display:none}
+#ombra{flex:none;margin-left:auto!important;background:var(--lastra);display:flex;gap:calc(2*var(--u))}#ombra[hidden]{display:none}#ombra.avanti b{color:var(--giallo)}
+/* Profilo: grigio = fasi fatte, a colori = da fare. La fase attuale e la successiva sono ingrandite, le altre si stringono */
+#giu{grid-area:giu;min-width:0;height:max(48px,calc(14*var(--u)));margin:calc(2*var(--u)) calc(-1*var(--sd)) calc(-1*var(--sb)) calc(-1*var(--ss));padding-bottom:var(--sb);box-sizing:content-box}
+#bar{height:100%}.libero #bar{display:none}
+#bar i{transition:flex-grow .6s;border-radius:calc(.8*var(--u)) calc(.8*var(--u)) 0 0}
 #bar i.fatta{background:var(--fatto)}
 /* Fase attuale: scuro quello che è fatto, chiaro quello che manca. Il testo cambia colore insieme al fondo */
-#bar i.ora{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 42%,var(--ink)) var(--avanza),var(--c) 0);min-height:calc(10*var(--u))}
-#fdur{height:100%;background:linear-gradient(90deg,#fff var(--avanza),var(--t) 0);-webkit-background-clip:text;background-clip:text;color:transparent;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;overflow:hidden;font-style:normal;font-weight:700;font-size:calc(5*var(--u));line-height:.95;font-stretch:72%;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
-#fpoi{display:none}
-#fdur span{font-size:calc(4.2*var(--u));line-height:1.13}
-#rema.gara:not(.sopra) #fdur span{display:none}#rema.gara:not(.sopra) #bar i.ora{min-height:calc(5.4*var(--u))}
-#corso p{margin:calc(1*var(--u)) calc(.8*var(--u)) 0;font-weight:600;font-size:calc(4*var(--u));line-height:1.1;color:var(--testo2);font-variant-numeric:tabular-nums}
-#corso p b{color:#fff}
-#corso #ombra{display:flex;justify-content:space-between;gap:calc(1*var(--u));white-space:nowrap;font-stretch:80%;color:#fff}#corso #ombra[hidden]{display:none}#omdist{min-width:0;overflow:hidden;text-overflow:ellipsis}#ombra.avanti b{color:var(--giallo)}
-@media (orientation:portrait){#rema{grid-template-columns:minmax(0,1fr);grid-template-rows:56.25vw minmax(0,1fr)}}
-/* Paesaggi e video dal telefono: schermo intero con i dati sopra */
-#rema{--sa:env(safe-area-inset-top);--sd:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--ss:env(safe-area-inset-left)}
-#rema.sopra{display:block}
-.sopra #schermo{position:absolute;inset:0}
-.sopra #schermo video{width:100%;height:100%;object-fit:cover;display:block}
-/* Panorama: --u è un centesimo dell'altezza (in verticale, della larghezza). Etichette in alto, dati in basso, profilo sul fondo */
-.sopra #pan{position:absolute;inset:var(--sa) var(--sd) var(--sb) var(--ss);background:none}
-.sopra #col{--u:min(1cqh,.45cqw);display:block;padding:0;height:100%}
-.sopra #col::before{content:"";position:absolute;inset:auto calc(-1*var(--sd)) calc(-1*var(--sb)) calc(-1*var(--ss));height:calc(48*var(--u));background:linear-gradient(transparent,rgba(10,13,15,.8) 36%,rgba(10,13,15,.95));pointer-events:none}
-.sopra :is(#fnome,#ftempo,#liv,#num>div,#tempi,#bar,#msg,#consiglio,#ombra,#comandi){position:absolute}
-.sopra #num{position:static;display:block;height:auto;padding:0}.sopra #msg:not(:empty)+#num{display:block}.sopra #msg:not(:empty)+#num #consiglio{display:none}
-.sopra #fnome{left:calc(4*var(--u));top:calc(4*var(--u));max-width:calc(62*var(--u));font-size:calc(5.4*var(--u));padding:calc(1.6*var(--u)) calc(3.8*var(--u))}
-.sopra #ftempo{left:calc(4*var(--u));bottom:calc(10*var(--u));font-size:calc(23.5*var(--u));line-height:.9}
-.sopra #ftempo:is([data-n="6"],[data-n="7"]){font-size:calc(17*var(--u));line-height:1.1}
-.sopra #liv{left:calc(63*var(--u));bottom:calc(9.6*var(--u));display:block}
-.sopra #lnome,.sopra #num small{display:block;font-size:calc(4.2*var(--u));line-height:1.15;font-weight:600;font-stretch:85%;color:#d8dfe3;white-space:nowrap}
-.sopra #nl,.sopra #liv.mano #nl,.sopra #num .num{display:block;font-size:calc(17*var(--u));line-height:1}
-.sopra #liv.mano{margin:0;padding:calc(1*var(--u)) calc(3*var(--u)) 0;transform:translate(calc(-3*var(--u)),calc(.6*var(--u)))}.sopra #liv.mano #lnome{color:var(--ink);font-weight:700}
-.sopra #num>div{bottom:calc(9.6*var(--u));display:grid;grid-template-columns:auto auto;align-items:baseline;justify-content:start;column-gap:calc(1.8*var(--u))}
-.sopra #num>div:nth-of-type(1){left:calc(95*var(--u))}.sopra #num>div:nth-of-type(2){left:calc(139*var(--u))}
-.sopra #num small{grid-column:1/-1}.sopra #num .meta{font-size:calc(6.2*var(--u));min-height:0}
-.sopra #tempi{right:calc(4*var(--u));bottom:calc(10.6*var(--u));margin:0;flex-direction:column;align-items:flex-end;font-size:calc(4.2*var(--u));color:#d8dfe3}
-.sopra #perc{align-self:flex-end;letter-spacing:-.02em;font-size:calc(10.5*var(--u));line-height:1;font-stretch:80%}
-.sopra #bar{left:calc(-1*var(--ss));right:calc(-1*var(--sd));bottom:0;height:calc(8.8*var(--u))}.sopra #bar i.ora{min-height:100%}.sopra #bar i:has(#fpoi){min-height:72%}
-.sopra #fdur{flex-wrap:nowrap;align-items:center;gap:.25em;font-size:calc(5*var(--u))}.sopra.gara #fdur span,.sopra #fdur span{display:inline;font-size:1em;line-height:1}
-.sopra #fpoi{height:100%;padding:0 calc(.6*var(--u));display:grid;align-content:center;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--t);font-weight:700;font-style:normal;font-size:calc(4.6*var(--u));line-height:1;font-stretch:78%}
-.sopra #msg,.sopra #consiglio{left:50%;right:auto;transform:translateX(-50%);top:calc(4*var(--u));bottom:auto;width:max-content;max-width:calc(94*var(--u));height:auto;padding:calc(2*var(--u)) calc(4.5*var(--u));border-radius:calc(5*var(--u));font-size:calc(5.8*var(--u));line-height:1.15;text-align:center;white-space:normal}
-.sopra #msg{background:rgba(14,17,19,.82)}.sopra #msg.lungo{font-size:calc(4.8*var(--u))}.sopra #msg b{display:inline;font-size:1em;margin:0 .35em}
-.sopra.gara #msg,.sopra.gara #consiglio{top:calc(18*var(--u))}
-.sopra #corso #ombra{right:calc(4*var(--u));top:calc(4*var(--u));margin:0;gap:calc(2*var(--u));padding:calc(1.6*var(--u)) calc(3.4*var(--u));border-radius:calc(5*var(--u));background:rgba(14,17,19,.8);font-size:calc(5*var(--u))}
-.sopra #comandi{left:calc(4*var(--u));right:calc(4*var(--u));bottom:calc(43*var(--u));grid-template-rows:auto auto;gap:calc(2*var(--u))}
-.sopra #tasti{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(2*var(--u))}
-.sopra #tasti button{min-height:max(48px,calc(14*var(--u)));background:rgba(29,34,38,.94);font-size:calc(5.4*var(--u))}
-.sopra #prova{order:-1;padding:calc(1*var(--u)) calc(3*var(--u));background:rgba(14,17,19,.82);border-radius:calc(4*var(--u));font-size:calc(4.2*var(--u))}
-.sopra.tasti #prova:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(3*var(--u))}
-/* Battiti sul bordo, dal lato della fotocamera: tacca gialla = battiti, zona bianca = obiettivo della fase */
-#cuore{display:none}
-.sopra #cuore:not([hidden]){--fuori:min(var(--ss),calc(2*var(--u)));display:block;position:absolute;pointer-events:none;left:calc(-1*var(--fuori));width:max(calc(var(--fuori) + 1.5*var(--u)),calc(2.4*var(--u)));top:calc(6*var(--u));bottom:calc(12*var(--u));border-radius:var(--u);background:rgba(10,13,15,.72)}
-.sopra #cuore.destra:not([hidden]){--fuori:min(var(--sd),calc(2*var(--u)));left:auto;right:calc(-1*var(--fuori))}
-#cuore i{position:absolute;left:0;right:0}
-#czona{border-radius:var(--u);background:rgba(255,255,255,.5);transition:bottom .6s,height .6s}#cuore.dentro #czona{background:#3ddc97}
-#ctacca{height:calc(3*var(--u));margin-bottom:calc(-1.5*var(--u));border-radius:calc(.6*var(--u));background:var(--giallo);box-shadow:0 0 0 calc(.5*var(--u)) #0a0d0f;transition:bottom .6s}
-@media (prefers-reduced-motion:reduce){#cuore i{transition:none}}
-/* In orizzontale due colonne ai lati, il centro resta libero per la barca: livello e tempo a sinistra; colpi, battiti e avanzamento a destra */
-@media (orientation:landscape){
- .sopra #col::before{height:calc(88*var(--u));background:linear-gradient(90deg,rgba(10,13,15,.88) calc(var(--ss) + 42*var(--u)),transparent calc(var(--ss) + 74*var(--u)),transparent calc(100% - var(--sd) - 64*var(--u)),rgba(10,13,15,.88) calc(100% - var(--sd) - 38*var(--u)));-webkit-mask-image:linear-gradient(transparent,#000 27%);mask-image:linear-gradient(transparent,#000 27%)}
- .sopra #liv{left:calc(4.6*var(--u));bottom:calc(35*var(--u))}
- .sopra #cuore:not([hidden]):not(.destra)~#lastra #liv.mano{transform:translate(0,calc(.6*var(--u)))}
- .sopra #num>div:nth-of-type(n){left:calc(100cqw - 43*var(--u))}.sopra #num>div:nth-of-type(1){bottom:calc(43*var(--u))}.sopra #num>div:nth-of-type(2){bottom:calc(18.5*var(--u))}
- .sopra #num small{grid-column:1}.sopra #num .meta{grid-column:2;grid-row:1;font-size:calc(5.4*var(--u))}.sopra #num .num{grid-column:1/-1}.sopra #num>div{column-gap:calc(1.2*var(--u))}
- .sopra #tempi{left:calc(100cqw - 43*var(--u));bottom:calc(10.6*var(--u));flex-direction:row;align-items:baseline}.sopra #perc{align-self:auto;font-size:calc(7*var(--u))}
- .sopra #comandi{left:calc(58*var(--u));right:calc(48*var(--u));bottom:calc(13*var(--u))}.sopra #tasti button{font-size:calc(5*var(--u))}
-}
+#bar i.ora{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 42%,var(--ink)) var(--avanza),var(--c) 0);min-height:100%}#bar i:has(#fpoi){min-height:72%}
+#fdur{height:100%;background:linear-gradient(90deg,#fff var(--avanza),var(--t) 0);-webkit-background-clip:text;background-clip:text;color:transparent;display:flex;justify-content:center;align-items:center;gap:.25em;overflow:hidden;font-style:normal;font-weight:700;font-size:calc(9*var(--u));line-height:1;font-stretch:76%;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+#fdur span{font-size:.75em}
+#fpoi{height:100%;padding:0 calc(.6*var(--u));display:grid;align-content:center;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--t);font-weight:700;font-style:normal;font-size:calc(6.4*var(--u));line-height:1;font-stretch:78%}
+/* Un tocco: i pulsanti prendono il posto del profilo, i numeri restano */
+#comandi{display:none;height:100%;gap:calc(1.5*var(--u));align-items:stretch;padding:0 calc(var(--sd) + 1*var(--u)) 0 calc(var(--ss) + 1*var(--u))}.tasti #comandi{display:flex}.tasti #bar{display:none}
+#tasti{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(1.5*var(--u))}
+#tasti button{min-height:0;padding:0 4px;border-radius:calc(3*var(--u));background:#30373c;font-size:max(15px,calc(5*var(--u)));font-stretch:85%;white-space:nowrap}
+#prova{flex:0 0 26%;font-weight:600;font-size:13px;line-height:1;color:var(--testo2);display:grid;align-content:center}#prova[hidden]{display:none}#prova input{min-height:30px}
 @media (orientation:portrait){
- .paesaggio #schermo{bottom:30dvh}
- .sopra #cuore:not([hidden]){bottom:calc(60*var(--u))}
- .sopra #col{--u:min(1cqw,.5cqh)}.sopra #col::before{height:calc(102*var(--u));background:linear-gradient(transparent,rgba(10,13,15,.9) 34%,var(--ink) 62%)}
- .sopra #ftempo{bottom:calc(60*var(--u));font-size:calc(32*var(--u))}.sopra #ftempo[data-n="5"]{font-size:calc(26*var(--u))}
- .sopra #liv{left:auto;right:calc(4*var(--u));bottom:calc(59*var(--u));text-align:right}.sopra #nl,.sopra #liv.mano #nl{font-size:calc(25*var(--u))}.sopra #liv.mano{transform:none}
- .sopra #num>div{bottom:calc(31*var(--u));grid-template-columns:auto auto}.sopra #num>div:nth-of-type(1){left:calc(5*var(--u))}.sopra #num>div:nth-of-type(2){left:calc(47*var(--u))}
- .sopra #num small{grid-column:1}.sopra #num .meta{grid-column:2;grid-row:1;font-size:calc(5.4*var(--u))}.sopra #num .num{grid-column:1/-1;font-size:calc(19*var(--u))}.sopra #num small{font-size:calc(4.6*var(--u))}
- .sopra #tempi{left:calc(5*var(--u));right:calc(5*var(--u));bottom:calc(4*var(--u));flex-direction:row;align-items:baseline;font-size:calc(5*var(--u))}.sopra #perc{font-size:calc(6.4*var(--u))}
- .sopra #bar{left:calc(4*var(--u));right:calc(4*var(--u));bottom:calc(13*var(--u));height:calc(14*var(--u))}
- .sopra #msg,.sopra #consiglio,.sopra.gara #msg,.sopra.gara #consiglio{top:calc(18*var(--u))}
- .sopra #corso #ombra{max-width:calc(48*var(--u));font-size:calc(4.6*var(--u))}.sopra #ombra:not(.nota) #omvog{display:none}.sopra #fpoi{font-size:calc(3.7*var(--u));font-stretch:75%}.sopra #fnome{max-width:calc(46*var(--u));font-size:calc(5*var(--u))}
- .sopra #comandi{bottom:calc(100*var(--u))}.sopra #tasti{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto}
+ #rema{--u:min(1dvw,.56dvh);grid-template-columns:1.25fr 1fr;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"testa testa" "video video" "io fai" "giu giu"}
+ #insegna{padding:calc(2*var(--u)) calc(3*var(--u));min-height:calc(14*var(--u))}#schermo{border-radius:0}#ombra:not(.nota) #omvog{display:none}
+ #num,#lastra{gap:calc(4*var(--u));padding:calc(4*var(--u))}#rema .num{font-size:calc(29*var(--u))}#liv .num{font-size:calc(38*var(--u))!important}
+ #giu{height:max(52px,calc(16*var(--u)));margin-top:0}.tasti #giu{height:auto}.tasti #comandi{flex-direction:column;padding:0 calc(2*var(--u)) calc(2*var(--u))}#tasti{display:flex;flex-wrap:wrap}#tasti button{flex:1 1 30%;height:48px}#fpoi{font-size:calc(5*var(--u));font-stretch:75%}#fdur{font-size:calc(7.6*var(--u))}
 }
+/* Il player di YouTube ha bisogno di larghezza: su schermi stretti e bassi i lati si stringono un po' */
+@media (orientation:landscape) and (max-width:700px){#rema{grid-template-columns:calc(41*var(--u)) minmax(0,1fr) calc(41*var(--u))}#num,#lastra{padding-inline:calc(2*var(--u))}}
 #schermo .preparo{margin:0;height:100%;display:grid;place-content:center;font-weight:600;color:var(--testo2)}
-
-/* Freddo, giusto, caldo: distinguibili anche con daltonismo protano */
-:is([data-come=su],[data-come=freddo]) :is(.num,.meta){color:#4a9bff}[data-come=ok] :is(.num,.meta){color:#3ddc97}[data-come=giu] :is(.num,.meta){color:#ff7a1a}
-/* Nel panorama il tempo della fase sta solo sul profilo; in Libero, senza profilo, resta grande */
-.sopra:not(.libero) #ftempo{display:none}
-.sopra:not(.libero) #liv{left:calc(4.6*var(--u));right:auto;text-align:left;bottom:calc(10.5*var(--u))}
-.sopra:not(.libero) #liv :is(#nl,#nl:is(*)){font-size:calc(27*var(--u));line-height:.92}.sopra:not(.libero) #liv #lnome{font-size:calc(5.6*var(--u))}
-.sopra:not(.libero) #fdur{font-size:calc(6*var(--u))}
-@media (orientation:portrait){.sopra:not(.libero) #liv{bottom:calc(60*var(--u))}.sopra:not(.libero) #fdur{font-size:calc(5.2*var(--u))}}
 
 /* ---------- Viaggio ---------- */
 #viaggiop{max-width:1000px;margin:auto;padding:12px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
@@ -283,6 +207,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #stat h1{margin:0;font-size:22px;line-height:1.2}#stat h2{margin:20px 0 4px;font-size:18px}#stat p{margin:4px 0;color:var(--testo2)}#stat [hidden]{display:none}
 #sanum{margin:12px 0;display:flex;flex-wrap:wrap;gap:10px 32px}#sanum dt{font-size:14px;color:var(--testo2)}#sanum dd{margin:0;font-size:34px;line-height:1.1}
 #sagraf{display:block;width:100%;touch-action:pan-y;font-family:inherit}#saora{min-height:1.5em}
+#sasoste ul{margin:4px 0;padding:0;list-style:none}#sasoste li{padding:4px 0}
 #satab table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#satab th{font-size:14px;font-weight:500;color:var(--testo2)}
 #satab th,#satab td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--lastra)}#satab :is(th,td):first-child{text-align:left;padding-left:0}#satab small{color:var(--testo2);font-size:14px;white-space:nowrap}
 #satab i{display:inline-block;width:10px;height:18px;margin-right:8px;border-radius:3px;background:var(--c);vertical-align:-3px}
@@ -396,25 +321,21 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 
 <main id="rema" hidden>
 <div id="schermo"></div>
-<section id="pan" aria-label="Dati dell'allenamento"><div id="col">
-<div id="cuore" aria-hidden="true" hidden><i id="czona"></i><i id="ctacca"></i></div>
-<div id="lastra">
-<div id="fnome"></div>
+<div id="insegna"><div id="fnome"></div><p id="msg" role="status"></p><p id="consiglio" role="status"></p><p id="ombra" hidden><b id="omdist"></b><span id="omvog"></span></p></div>
+<section id="num" aria-label="Come stai andando">
+<div><div class="eti">Battiti<span class="freccia" aria-hidden="true"></span></div><div class="num" id="nb"></div><p class="meta" id="nbm"></p></div>
+<div><div class="eti">Vogate/min<span class="freccia" aria-hidden="true"></span></div><div class="num" id="ns"></div><p class="meta" id="nsm"></p></div>
+</section>
+<section id="lastra" aria-label="Livello e tempo">
+<div id="liv" role="status"><span class="eti" id="lnome"></span><b class="num" id="nl"></b></div>
 <div class="num" id="ftempo"></div>
-<div id="liv" role="status"><span id="lnome"></span><b class="num" id="nl"></b></div>
-</div>
-<p id="msg" role="status"></p>
-<div id="num">
-<p id="consiglio" role="status"></p>
-<div><small>Colpi/min</small><div class="num" id="ns"></div><p class="meta" id="nsm"></p></div>
-<div><small>Battiti</small><div class="num" id="nb"></div><p class="meta" id="nbm"></p></div>
-</div>
+<p id="tempi"><b id="perc"></b><span><b id="nt"></b> <span id="ntd"></span></span></p>
+</section>
+<div id="giu"><div class="barre" id="bar" aria-hidden="true"></div>
 <div id="comandi">
-<div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="voce"></button><button id="stop">Fine</button></div>
 <div id="prova" hidden><label for="finto">Ritmo di prova</label><input type="range" id="finto" min="0" max="36" value="20"></div>
-</div>
-<div id="corso"><div class="barre" id="bar" aria-hidden="true"></div><p id="tempi"><span><b id="nt"></b> <span id="ntd"></span></span><b id="perc"></b></p><p id="ombra" hidden><b id="omdist"></b><span id="omvog"></span></p></div>
-</div></section>
+<div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="voce"></button><button id="stop">Fine</button></div>
+</div></div>
 </main>
 
 <main id="fine" hidden>
@@ -430,6 +351,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <dl id="sanum"></dl>
 <p id="saprima"></p>
 <section id="saht"><h2>Battiti</h2><p id="saora" role="status"></p><svg id="sagraf" role="img"></svg></section>
+<section id="sasoste"><h2>Interruzioni</h2><ul></ul></section>
 <h2>Fase per fase</h2>
 <div id="satab"></div>
 </main>
@@ -758,16 +680,18 @@ $('edsalva').onclick = () => {
    Una riga per allenamento: d inizio (ms), n nome, t secondi, v vogate, a secondi remati, m e x battiti medi e massimi,
    l livello previsto più alto, f completato senza saltare fasi, o vogate in ogni tratto di 10 secondi,
    g impronta di durate e livelli (per la gara contro l'ombra), h battiti medi ogni 10 secondi, p fasi remate (vedi tratto),
-   z secondi sotto, dentro e sopra la zona dei battiti. Resta solo sul telefono. */
+   z secondi sotto, dentro e sopra la zona dei battiti, s interruzioni (vedi SOSTE). I campi più recenti possono mancare. Resta solo sul telefono. */
 const leggi = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
 const scriviDati = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); return true; } catch (_) { return false; } };
 const num = (x, max) => typeof x === 'number' && isFinite(x) && x >= 0 && x <= max;
+const SOSTE = ['pausa', 'fermo, nessuna vogata', 'vogatore senza dati', 'fascia senza dati', 'app in secondo piano'];
 const rigaOk = x => !!x && num(x.d, 1e14) && x.d > 0 && typeof x.n === 'string' && num(x.t, 86400) && num(x.v, 1e5) && num(x.a, 86400) && num(x.m, 260) && num(x.x, 260) && num(x.l, 16);
 const pulita = x => {
   const y = { d: x.d, n: x.n.slice(0, 40), t: x.t, v: x.v, a: x.a, m: x.m, x: x.x, l: x.l, f: !!x.f };
   if (typeof x.g === 'string' && /^[a-z0-9]{1,16}$/.test(x.g) && Array.isArray(x.o) && x.o.length && x.o.length <= 1440 && x.o.every(n => Number.isInteger(n) && n >= 0 && n <= 60)) { y.g = x.g; y.o = [...x.o]; }
   const interi = (l, n, max) => Array.isArray(l) && l.length <= n && l.every(q => Number.isInteger(q) && q >= 0 && q <= max);
   if (interi(x.h, 8640, 260) && x.h.some(Boolean)) y.h = [...x.h];
+  if (Array.isArray(x.s) && x.s.length <= 200) { const l = x.s.filter(q => interi(q, 3, 86400) && q.length === 3 && q[1] < SOSTE.length); if (l.length) y.s = l.map(q => [...q]); }
   if (interi(x.z, 3, 86400) && x.z.length === 3 && x.z.some(Boolean)) y.z = [...x.z];
   if (Array.isArray(x.p) && x.p.length && x.p.length <= 200 && x.p.every(q => Array.isArray(q) && q.length === 8 && typeof q[0] === 'string' && interi(q.slice(1), 7, 1e5))) y.p = x.p.map(q => [q[0].slice(0, 40), ...q.slice(1)]);
   return y;
@@ -777,7 +701,7 @@ const salvaStorico = () => scriviDati('vogatore-storico', storico);
 /* Statistiche: ogni fase remata diventa [nome, secondi, livello, ritmo chiesto, vogate, battiti medi, battiti da e a cui puntare] */
 const tratto = s => { const f = s.fasi[s.k], z = limiti(f) || [0, 0], q = s.tr; return [f.nome.slice(0, 40), Math.round(q.t), f.liv || 0, s.libero ? 0 : f.spm, dati.colpi - q.c, q.n ? Math.round(q.h / q.n) : 0, ...z]; };
 function chiudiTratto(s) { if (s.tr.t >= 1) s.tratti.push(tratto(s)); s.tr = { t: 0, c: dati.colpi, h: 0, n: 0 }; }
-const riga = (s, f) => ({ h: s.fc, p: s.tr.t >= 1 ? [...s.tratti, tratto(s)] : s.tratti, z: s.inZona.map(Math.round), d: s.inizio, n: s.nome, t: Math.round(s.tot), v: dati.colpi, a: Math.round(s.attivoT), m: s.hrT ? Math.round(s.hrS / s.hrT) : 0, x: s.hrM, l: Math.max(0, ...s.fasi.map(q => q.liv || 0)), f, ...(s.libero ? {} : { g: impronta(s.fasi), o: s.via.map((n, i) => n - (i ? s.via[i - 1] : 0)) }) });
+const riga = (s, f) => ({ h: s.fc, p: s.tr.t >= 1 ? [...s.tratti, tratto(s)] : s.tratti, z: s.inZona.map(Math.round), s: soste(s), d: s.inizio, n: s.nome, t: Math.round(s.tot), v: dati.colpi, a: Math.round(s.attivoT), m: s.hrT ? Math.round(s.hrS / s.hrT) : 0, x: s.hrM, l: Math.max(0, ...s.fasi.map(q => q.liv || 0)), f, ...(s.libero ? {} : { g: impronta(s.fasi), o: s.via.map((n, i) => n - (i ? s.via[i - 1] : 0)) }) });
 /* Se Chrome si chiude durante un allenamento, l'ultimo salvataggio provvisorio entra nello storico */
 { const c = leggi('vogatore-corso'); if (rigaOk(c) && c.t >= 60 && !storico.some(x => x.d === c.d)) { storico.unshift(pulita(c)); salvaStorico(); } try { localStorage.removeItem('vogatore-corso'); } catch (_) {} }
 
@@ -1018,6 +942,7 @@ function disegnaStat() {
   $('sanum').replaceChildren(...v.map(([a, b]) => { const g = crea('div'); g.append(crea('dt', a), crea('dd', b, 'num')); return g; }));
   const y = x.f && x.g && storico.find(o => o.f && o.g === x.g && o.d < x.d), n = y ? x.v - y.v : 0, m = y && x.m && y.m ? x.m - y.m : null;
   $('saprima').hidden = !y; if (y) $('saprima').textContent = 'Rispetto al ' + giorno(y.d) + ': ' + (n ? conta(n, true) : 'stesse vogate') + (m === null ? '.' : m ? ', ' + segno(m) + ' battiti medi.' : ', stessi battiti medi.');
+  $('sasoste').hidden = !x.s; $('sasoste').lastChild.replaceChildren(...(x.s || []).map(q => crea('li', 'A ' + mmss(q[0]) + ': ' + SOSTE[q[1]] + ', ' + (q[2] < 60 ? q[2] + ' secondi' : mmss(q[2]) + ' minuti'))));
   $('saht').hidden = !x.h; graficoBattiti(x);
   const t = crea('table'), testa = crea('tr'), con = !!x.m; testa.append(...['Fase', 'Durata', 'Livello', 'Colpi/min', ...(con ? ['Battiti'] : [])].map(a => crea('th', a))); t.append(testa);
   (x.p || []).forEach(p => {
@@ -1036,9 +961,10 @@ function graficoBattiti(x) {
   let t = 0; (x.p || []).forEach(p => { const a = X(t), b = X(t += p[1]), w = Math.max(1, b - a - (b - a > 5 ? 2 : 0)); if (p[6]) e('rect', { x: a, y: Y(p[7]), width: w, height: Y(p[6]) - Y(p[7]), rx: 3, fill: '#fff', opacity: .17 }); const r = e('rect', { x: a, y: giu + 6, width: w, height: 8, rx: 2 }); r.dataset.z = zona(p[2]); r.style.fill = 'var(--c)'; });
   const passo = max - min > 60 ? 20 : 10; for (let b = Math.ceil(min / passo) * passo; b <= max; b += passo) { e('line', { x1: sx, x2: dx, y1: Y(b), y2: Y(b), stroke: '#fff', opacity: .12 }); e('text', { x: sx - 6, y: Y(b) + 4, 'text-anchor': 'end', fill: '#b9c2c7', 'font-size': 13 }, b); }
   const salto = [1, 2, 5, 10, 15, 30, 60].find(q => T / 60 / q <= 7) || 120; for (let q = 0; q * 60 <= T; q += salto) e('text', { x: X(q * 60), y: A - 3, 'text-anchor': !q ? 'start' : X(q * 60) > dx - 12 ? 'end' : 'middle', fill: '#b9c2c7', 'font-size': 13 }, q + (q ? '' : ' min'));
+  (x.s || []).forEach(q => e('line', { x1: X(Math.min(T, q[0])), x2: X(Math.min(T, q[0])), y1: su, y2: giu, stroke: '#fff', 'stroke-width': 1.5, 'stroke-dasharray': '3 4', opacity: .6 }));
   let d = '', giuPenna = false; x.h.forEach((b, i) => { if (!b) { giuPenna = false; return; } d += (giuPenna ? 'L' : 'M') + X(i * 10 + 5).toFixed(1) + ' ' + Y(b).toFixed(1); giuPenna = true; });
   e('path', { d, fill: 'none', stroke: '#ffd91f', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
-  const asta = e('line', { y1: su, y2: giu, stroke: '#fff', opacity: 0 }), punto = e('circle', { r: 5, fill: '#ffd91f', stroke: '#0e1113', 'stroke-width': 2, opacity: 0 }), base = fasce.length ? 'Fascia chiara: i battiti a cui puntare. Tocca il grafico per leggere un punto.' : 'Tocca il grafico per leggere un punto.';
+  const asta = e('line', { y1: su, y2: giu, stroke: '#fff', opacity: 0 }), punto = e('circle', { r: 5, fill: '#ffd91f', stroke: '#0e1113', 'stroke-width': 2, opacity: 0 }); let base = fasce.length ? 'Fascia chiara: i battiti a cui puntare. Tocca il grafico per leggere un punto.' : 'Tocca il grafico per leggere un punto.'; if (x.s) base += ' Linee tratteggiate: interruzioni.';
   $('saora').textContent = base;
   m.onpointerdown = m.onpointermove = v => {
     const q = m.getBoundingClientRect(), i = Math.min(x.h.length - 1, Math.max(0, Math.floor(((v.clientX - q.left) / q.width * L - sx) / (dx - sx) * T / 10))), b = x.h[i]; if (!b) return;
@@ -1084,7 +1010,7 @@ const stato = t => { $('stato').textContent = t; if (S) avviso(t); };
 function daVogatore(e) {
   let r; try { r = parseRower(e.target.value); } catch (_) { return; }
   if (dati.finto) return;
-  if (r.liv !== undefined) { dati.liv = r.liv; if (S && S.livChiesto && r.liv === S.livChiesto) { S.livChiesto = 0; livello('Livello\nimpostato'); } }
+  if (r.liv !== undefined) { dati.liv = r.liv; if (S && S.livChiesto && r.liv === S.livChiesto) { S.livChiesto = 0; livello('Livello'); } }
   if (r.spm === undefined) return;
   const ora = performance.now();
   if (dati.base !== null && r.colpi !== dati.base) {
@@ -1092,7 +1018,7 @@ function daVogatore(e) {
     if (d > 0 && d < 20) dati.colpi += d;
     dati.ultimo = ora;
   }
-  dati.base = r.colpi; dati.spm = r.spm;
+  dati.base = r.colpi; dati.spm = r.spm; dati.arrivo = ora;
 }
 function daFascia(e) { const v = e.target.value; dati.hr = v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1); dati.hrT = performance.now(); }
 
@@ -1149,8 +1075,8 @@ function scrivi(k, bytes) {
    Comando: due byte, livello x 10 (provato sul Merach R15 Pro) */
 function mandaLivello() {
   const n = S && S.fasi[S.k].liv; if (!n) { if (S) S.livChiesto = 0; return; }
-  const aMano = () => livello('Metti\nlivello', true);
-  if (dati.finto) { pref.auto ? livello('Livello\nimpostato') : aMano(); return; }
+  const aMano = () => livello('Metti livello', true);
+  if (dati.finto) { pref.auto ? livello('Livello') : aMano(); return; }
   if (dati.liv === n) { S.livChiesto = 0; livello('Livello'); return; }
   S.livChiesto = n;
   if (!pref.auto || !cp) { aMano(); return; }
@@ -1291,7 +1217,7 @@ function avviso(t, forte, poi) {
   if (S) S.avvisoT = performance.now();
 }
 /* Etichetta accanto al numero: in evidenza quando il livello va messo dalla maniglia */
-function livello(t, mano) { $('lnome').textContent = t; $('liv').classList.toggle('mano', !!mano); if (S) S.livT = performance.now(); }
+function livello(t, mano) { if (S && S.lampo) S.lnome = t; else $('lnome').textContent = t; $('liv').classList.toggle('mano', !!mano); if (S) S.livT = performance.now(); }
 function bip(f, dopo = 0) {
   if (!suono) return;
   const o = suono.createOscillator(), g = suono.createGain(); o.frequency.value = f; g.gain.value = .12;
@@ -1336,27 +1262,39 @@ function consiglia(dt, attivo) {
 async function schermoAcceso() { try { blocco = await navigator.wakeLock.request('screen'); } catch (_) {} }
 document.addEventListener('visibilitychange', () => { if (S && !document.hidden) schermoAcceso(); });
 
+/* Schermo intero e orizzontale solo durante l'allenamento. Lo sblocco va chiesto in modo esplicito: nell'app installata
+   uscire dallo schermo intero non basta. Se si finisce mentre il blocco sta ancora arrivando, si sblocca subito dopo */
+async function bloccaSchermo(sess) {
+  const e = document.documentElement; if (!e.requestFullscreen) return;
+  try { await e.requestFullscreen(); if (S === sess) await screen.orientation.lock('landscape'); } catch (_) {}
+  if (S !== sess && !S) liberaSchermo();
+}
+function liberaSchermo() {
+  const sblocca = () => { try { screen.orientation.unlock(); } catch (_) {} };
+  sblocca(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}).then(() => { if (!S) sblocca(); });
+}
+addEventListener('pagehide', liberaSchermo);
+
 function inizia(finto) {
   if (!finto && !(dati.base !== null)) { stato('Prima collega il vogatore e dai un colpo, oppure usa la prova senza vogatore.'); return; }
   Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 });
-  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], fc: [], fcS: 0, fcT: 0, come: {}, tratti: [], tr: { t: 0, c: 0, h: 0, n: 0 }, inZona: [0, 0, 0], colpiFase: 0, ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
+  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], fc: [], fcS: 0, fcT: 0, come: {}, soste: [], aperte: {}, tratti: [], tr: { t: 0, c: 0, h: 0, n: 0 }, inZona: [0, 0, 0], colpiFase: 0, ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
   ricorda(finto); togliConsiglio(); dilloVoce();
   { const x = avversario(); if (pref.ombra !== 'no' && !S.libero) S.ombra = x ? ombraDa(x) : finto ? ombraFinta(S.fasi) : null; }
-  $('ombra').hidden = !S.ombra; $('corso').classList.toggle('gara', !!S.ombra); $('rema').classList.toggle('gara', !!S.ombra);
+  $('ombra').hidden = !S.ombra; $('rema').classList.toggle('gara', !!S.ombra);
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
-  const paesaggio = PAESAGGI.includes(pref.video), sopra = paesaggio || pref.video === 'file';
-  $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('libero', !!S.libero); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti(); latoCuore();
-  scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.vista = -1; livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
+  const paesaggio = PAESAGGI.includes(pref.video);
+  $('rema').classList.toggle('libero', !!S.libero); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
+  scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.vista = -1; $('liv').classList.remove('lampo'); livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   parla(S.libero ? 'Inizia a remare' : 'Si parte: ' + annuncio(S.fasi[0]));
   schermoAcceso(); apriVideo(S);
-  const fs = document.documentElement.requestFullscreen;
-  if (fs) fs.call(document.documentElement).then(() => screen.orientation.lock('landscape')).catch(() => {});
+  bloccaSchermo(S);
   disegna(); S.timer = setInterval(passo, 200);
 }
 const fdur = document.createElement('div'); fdur.id = 'fdur'; fdur.append('', document.createElement('span'));
-/* Nome e livello della fase che viene dopo, scritti sulla sua barra (solo nel panorama) */
+/* Nome e livello della fase che viene dopo, scritti sulla sua barra */
 const fpoi = document.createElement('div'); fpoi.id = 'fpoi';
 const durata = (n, f) => f.sec <= 90 ? n + 's' : mmss(n);
 /* Larghezza delle barre: la fase attuale occupa almeno un terzo del profilo e la successiva almeno un quinto, le altre si dividono il resto */
@@ -1365,8 +1303,30 @@ function ingrandisci(k) {
   const resto = p.reduce((a, x, i) => a + (largo[i] ? 0 : x), 0), spazio = Math.max(.1, 1 - largo.reduce((a, x) => a + x, 0));
   [...$('bar').children].forEach((e, i) => { e.style.flexGrow = 100 * (largo[i] || p[i] / resto * spazio); });
 }
+/* Interruzioni, misurate con l'orologio vero perché il tempo dell'allenamento può fermarsi. Tipi: 0 pausa, 1 fermo (nessuna vogata),
+   2 vogatore senza dati, 3 fascia senza dati, 4 app ferma in secondo piano. Si salvano da 10 secondi in su: [secondo dell'allenamento, tipo, durata] */
+const MINSOSTA = 10;
+function sosta(tipo, si, prima = 0) {
+  const a = S.aperte[tipo];
+  if (si && !a) S.aperte[tipo] = { t: Math.max(0, Math.round(S.tot - (S.pausa ? 0 : prima))), da: Date.now() - prima * 1000 };
+  else if (!si && a) { delete S.aperte[tipo]; aggiungiSosta(S, a.t, tipo, (Date.now() - a.da) / 1000); }
+}
+const aggiungiSosta = (s, t, tipo, sec) => { if (sec >= MINSOSTA && s.soste.length < 200) s.soste.push([t, tipo, Math.min(86400, Math.round(sec))]); };
+const soste = s => [...s.soste, ...Object.entries(s.aperte).map(([k, a]) => [a.t, +k, Math.min(86400, Math.round((Date.now() - a.da) / 1000))]).filter(x => x[2] >= MINSOSTA)].sort((a, b) => a[0] - b[0]);
+function controllaSoste(ora, vuoto) {
+  if (!S.partito) return;
+  /* Dopo una pausa o un ritorno all'app i conti ripartono da qui: la stessa sosta non va contata due volte */
+  S.ripresa ||= ora;
+  if (vuoto >= MINSOSTA) {
+    S.ripresa = ora;
+    if (!S.pausa) { const a = Object.values(S.aperte), da = Math.min(Date.now() - vuoto * 1000, ...a.map(x => x.da)); aggiungiSosta(S, Math.min(Math.round(S.tot), ...a.map(x => x.t)), 4, (Date.now() - da) / 1000); S.aperte = {}; }
+  }
+  const da = x => ora - Math.max(x || 0, S.ripresa || 0), muta = !dati.finto && da(dati.arrivo) > 4000, ferma = da(dati.ultimo) > 5000;
+  sosta(2, muta && !S.pausa, da(dati.arrivo) / 1000); sosta(1, ferma && !muta && !S.pausa, da(dati.ultimo) / 1000);
+  sosta(3, S.hrT > 0 && !dati.hr && !S.pausa && da(dati.hrT) > 8000, da(dati.hrT) / 1000);
+}
 function passo() {
-  const ora = performance.now(), dt = Math.min(5, (ora - S.last) / 1000); S.last = ora;
+  const ora = performance.now(), vuoto = (ora - S.last) / 1000, dt = Math.min(5, vuoto); S.last = ora;
   if (dati.finto) {
     dati.spm = +$('finto').value;
     if (dati.spm > 0 && !S.pausa) { dati.ultimo = ora; dati.resto += dt * dati.spm / 60; const n = Math.floor(dati.resto); dati.colpi += n; dati.resto -= n; }
@@ -1374,6 +1334,7 @@ function passo() {
   }
   const attivo = !S.pausa && ora - dati.ultimo < 5000;
   if (dati.hr && ora - dati.hrT > 8000) dati.hr = null;
+  controllaSoste(ora, vuoto);
   if (attivo && !S.partito) { S.partito = true; S.inizio = Date.now(); S.liscio = dati.spm; avviso(dati.finto ? 'Tocca i dati per i pulsanti e il ritmo di prova' : 'Tocca i dati per i pulsanti'); mandaLivello(); }
   S.liscio += ((attivo ? dati.spm : 0) - S.liscio) * Math.min(1, dt * .8);
   if (S.partito && !S.pausa) {
@@ -1399,35 +1360,24 @@ function passo() {
   gara(ora); guidaVideo(attivo, S.liscio, ora); disegna();
 }
 const cifre = (id, t) => { $(id).textContent = t; $(id).dataset.n = String(t).length; };
-const FRECCE = { su: '↑ ', giu: '↓ ', ok: '✓ ' };
-const meta = (id, t, come) => { $(id).textContent = t ? (FRECCE[come] || '→ ') + t : ''; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + t : ''); };
-/* Dentro o fuori fascia: ok = dentro, su = sotto, giu = sopra, freddo = sotto ma va bene così (blu, senza freccia in su), '' = nessun dato.
-   Il colore dice sempre dove sei; se spingere o no lo decidono i consigli. I battiti arrivano in ritardo: la freccia in su c'è solo nei tratti impegnativi di almeno 3 minuti, dopo 90 secondi */
+const meta = (id, t) => { $(id).textContent = t; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + String(t).replace('obiettivo ', '') : ''); };
+/* su = sotto l'obiettivo, ok = dentro, giu = sopra, attesa = battiti nei primi 75 secondi della fase (il cuore arriva in ritardo), '' = nessun obiettivo o nessun dato */
+const ATTESA = 75, dove = (x, a, b) => x < a ? 'su' : x > b ? 'giu' : 'ok';
 function fascia(f) {
   if (S.libero || !S.partito || S.pausa) return ['', ''];
-  const h = dati.hr, q = limiti(f), c = Math.round(S.liscio), spinta = !calma(f) && f.sec >= 180 && S.t >= 90;
-  return [c < f.spm - 2 ? 'su' : c > f.spm + 2 ? 'giu' : 'ok', !h || !q ? '' : h < q[0] ? (spinta ? 'su' : 'freddo') : h > q[1] ? 'giu' : 'ok'];
+  const q = limiti(f); return [dove(Math.round(S.liscio), f.spm - 2, f.spm + 2), !dati.hr || !q ? '' : S.t < ATTESA ? 'attesa' : dove(dati.hr, ...q)];
 }
+const segna = (id, come) => { const e = $(id).parentNode; if (e.dataset.come === come) return; e.dataset.come = come; e.querySelector('.freccia').textContent = { su: '↑', giu: '↓' }[come] || ''; };
 /* Il colore cambia solo se il nuovo stato dura almeno un secondo e mezzo: niente lampeggi al confine */
 function calmo(k, x) { const o = S.come[k] ||= { ora: x, poi: x, da: 0 }; if (x !== o.poi) { o.poi = x; o.da = S.last; } if (o.ora !== o.poi && S.last - o.da >= 1500) o.ora = o.poi; return o.ora; }
-/* La zona a cui puntare occupa sempre la metà centrale della colonna. Fuori dalla zona la scala si stringe a poco a poco: la tacca si muove sempre e non esce mai.
-   Senza obiettivo (Libero) la colonna va dal 50% al 100% della frequenza massima */
-function disegnaCuore(f) {
-  const m = +pref.fcmax, si = m >= 120 && m <= 220 && !!dati.hr, z = limiti(f); $('cuore').hidden = !si; if (!si) return;
-  const fuori = d => 25 * d / (d + 12);
-  const y = b => !z ? Math.min(1, Math.max(0, (b / m - .5) * 2)) * 100 : b < z[0] ? 25 - fuori(z[0] - b) : b > z[1] ? 75 + fuori(b - z[1]) : 25 + 50 * (b - z[0]) / (z[1] - z[0]);
-  $('ctacca').style.bottom = Math.min(98, Math.max(2, y(dati.hr))) + '%'; $('czona').hidden = !z;
-  if (z) { $('czona').style.bottom = y(z[0]) + '%'; $('czona').style.height = y(z[1]) - y(z[0]) + '%'; }
-  $('cuore').classList.toggle('dentro', !!z && dati.hr >= z[0] && dati.hr <= z[1]);
-}
-function latoCuore() { const c = getComputedStyle($('rema')); $('cuore').classList.toggle('destra', parseFloat(c.paddingRight) > parseFloat(c.paddingLeft)); }
-addEventListener('resize', latoCuore); screen.orientation && screen.orientation.addEventListener && screen.orientation.addEventListener('change', () => setTimeout(latoCuore, 300));
 function disegna() {
-  const f = S.fasi[S.k]; disegnaCuore(f);
+  const f = S.fasi[S.k];
   $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; cifre('ftempo', mmss(S.libero ? S.tot : Math.ceil(Math.max(0, f.sec - S.t))));
-  $('lastra').dataset.z = zona(f.liv); cifre('nl', f.liv || '–');
-  $('ns').textContent = Math.round(S.liscio); const [sr, sb] = fascia(f), cr = calmo('r', sr), cb = calmo('b', sb); meta('nsm', S.libero ? '' : f.spm, cr); $('ns').parentNode.dataset.come = cr; $('nb').parentNode.dataset.come = cb;
-  $('nb').textContent = dati.hr || '–'; { const o = obiettivo(f), manca = !o && !S.libero && !(pref.fcmax >= 120 && pref.fcmax <= 220); meta('nbm', o, cb); if (manca) $('nbm').textContent = 'FC max?'; }
+  $('insegna').dataset.z = zona(f.liv); { /* Ultimi 5 secondi: il livello della fase che viene dopo, lampeggiante */
+    const poi = S.fasi[S.k + 1], lampo = !!poi && !S.libero && f.sec - S.t <= 5; cifre('nl', (lampo ? poi : f).liv || '–');
+    if (lampo !== !!S.lampo) { S.lampo = lampo; $('liv').classList.toggle('lampo', lampo); if (lampo) { S.lnome = $('lnome').textContent; $('lnome').textContent = 'Tra poco'; } else if ($('lnome').textContent === 'Tra poco') $('lnome').textContent = S.lnome; } }
+  $('ns').textContent = Math.round(S.liscio); const [sr, sb] = fascia(f), cr = calmo('r', sr), cb = calmo('b', sb); meta('nsm', S.libero ? '' : 'obiettivo ' + f.spm); segna('ns', cr); segna('nb', cb);
+  $('nb').textContent = dati.hr || '–'; { const o = obiettivo(f), manca = !o && !S.libero && !(pref.fcmax >= 120 && pref.fcmax <= 220); meta('nbm', o); if (manca) $('nbm').textContent = 'FC max?'; }
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.durata);
   const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; ingrandisci(S.k); $('bar').children[S.k].append(fdur); fdur.lastChild.textContent = '/' + durata(f.sec, f); const poi = S.fasi[S.k + 1]; if (poi) { fpoi.textContent = nomeFase(poi) + ' ' + poi.liv; $('bar').children[S.k + 1].append(fpoi); } else fpoi.remove(); }
@@ -1440,7 +1390,7 @@ function finisci(completo) {
   const intero = completo === true && !s.saltato, prima = viaggio().tot, mete = traguardi(); finito = pulita({ ...riga(s, intero), d: s.inizio || Date.now() }); $('statistiche').hidden = !finito.p; $('esito').textContent = archivia(s, intero, dati.finto) + esitoGara(s, intero); dilloTappa(prima, mete);
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
   try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } chiudi3D(); $('schermo').replaceChildren(); clearTimeout(tastiT);
-  if (blocco) blocco.release().catch(() => {}); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (blocco) blocco.release().catch(() => {}); blocco = null; liberaSchermo();
   const r = [['Tempo', mmss(s.tot)], ['Vogate', dati.colpi], ['Colpi/min, media', s.attivoT > 5 ? (dati.colpi / s.attivoT * 60).toFixed(1).replace('.', ',') : '–'],
     ['Battiti medi', s.hrT ? Math.round(s.hrS / s.hrT) : '–'], ['Battiti massimi', s.hrM || '–']];
   $('riep').replaceChildren(...r.map(([a, b], i) => {
@@ -1456,13 +1406,13 @@ function finisci(completo) {
 }
 $('via').onclick = () => inizia(false);
 $('demo').onclick = () => inizia(true);
-$('pausa').onclick = () => { S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; if (S.pausa) { zitto(); togliConsiglio(); } disegna(); };
+$('pausa').onclick = () => { if (!S.pausa) { for (const k of [1, 2, 3]) sosta(k, false); if (S.partito) sosta(0, true); } else { sosta(0, false); S.ripresa = performance.now(); } S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; if (S.pausa) { zitto(); togliConsiglio(); } disegna(); };
 function dilloVoce() { $('voce').textContent = pref.voce ? 'Voce: sì' : 'Voce: no'; }
 $('voce').onclick = () => { pref.voce = $('vocesi').checked = !pref.voce; salva(); dilloVoce(); if (pref.voce) parla('Voce attiva'); else zitto(); };
 $('audio').onclick = () => { muto = !muto; if (film) film.muted = muto; $('audio').textContent = muto ? 'Audio' : 'Muto'; if (ytPronto) muto ? yt.mute() : yt.unMute(); };
-$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; chiudiTratto(S); S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('corso').classList.remove('gara'); $('rema').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
+$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; chiudiTratto(S); S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('rema').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
 $('stop').onclick = finisci;
-/* Un tocco sui dati mostra i pulsanti al posto di livello e colpi; in pausa restano visibili */
+/* Un tocco sui dati mostra i pulsanti al posto del profilo; in pausa restano visibili */
 let tastiT = 0;
 function nascondiTasti() { clearTimeout(tastiT); $('rema').classList.remove('tasti'); }
 function mostraTasti() { $('rema').classList.add('tasti'); clearTimeout(tastiT); tastiT = setTimeout(() => S && S.pausa ? mostraTasti() : nascondiTasti(), 5000); }
