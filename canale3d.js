@@ -657,30 +657,30 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     for (let i = 0; i < N; i++) { for (let k = 0; k < 7; k++) m.quad(P(k / 7, i), P((k + 1) / 7, i), P((k + 1) / 7, i + 1), P(k / 7, i + 1), tela); asta(m, P(1, i), P(1, i + 1), .024, .024, bordo, 7); asta(m, P(.93, i), P(.93, i + 1), .008, .008, giallo, 5); }
     { const y = coperta(-1.72) + .05; for (const l of [-1, 1]) asta(m, [l * .045, y + .01, -1.66], [l * .035, y + .055, -1.8], .011, .011, giallo, 6); asta(m, [-.04, y + .055, -1.8], [.04, y + .055, -1.8], .013, .013, giallo, 6); }
     barca.add(m.oggetto(mat)); }
-  /* La barca ombra: un allenamento passato. Ha uno scafo suo, chiuso a prua e a poppa, perché la nostra è disegnata solo per chi ci sta dentro.
-     È piena e azzurra, non trasparente: così si legge bene da ogni lato. Chi rema guarda verso poppa, cioè verso di noi */
+  /* La barca ombra: un allenamento passato. È un kayak come il nostro, con il paraspruzzi, ma ha uno scafo suo: la nostra è disegnata solo per chi ci sta dentro.
+     È piena e azzurra, non trasparente: così si legge bene da ogni lato. Chi rema guarda avanti, come noi */
   let om = null;
   if (ombra) {
     const mt = new T.MeshLambertMaterial({ side: T.DoubleSide, emissive: '#5f8fe0', emissiveIntensity: M.notte > .5 ? .3 : .22 }); mt.onBeforeCompile = mat.onBeforeCompile;
-    const g = new T.Group(), blu = tinta('#6fa8ff'), scuro = tinta('#3d6fc4'), chiaro = tinta('#eef5ff'), corpo = tinta('#dbe8ff'), m = new Mucchio(caso(3)), n = 18, LU = 5;
-    const w = t => .44 * Math.pow(Math.sin(Math.PI * Math.min(.995, Math.max(.005, t))), .62), z = t => LU * (.5 - t), y = t => .34 + .2 * Math.pow(Math.abs(2 * t - 1), 2.4), aperto = i => i >= 5 && i < 12; m.asciutto = true;
+    const g = new T.Group(), blu = tinta('#6fa8ff'), scuro = tinta('#3d6fc4'), chiaro = tinta('#eef5ff'), corpo = tinta('#dbe8ff'), m = new Mucchio(caso(3)), n = 18, LU = 4.8;
+    const w = t => .36 * Math.pow(Math.sin(Math.PI * Math.min(.995, Math.max(.005, t))), .62), z = t => LU * (.5 - t), y = t => .34 + .2 * Math.pow(Math.abs(2 * t - 1), 2.4), colmo = t => y(t) + .1; m.asciutto = true;
     for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n;
       for (const l of [-1, 1]) { const P = (t, k, h) => [w(t) * l * k, h, z(t)];
         m.quad(P(a, 1, y(a)), P(a, .82, .08), P(b, .82, .08), P(b, 1, y(b)), blu); m.quad(P(a, .82, .08), P(a, .1, -.12), P(b, .1, -.12), P(b, .82, .08), scuro);
         m.quad(P(a, 1.1, y(a) + .035), P(a, .86, y(a) + .035), P(b, .86, y(b) + .035), P(b, 1.1, y(b) + .035), chiaro); m.quad(P(a, 1.1, y(a) + .035), P(a, 1, y(a) - .03), P(b, 1, y(b) - .03), P(b, 1.1, y(b) + .035), chiaro);
-        if (aperto(i)) { m.quad(P(a, .88, y(a) + .03), P(a, .7, .1), P(b, .7, .1), P(b, .88, y(b) + .03), scuro); m.quad(P(a, .7, .1), P(a, 0, .1), P(b, 0, .1), P(b, .7, .1), scuro); }
-        else m.quad(P(a, .88, y(a) + .03), [0, y(a) + .09, z(a)], [0, y(b) + .09, z(b)], P(b, .88, y(b) + .03), blu); } }
-    for (const i of [5, 12]) { const t = i / n; for (const l of [-1, 1]) m.quad([0, y(t) + .09, z(t)], [w(t) * l * .88, y(t) + .03, z(t)], [w(t) * l * .7, .1, z(t)], [0, .1, z(t)], blu); }
+        m.quad(P(a, .88, y(a) + .03), [0, colmo(a), z(a)], [0, colmo(b), z(b)], P(b, .88, y(b) + .03), blu); } }
+    /* Pozzetto ovale chiuso dal paraspruzzi, con il bordo giallo */
+    { const N = 20, P = (k, i) => { const q = i / N * Math.PI * 2, x = Math.cos(q) * .27 * k, zz = .3 - Math.sin(q) * .72 * k, t = .5 - zz / LU; return [x, colmo(t) - .07 * Math.abs(x) / w(t) + .03 + .06 * (1 - k * k), zz]; };
+      for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) m.quad(P(k / 3, i), P((k + 1) / 3, i), P((k + 1) / 3, i + 1), P(k / 3, i + 1), tinta('#2b3b55')); asta(m, P(1, i), P(1, i + 1), .022, .022, tinta('#ffd91f'), 5); } }
     /* Una bandierina a poppa, per ritrovarla da lontano */
     m.scatola(0, .5, 2.2, .03, 1.2, .03, chiaro); m.tri([0, 1.7, 2.2], [0, 1.3, 2.2], [.62, 1.5, 2.2], tinta('#ffd91f'));
-    for (const l of [-1, 1]) { asta(m, [l * .1, .3, -.55], [l * .12, .52, -.05], .085, .07, scuro); asta(m, [l * .12, .52, -.05], [l * .1, .2, .42], .07, .05, scuro); }
     g.add(m.oggetto(mt));
     /* Busto e testa si inclinano, le braccia seguono le impugnature dei remi */
     const busto = new T.Group(), bm = new Mucchio(caso(6)), base = new T.Matrix4(); bm.asciutto = true; bm.forma(new T.CylinderGeometry(.19, .14, .52, 9), base.clone().makeScale(1, 1, .68).setPosition(0, .28, 0), corpo); bm.forma(new T.SphereGeometry(.19, 9, 5), base.clone().makeScale(1, .45, .68).setPosition(0, .54, 0), corpo);
     bm.forma(new T.CylinderGeometry(.05, .06, .12, 7), base.clone().setPosition(0, .65, 0), chiaro); bm.forma(new T.IcosahedronGeometry(.125, 1), base.clone().makeScale(.9, 1.1, 1).setPosition(0, .8, 0), chiaro); bm.forma(new T.SphereGeometry(.13, 9, 4, 0, 6.3, 0, 1.45), base.clone().setPosition(0, .83, 0), tinta('#ffd91f'));
     busto.add(bm.oggetto(mt)); g.add(busto);
     const braccia = [-1, 1].map(l => { const q = new Mucchio(caso(7)); q.asciutto = true; q.forma(new T.CylinderGeometry(.035, .05, 1, 6), new T.Matrix4().setPosition(0, .5, 0), corpo); const o = q.oggetto(mt); o.userData.l = l; g.add(o); return o; });
-    const remi = faiRemi(g, mt); remi.forEach(o => { o.position.z = -.12; o.position.y = .56; }); scena.add(g); om = { g, busto, braccia, remi, giro: .1, z: -5 };
+    const remi = faiRemi(g, mt); remi.forEach(o => { o.position.z = -.12; o.position.y = .56; }); scena.add(g); om = { g, busto, braccia, remi, giro: .1, z: -4.6 };
   }
   const cerchi = Array.from({ length: 10 }, () => { const o = new T.Mesh(new T.RingGeometry(.82, 1, 28), new T.MeshBasicMaterial({ color: { notte: '#5f7396', tramonto: '#f0b48c' }[momento] || '#f5f1e4', transparent: true, opacity: 0, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.position.y = .012; o.visible = false; o.userData.eta = 9; scena.add(o); return o; }); let nc = 0;
   /* Anatre che nuotano piano e si spostano al nostro arrivo */
@@ -739,12 +739,12 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     mie.forEach(({ l, pugno, avam, braccio }, i) => { const o = remi[i], tira = Math.sin(o.rotation.y * l); pugno.position.set(-l * PRESA, 0, 0).applyEuler(o.rotation).add(o.position); pugno.rotation.set(o.rotation.x * .25, o.rotation.y * .6 + l * .3, o.rotation.z);
       mano.set(0, .035, .085).applyEuler(pugno.rotation).add(pugno.position); gomito.set(l * (.5 + .07 * tira), .66 + .03 * tira, -.79 + .2 * tira); tende(avam, mano, gomito); spalla.set(l * .36, .92, .5); tende(braccio, gomito, spalla); });
     if (om && fantasma) {
-      /* Distanze accorciate, così l'ombra resta in vista: alla pari è appena oltre la nostra prua, tutta visibile, poi si allontana sempre meno */
-      const f = Math.max(-1e3, Math.min(1e3, fantasma.d)), meta = -5 - Math.sign(f) * 40 * (1 - Math.exp(-Math.abs(f) * 4 / 40)); om.z += (meta - om.z) * Math.min(1, dt * 1.6);
+      /* Distanze accorciate, così l'ombra resta in vista: alla pari ci sta di fianco, appena più avanti per vederla tutta, poi si allontana sempre meno */
+      const f = Math.max(-1e3, Math.min(1e3, fantasma.d)), meta = -4.6 - Math.sign(f) * 40 * (1 - Math.exp(-Math.abs(f) * 4 / 40)); om.z += (meta - om.z) * Math.min(1, dt * 1.6);
       if (fantasma.colpi > 2) om.giro += dt * fantasma.colpi / 60; const p = om.giro % 1; voga(om.remi, p);
-      const av = p < .4 ? 1 - mor(p / .4) : mor((p - .4) / .6); om.busto.rotation.x = -.3 + .72 * av; om.busto.position.set(0, .26, -.72 + .16 * av);
+      const av = p < .4 ? 1 - mor(p / .4) : mor((p - .4) / .6); om.busto.rotation.x = -.2 + .34 * av; om.busto.position.set(0, .3, .42);
       om.braccia.forEach((o, i) => { const l = o.userData.l; mano.set(-l * .3, 0, 0).applyEuler(om.remi[i].rotation).add(om.remi[i].position); spalla.set(l * .17, .52, 0).applyEuler(om.busto.rotation).add(om.busto.position); o.position.copy(spalla); mano.sub(spalla); o.scale.set(1, mano.length(), 1); o.quaternion.setFromUnitVectors(su1, mano.normalize()); });
-      om.g.position.set(-1.6 - .95 * Math.exp(-(om.z * om.z) / 110), Math.sin(tempo * 1.1 + 2) * .012, om.z); om.g.visible = om.z < 5;
+      om.g.position.set(-1.6 - .9 * Math.exp(-(om.z * om.z) / 110), Math.sin(tempo * 1.1 + 2) * .012, om.z); om.g.visible = om.z < 5;
     }
     if (spinge && !dentro || !spinge && dentro) for (const l of [-1, 1]) { const o = cerchi[nc++ % cerchi.length], an = spinge ? .62 : -.58; o.position.set(l * (SCALMO + Math.cos(an) * 2.35), .012, REMI - Math.sin(an) * 2.35); o.userData.eta = 0; }
     dentro = spinge;

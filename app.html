@@ -33,6 +33,7 @@ button.main{background:var(--giallo);color:var(--ink);font-size:19px;font-weight
 #prima button,#prima select{background-color:rgba(20,24,27,.82)}#prima .main{background:var(--giallo)}#prima .v .scegli{background:none;color:#fff}#prima [aria-pressed=true]:is(#tv,#tp){background:#fff}#prima .modifica{background:none}
 #cima{display:flex;align-items:center;gap:8px;padding:10px 14px 0}#cima h1{margin:0 auto 0 4px;font-size:22px;line-height:1}#cima button{border-radius:24px}
 #titolo{padding:0 18px;margin:auto 0}#titolo p{margin:0}#tnome{font-weight:700;font-stretch:85%;letter-spacing:-.015em;font-size:clamp(30px,12.5vh,54px);line-height:1.05;text-wrap:balance}#tnota{margin-top:5px!important;font-size:17px;color:#e3e9ec}
+#cima button.ok{background:#fff;color:var(--ink)}#cima button.ok::before{content:"✓ "}
 #scena{display:flex;gap:12px;padding:10px 0 4px 14px;margin:auto 0}
 #tipo{flex:0 0 116px;display:grid;gap:8px;align-content:start}
 #tipo button{min-height:50px;padding:0 10px;line-height:1.15}
@@ -67,6 +68,7 @@ button.main{background:var(--giallo);color:var(--ink);font-size:19px;font-weight
 .p[aria-pressed=true]{border-color:var(--giallo)}
 #parti{padding:8px 14px 0;display:flex;gap:10px}#parti button{border-radius:28px;min-height:54px}
 #parti .main{font-size:22px;padding:0 38px}
+#parti select{width:auto;min-width:0;min-height:54px;border-radius:28px;padding:0 14px;font-weight:600}
 #stato{margin:5px 18px 3px;font-size:15px;line-height:1.25;color:#e3e9ec}
 #altro{max-width:1100px;margin:auto;padding:10px calc(16px + env(safe-area-inset-right)) 28px calc(16px + env(safe-area-inset-left));display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;align-items:start}
 #altro p{margin:4px 0;color:var(--testo2)}
@@ -81,7 +83,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
  #viaggio{padding:5px 10px}#viaggio b{font-size:16px}#viaggio small{font-size:14px}#viaggio .avanza{margin:4px 0;height:8px}
  #scena{padding:10px 0 4px 14px}#tipo button,#luce select{min-height:44px}.v{flex-basis:150px}.v small{display:none}
  .p{padding:5px 10px 8px}.p b{font-size:16px;white-space:nowrap}.p .barre{height:32px;padding-top:4px}.p small{font-size:14px;line-height:1.25}
- #cima{padding-top:6px}#cima button{min-height:44px}#prog{padding-bottom:6px}#parti{padding-top:4px}#parti button{min-height:48px;padding:0 14px}#parti .main{padding:0 30px}#stato{margin:3px 18px 1px;font-size:14px}#tnome{font-size:32px}#tnota{margin-top:1px!important;font-size:15px}
+ #cima{padding-top:6px}#cima button{min-height:44px}#prog{padding-bottom:6px}#parti{padding-top:4px}#parti button,#parti select{min-height:48px;padding:0 12px}#parti .main{padding:0 30px}#stato{margin:3px 18px 1px;font-size:14px}#tnome{font-size:32px}#tnota{margin-top:1px!important;font-size:15px}
 }
 @media (orientation:portrait){
  #scena{display:block}#tipo{grid-template-columns:1fr 1fr;margin:0 14px 12px 0}#luce{grid-template-columns:1fr 1fr;margin:10px 14px 0 0}
@@ -89,7 +91,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
  .q{flex:0 0 42%}.p .barre{height:84px}
  #cima{flex-wrap:wrap}#cima h1{flex:1 0 100%;margin:4px 4px 2px}#cima button{flex:1 0 auto;padding:0 12px}
  #titolo{margin:auto 0 0}#scena{margin:auto 0 0}#tnome{font-size:min(44px,11.5vw)}
- #parti{flex-wrap:wrap;padding-top:14px}#parti .main{flex:1 0 100%;min-height:60px}#parti button{flex:1 0 40%;padding:0 10px}#stato{margin:10px 18px}
+ #parti{flex-wrap:wrap;padding-top:14px}#parti .main{flex:1 0 100%;min-height:60px}#parti button{flex:1 0 40%;padding:0 10px}#parti select{flex:1 0 100%}#stato{margin:10px 18px}
  #altro{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -259,9 +261,25 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #vdue{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}#vdue>div{background:var(--lastra);border-radius:14px;padding:12px 16px}
 #vdue button,#vdue select{background:#30373c;margin-top:10px}#vdue label{display:block;margin-top:10px;font-size:14px;color:var(--testo2)}#vdue select{margin-top:3px}
 #vpal{display:flex;gap:6px;margin-top:9px}#vpal i{flex:1;height:24px;border-radius:7px;border:2px solid #7d8990}#vpal i.ok{background:var(--giallo);border-color:var(--giallo)}
+#viaggiop>h2{margin:20px 0 8px}#timbri,#mete{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+#timbri{grid-template-columns:repeat(8,minmax(0,1fr))}#timbri svg{display:block;width:100%;max-width:108px;margin:auto;font-family:inherit}
+#mete{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}#mete small{display:block;color:var(--testo2);font-size:15px}
+@media (orientation:portrait){#timbri{grid-template-columns:repeat(4,minmax(0,1fr))}#mete{grid-template-columns:minmax(0,1fr)}}
 #tappa{display:flex;align-items:center;gap:12px;background:var(--lastra);border-radius:14px;padding:8px 14px 8px 8px}#tappa[hidden]{display:none}#tappa p{margin:0;line-height:1.25}#tappa b{color:var(--giallo);font-size:22px}
 #tappa img{height:clamp(40px,14vh,64px);border-radius:9px;display:block}
 @media (orientation:portrait){#mappa{max-width:420px;margin:auto}#vdue{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Statistiche di un allenamento ---------- */
+#stat{max-width:1100px;margin:auto;padding:14px calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+#stat h1{margin:0;font-size:22px;line-height:1.2}#stat h2{margin:20px 0 4px;font-size:18px}#stat p{margin:4px 0;color:var(--testo2)}#stat [hidden]{display:none}
+#sanum{margin:12px 0;display:flex;flex-wrap:wrap;gap:10px 32px}#sanum dt{font-size:14px;color:var(--testo2)}#sanum dd{margin:0;font-size:34px;line-height:1.1}
+#sagraf{display:block;width:100%;touch-action:pan-y;font-family:inherit}#saora{min-height:1.5em}
+#satab table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#satab th{font-size:14px;font-weight:500;color:var(--testo2)}
+#satab th,#satab td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--lastra)}#satab :is(th,td):first-child{text-align:left;padding-left:0}#satab small{color:var(--testo2);font-size:14px;white-space:nowrap}
+#satab i{display:inline-block;width:10px;height:18px;margin-right:8px;border-radius:3px;background:var(--c);vertical-align:-3px}
+@media (orientation:portrait){#satab small{display:block}#satab :is(th,td){padding:7px 4px}#satab td:first-child{overflow-wrap:anywhere}#satab i{margin-right:5px;width:7px}}
+.righe svg{flex:0 0 96px;height:40px}#storia .righe .passi{color:#fff}
+.righe .apri{flex:1;min-width:0;width:auto;font-size:inherit;text-align:left;font-weight:500;display:block}
 
 /* ---------- Storico ---------- */
 #storia{max-width:1100px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
@@ -322,7 +340,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div id="luce" hidden><select id="momento" aria-label="Momento della giornata"><option value="mattino">Mattino</option><option value="giorno">Giorno</option><option value="tramonto">Tramonto</option><option value="notte">Notte</option></select><select id="stagione" aria-label="Stagione"><option value="primavera">Primavera</option><option value="estate">Estate</option><option value="autunno">Autunno</option><option value="inverno">Inverno</option></select></div>
 </div>
 <input type="file" id="file" accept="video/*" multiple hidden>
-<div id="parti"><button class="main" id="via">Inizia</button><button id="demo">Prova senza vogatore</button><button id="cambia" aria-expanded="false">Cambia scenario</button></div>
+<div id="parti"><button class="main" id="via">Inizia</button><button id="demo">Prova senza vogatore</button><button id="cambia" aria-expanded="false">Cambia scenario</button><select id="durata" aria-label="Durata degli allenamenti"></select></div>
 <p id="stato" role="status">Chiudi l'app Merach e dai qualche colpo prima di collegare.</p>
 <div id="prog" role="group" aria-label="Allenamento"><button id="crea"><b aria-hidden="true">+</b>Crea il tuo</button><button id="rifai" hidden><b aria-hidden="true">↻</b>Ripeti l'ultimo<small id="rifaicosa"></small></button><button id="viaggio"><b>Viaggio</b><small id="vdove"></small><span class="avanza"><i id="vbarra"></i></span><small id="vsett"></small></button></div>
 </div>
@@ -394,7 +412,17 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <dl id="riep"></dl>
 <div id="tappa" hidden><img id="tfoto" alt=""><p><b class="num" id="tpiu"></b> <span id="tdove"></span></p></div>
 <p id="esito" role="status"></p>
-<div id="finetasti"><button id="finestoria">Storico</button><button class="main" id="nuovo">Torna all'inizio</button></div>
+<div id="finetasti"><button id="finestoria">Storico</button><button id="statistiche">Statistiche</button><button class="main" id="nuovo">Torna all'inizio</button></div>
+</main>
+
+<main id="stat" hidden>
+<div class="capop"><h1 id="sanome"></h1><button id="saindietro">Indietro</button></div>
+<p id="sadata"></p>
+<dl id="sanum"></dl>
+<p id="saprima"></p>
+<section id="saht"><h2>Battiti</h2><p id="saora" role="status"></p><svg id="sagraf" role="img"></svg></section>
+<h2>Fase per fase</h2>
+<div id="satab"></div>
 </main>
 
 <main id="viaggiop" hidden>
@@ -405,13 +433,17 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div><h2 id="vstitolo"></h2><div id="vpal" aria-hidden="true"></div><p id="vfila"></p><label for="vmeta">Obiettivo a settimana</label><select id="vmeta"></select></div>
 </div>
 <p id="vnota"></p>
+<h2>Passaporto</h2>
+<ul id="timbri"></ul>
+<h2>Traguardi</h2>
+<ul id="mete"></ul>
 </main>
 
 <main id="storia" hidden>
 <div id="stcapo"><h1>Storico e record</h1><button id="stindietro">Indietro</button></div>
 <p id="sttot"></p>
 <div id="stdati">
-<div><h2>Record personali</h2><dl id="record"></dl><h2>Minuti a settimana</h2><ul id="sett"></ul><h2>Il tuo massimo di vogate</h2><p>Solo allenamenti completati, a parità di programma.</p><ul class="righe" id="migliori"></ul></div>
+<div><h2>Record personali</h2><dl id="record"></dl><h2>Minuti a settimana</h2><ul id="sett"></ul><div id="progressi"><h2>Progressi</h2><p>Lo stesso allenamento, dalla prima volta all'ultima. Se fai le stesse vogate con meno battiti, il fiato migliora.</p><ul class="righe" id="andamento"></ul></div><h2>Il tuo massimo di vogate</h2><p>Solo allenamenti completati, a parità di programma.</p><ul class="righe" id="migliori"></ul></div>
 <div><h2>Allenamenti</h2><ul class="righe" id="lista"></ul><button id="tutti">Mostra tutti</button></div>
 </div>
 <h2>Copia di sicurezza</h2>
@@ -447,6 +479,31 @@ const PROGRAMMI = [
   { nome: 'Resistenza', scopo: 'Fiato di base', descr: 'Mezz\'ora a ritmo costante, a cui riesci ancora a parlare.', primo: true,
     fasi: [['Riscaldamento', 300, 6, 20], ['Costante', 1800, 9, 22], ['Defaticamento', 300, 5, 18]] }
 ];
+/* Durata a scelta: come si accorcia o si allunga ogni allenamento. Livelli e ritmi restano quelli del programma.
+   k ripetizioni a lunghezza fissa (cambia quante sono), u tratti che si allungano (quanti al massimo), senza niente si stringono tutte le fasi */
+const ADATTA = {
+  0: { nome: () => 'Intervalli', k: true, descr: n => n + ' da 2 minuti con recupero.' },
+  4: { nome: () => 'Brevi 30/30', k: true, descr: n => n + ' da 30 secondi.' },
+  5: { nome: n => 'VO2max ' + n + '×3', k: true, descr: (t, n) => t + ' da 3 minuti' + (n > 1 ? ', con 2 di recupero.' : '.') },
+  6: { nome: () => 'Ritmo sostenuto', u: 2, descr: () => 'Impegnativo ma regolare.' },
+  7: { nome: n => 'VO2max ' + n + '×4', k: true, descr: (t, n) => t + ' da 4 minuti' + (n > 1 ? ', con 3 di recupero.' : '.') }
+};
+function adatta(id, min) {
+  const p = PROGRAMMI[id], T = min * 60, tot = p.fasi.reduce((a, f) => a + f[1], 0); if (!min || p.libero || T === tot) return p;
+  const a = p.fasi[0], z = p.fasi[p.fasi.length - 1], centro = p.fasi.slice(1, -1), x = ADATTA[id], con = (f, sec) => [f[0], sec, f[2], f[3]];
+  const base = p.nome.split(', ')[0], nome = n => n + ', ' + min + ' minuti', caldo = min <= 10 ? 300 : min <= 15 ? 360 : min <= 20 ? 420 : 480;
+  const chiudi = (n, ff, d) => { const resta = T - ff.reduce((q, f) => q + f[1], 0), c = Math.ceil(resta * .58 / 30) * 30; return { ...p, nome: nome(n), descr: d, fasi: [con(a, c), ...ff, con(z, resta - c)] }; };
+  if (x) {
+    const forte = [centro[0][0].replace(/ \d+ di \d+$/, ''), ...centro[0].slice(1)], piano = [centro[1][0].replace(/ \d+ di \d+$/, ''), ...centro[1].slice(1)];
+    /* L'ultimo recupero non serve: subito dopo c'è il defaticamento */
+    const n = x.k ? Math.max(1, Math.floor((T - caldo + piano[1]) / (forte[1] + piano[1]))) : Math.min(x.u, min < 20 ? 1 : 2);
+    if (!x.k) forte[1] = Math.floor((T - caldo - piano[1] * (n - 1)) / n / 30) * 30;
+    const ff = n === 1 ? [forte] : ripeti(n, forte, piano).slice(0, -1);
+    return chiudi(x.nome(n), ff, x.descr(n === 1 ? 'Un tratto forte' : n + ' tratti forti', n));
+  }
+  /* Colline e passo costante: si stringe o si allunga il centro, con le stesse proporzioni */
+  const dentro = centro.reduce((q, f) => q + f[1], 0); return chiudi(base, centro.map(f => con(f, Math.max(30, Math.round(f[1] * (T - caldo) / dentro / 15) * 15))), p.descr.replace('Mezz\'ora a r', 'R'));
+}
 const MINI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#cfe3e8"/><path d="M0 40L35 22L70 40L110 18L160 38V90H0z" fill="#8fb3b5"/><path d="M0 42h160v48H0z" fill="#6f9a4b"/><path d="M76 42h8L140 90H20z" fill="#4f8fa8"/></svg>');
 const VIDEO = [
   ['IpNZToR1_2g', 'Canale inglese in barca elettrica', 'In avanti'],
@@ -465,7 +522,7 @@ const PAESAGGI = ['campagna', 'spagna', 'fiume'], in3D = id => id !== 'fiume' &&
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null, settimana: 3, partenza: 0 };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, min: 0, auto: false, velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null, settimana: 3, partenza: 0 };
 let storicoPronto = false;
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 /* Il canale inglese ora fa parte della campagna */
@@ -485,7 +542,7 @@ function idVideo(t) {
 }
 /* Il 3D si scarica solo se lo si sceglie, già dalla pagina iniziale */
 let modulo3D = null;
-function carica3D() { return modulo3D ||= import('./canale3d.js?v=9').catch(e => { modulo3D = null; throw e; }); }
+function carica3D() { return modulo3D ||= import('./canale3d.js?v=10').catch(e => { modulo3D = null; throw e; }); }
 let clip = [];
 /* Sfondo e titolo della pagina iniziale: lo scenario scelto, con un'immagine ferma per non consumare batteria */
 function dilloScena() {
@@ -547,7 +604,7 @@ const limita = n => Math.min(16, Math.max(1, n));
 /* Allenamenti tuoi: { id, nome, blocchi: [{ volte, fasi: [[nome, secondi, livello, colpi/min]] }] } */
 const espandi = blocchi => blocchi.flatMap(b => b.volte > 1 ? ripeti(b.volte, ...b.fasi) : b.fasi);
 const suo = id => pref.programmi.find(p => p.id === id);
-const programma = id => { const p = suo(id); return p ? { nome: p.nome, scopo: p.scopo, descr: 'Creato da te.', mio: true, fasi: espandi(p.blocchi) } : PROGRAMMI[id]; };
+const programma = (id, min = pref.min) => { const p = suo(id); return p ? { nome: p.nome, scopo: p.scopo, descr: 'Creato da te.', mio: true, fasi: espandi(p.blocchi) } : PROGRAMMI[id] && adatta(id, min); };
 const inFasi = (ff, duro = 0) => ff.map(f => ({ nome: f[0], sec: f[1], base: f[2], liv: f[2] === null ? null : limita(f[2] + duro), spm: f[3] }));
 const fasi = (id = pref.prog) => { const p = programma(id); return inFasi(p.fasi, p.mio ? 0 : pref.duro); };
 /* Battiti a cui puntare, in parti della frequenza massima: prima il nome della fase, poi il livello scritto nel programma.
@@ -573,11 +630,11 @@ function barre(el, ff) {
 }
 const minuti = ff => { const t = ff.reduce((a, f) => a + f[1], 0); return t % 60 ? mmss(t) : t / 60 + (t === 60 ? ' minuto' : ' minuti'); };
 /* Ripeti l'ultimo: stesso allenamento, difficoltà, scenario e gara. Una prova conta solo finché manca un allenamento vero */
-const RIFARE = ['prog', 'duro', 'video', 'momento', 'stagione', 'ombra'];
-function dilloRifai() { const x = pref.rifare, p = x && programma(x.prog); $('rifai').hidden = !p; if (p) $('rifaicosa').textContent = p.nome.split(', ')[0]; }
+const RIFARE = ['prog', 'duro', 'min', 'video', 'momento', 'stagione', 'ombra'];
+function dilloRifai() { const x = pref.rifare, p = x && programma(x.prog, x.min || 0); $('rifai').hidden = !p; if (p) $('rifaicosa').textContent = p.nome.split(', ')[0]; }
 function ricorda(finto) { if (finto && pref.rifare && !pref.rifare.finto) return; pref.rifare = { finto }; RIFARE.forEach(k => { pref.rifare[k] = pref[k]; }); salva(); }
 $('rifai').onclick = async () => {
-  RIFARE.forEach(k => { pref[k] = pref.rifare[k]; }); if (pref.video === 'file' && !clip.length) pref.video = pref.paes;
+  RIFARE.forEach(k => { pref[k] = pref.rifare[k]; }); $('durata').value = pref.min ||= 0; if (pref.video === 'file' && !clip.length) pref.video = pref.paes;
   $('duro').value = pref.duro; $('momento').value = pref.momento; $('stagione').value = pref.stagione; salva(); elencoVideo(); anteprima();
   if (dati.base !== null) { inizia(false); return; }
   /* Si parte al secondo tocco: così c'è il tempo di collegare la fascia e Chrome concede lo schermo intero */
@@ -588,7 +645,7 @@ $('rifai').onclick = async () => {
 function anteprima() {
   const p = programma(pref.prog), fermo = !!(p.libero || p.mio), scorri = $('prog').scrollLeft; $('descr').textContent = p.descr;
   $('durov').textContent = p.mio ? 'come l\'hai creato' : pref.duro ? (pref.duro > 0 ? '+' : '−') + Math.abs(pref.duro) + (Math.abs(pref.duro) === 1 ? ' livello' : ' livelli') : 'normale';
-  $('duro').disabled = fermo; if (storicoPronto) { dilloSfida(); dilloViaggio(); }
+  $('duro').disabled = $('durata').disabled = fermo; if (storicoPronto) { dilloSfida(); dilloViaggio(); }
   $('prog').replaceChildren($('rifai'), $('viaggio'), $('crea'), ...[...pref.programmi.map(x => x.id), ...[...PROGRAMMI.keys()].sort((a, b) => !!PROGRAMMI[b].primo - !!PROGRAMMI[a].primo)].map(id => {
     const x = programma(id), q = document.createElement('div'), b = document.createElement('button'), n = document.createElement('b'), d = document.createElement('small'), g = document.createElement('div'), o = document.createElement('small');
     q.className = 'q'; o.className = 'scopo'; o.textContent = x.scopo || ''; b.className = 'p'; n.textContent = x.mio ? x.nome : x.nome.split(', ')[0]; d.textContent = x.libero ? 'Senza fine' : minuti(x.fasi);
@@ -599,6 +656,9 @@ function anteprima() {
   }));
   $('prog').scrollLeft = scorri; dilloRifai();
 }
+for (const m of [0, 10, 15, 20, 30]) $('durata').add(new Option(m ? m + ' minuti' : 'Durata normale', m));
+if (![0, 10, 15, 20, 30].includes(pref.min)) pref.min = 0;
+$('durata').value = pref.min; $('durata').onchange = e => { pref.min = +e.target.value; salva(); anteprima(); };
 if (!programma(pref.prog)) pref.prog = 0;
 $('duro').value = pref.duro; $('auto').checked = pref.auto; $('velo').value = pref.velo;
 $('autobox').hidden = !pref.auto;
@@ -688,7 +748,8 @@ $('edsalva').onclick = () => {
 /* ---------- Storico e record ----------
    Una riga per allenamento: d inizio (ms), n nome, t secondi, v vogate, a secondi remati, m e x battiti medi e massimi,
    l livello previsto più alto, f completato senza saltare fasi, o vogate in ogni tratto di 10 secondi,
-   g impronta di durate e livelli (per la gara contro l'ombra). Resta solo sul telefono. */
+   g impronta di durate e livelli (per la gara contro l'ombra), h battiti medi ogni 10 secondi, p fasi remate (vedi tratto),
+   z secondi sotto, dentro e sopra la zona dei battiti. Resta solo sul telefono. */
 const leggi = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
 const scriviDati = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); return true; } catch (_) { return false; } };
 const num = (x, max) => typeof x === 'number' && isFinite(x) && x >= 0 && x <= max;
@@ -696,11 +757,18 @@ const rigaOk = x => !!x && num(x.d, 1e14) && x.d > 0 && typeof x.n === 'string' 
 const pulita = x => {
   const y = { d: x.d, n: x.n.slice(0, 40), t: x.t, v: x.v, a: x.a, m: x.m, x: x.x, l: x.l, f: !!x.f };
   if (typeof x.g === 'string' && /^[a-z0-9]{1,16}$/.test(x.g) && Array.isArray(x.o) && x.o.length && x.o.length <= 1440 && x.o.every(n => Number.isInteger(n) && n >= 0 && n <= 60)) { y.g = x.g; y.o = [...x.o]; }
+  const interi = (l, n, max) => Array.isArray(l) && l.length <= n && l.every(q => Number.isInteger(q) && q >= 0 && q <= max);
+  if (interi(x.h, 8640, 260) && x.h.some(Boolean)) y.h = [...x.h];
+  if (interi(x.z, 3, 86400) && x.z.length === 3 && x.z.some(Boolean)) y.z = [...x.z];
+  if (Array.isArray(x.p) && x.p.length && x.p.length <= 200 && x.p.every(q => Array.isArray(q) && q.length === 8 && typeof q[0] === 'string' && interi(q.slice(1), 7, 1e5))) y.p = x.p.map(q => [q[0].slice(0, 40), ...q.slice(1)]);
   return y;
 };
 let storico = (Array.isArray(leggi('vogatore-storico')) ? leggi('vogatore-storico') : []).filter(rigaOk).sort((a, b) => b.d - a.d);
 const salvaStorico = () => scriviDati('vogatore-storico', storico);
-const riga = (s, f) => ({ d: s.inizio, n: s.nome, t: Math.round(s.tot), v: dati.colpi, a: Math.round(s.attivoT), m: s.hrT ? Math.round(s.hrS / s.hrT) : 0, x: s.hrM, l: Math.max(0, ...s.fasi.map(q => q.liv || 0)), f, ...(s.libero ? {} : { g: impronta(s.fasi), o: s.via.map((n, i) => n - (i ? s.via[i - 1] : 0)) }) });
+/* Statistiche: ogni fase remata diventa [nome, secondi, livello, ritmo chiesto, vogate, battiti medi, battiti da e a cui puntare] */
+const tratto = s => { const f = s.fasi[s.k], z = limiti(f) || [0, 0], q = s.tr; return [f.nome.slice(0, 40), Math.round(q.t), f.liv || 0, s.libero ? 0 : f.spm, dati.colpi - q.c, q.n ? Math.round(q.h / q.n) : 0, ...z]; };
+function chiudiTratto(s) { if (s.tr.t >= 1) s.tratti.push(tratto(s)); s.tr = { t: 0, c: dati.colpi, h: 0, n: 0 }; }
+const riga = (s, f) => ({ h: s.fc, p: s.tr.t >= 1 ? [...s.tratti, tratto(s)] : s.tratti, z: s.inZona.map(Math.round), d: s.inizio, n: s.nome, t: Math.round(s.tot), v: dati.colpi, a: Math.round(s.attivoT), m: s.hrT ? Math.round(s.hrS / s.hrT) : 0, x: s.hrM, l: Math.max(0, ...s.fasi.map(q => q.liv || 0)), f, ...(s.libero ? {} : { g: impronta(s.fasi), o: s.via.map((n, i) => n - (i ? s.via[i - 1] : 0)) }) });
 /* Se Chrome si chiude durante un allenamento, l'ultimo salvataggio provvisorio entra nello storico */
 { const c = leggi('vogatore-corso'); if (rigaOk(c) && c.t >= 60 && !storico.some(x => x.d === c.d)) { storico.unshift(pulita(c)); salvaStorico(); } try { localStorage.removeItem('vogatore-corso'); } catch (_) {} }
 
@@ -759,9 +827,11 @@ const giorno = (d, anno) => new Date(d).toLocaleDateString('it-IT', anno ? { wee
 const virgola = x => x.toFixed(1).replace('.', ',');
 const TIPI = [['Allenamento più lungo', x => x.t, x => mmss(x.t)], ['Più vogate', x => x.v, x => x.v],
   ['Colpi/min medi più alti', ritmo, x => virgola(ritmo(x))], ['Livello più alto completato', x => x.f ? x.l : 0, x => x.l]];
+/* Stesso allenamento: con la durata a scelta il nome da solo non basta */
+const uguale = x => x.n + ', ' + Math.round(x.t / 60) + ' min';
 function nuoviRecord(x, prima) {
   const r = TIPI.filter(([, val]) => val(x) > Math.max(0, ...prima.map(val))).map(t => t[0].toLowerCase());
-  const pari = prima.filter(y => y.f && y.n === x.n);
+  const pari = prima.filter(y => y.f && uguale(y) === uguale(x));
   if (x.f && pari.length && x.v > Math.max(...pari.map(y => y.v)) && !r.includes('più vogate')) r.push('più vogate in ' + x.n);
   return r;
 }
@@ -828,9 +898,28 @@ function mappa(v) {
   const q = Math.min(tot - 1, Math.max(qui, 24)), a = via.getPointAtLength(q), b = via.getPointAtLength(q + 1);
   e('path', { d: 'M0-19C9-8 9 6 5 14H-5C-9 6-9-8 0-19Z', fill: '#ffd91f', stroke: '#0e1113', 'stroke-width': 2.5, transform: 'translate(' + a.x + ' ' + a.y + ') rotate(' + (Math.atan2(b.y - a.y, b.x - a.x) * 57.296 + 90) + ')' });
 }
+/* Passaporto: un timbro per ogni paese attraversato, con il giorno in cui è successo */
+function timbri() { let tot = 0; const t = []; [...delViaggio()].sort((a, b) => a.d - b.d).forEach(x => { tot += x.v; while (t.length < PAESI.length && tot >= TAPPA * 4 * (t.length + 1)) t.push(x.d); }); return t; }
+/* Pochi traguardi veri, contati dall'inizio del viaggio */
+function traguardi() {
+  const ll = delViaggio(), per = {}; ll.forEach(x => { if (x.t >= 600) { const g = lunedi(x.d).getTime(); per[g] = (per[g] || 0) + 1; } });
+  let fila = 0; for (const g in per) { let n = 0; while ((per[settPrima(+g, n)] || 0) >= pref.settimana) n++; fila = Math.max(fila, n); }
+  return [['10.000 vogate', ll.reduce((a, x) => a + x.v, 0), 10000, migliaia], ['10 ore di remate', ll.reduce((a, x) => a + x.t, 0) / 3600, 10, x => virgola(Math.floor(x * 10) / 10)], ['4 settimane riuscite di fila', fila, 4, String]];
+}
+function disegnaPassaporto() {
+  const N = 'http://www.w3.org/2000/svg', tt = timbri();
+  $('timbri').replaceChildren(...PAESI.map((P, i) => {
+    const li = crea('li'), g = document.createElementNS(N, 'svg'), d = tt[i], col = d ? '#ffd91f' : '#7d8990', e = (t, a, x) => { const o = document.createElementNS(N, t); for (const k in a) o.setAttribute(k, a[k]); if (x !== undefined) o.textContent = x; g.append(o); };
+    g.setAttribute('viewBox', '0 0 108 108'); g.setAttribute('role', 'img'); g.setAttribute('aria-label', P.n + (d ? ': timbrato il ' + giorno(d) : ': da raggiungere')); if (d) g.style.transform = 'rotate(' + [-7, 5, -4, 8, -6, 4, -8, 6][i] + 'deg)';
+    e('circle', { cx: 54, cy: 54, r: 50, fill: 'none', stroke: col, 'stroke-width': d ? 4 : 2, ...(d ? {} : { 'stroke-dasharray': '5 6' }) }); if (d) e('circle', { cx: 54, cy: 54, r: 43, fill: 'none', stroke: col, 'stroke-width': 1.5 });
+    const t = { x: 54, 'text-anchor': 'middle', fill: d ? col : '#b9c2c7' }; if (d) e('path', { d: 'M30 34q6-5 12 0t12 0t12 0t12 0', fill: 'none', stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round' });
+    e('text', { ...t, y: d ? 60 : 53, 'font-size': P.n.length > 10 ? 13.5 : 16, 'font-weight': 700 }, P.n); e('text', { ...t, y: d ? 78 : 71, 'font-size': 12.5 }, d ? giorno(d) : 'paese ' + (i + 1)); li.append(g); return li;
+  }));
+  $('mete').replaceChildren(...traguardi().map(([n, v, m, testo]) => { const li = crea('li'), b = crea('span', undefined, 'avanza'), i = crea('i'); i.style.width = Math.min(1, v / m) * 100 + '%'; b.append(i); li.append(crea('b', (v >= m ? '✓ ' : '') + n), b, crea('small', v >= m ? 'Raggiunto' : testo(v) + ' su ' + testo(m).replace(',0', ''))); return li; }));
+}
 function disegnaViaggio() {
   const v = viaggio(), w = settimane(), veri = storico.filter(x => x.t >= 600).slice(0, 5), media = veri.length ? veri.reduce((a, x) => a + x.v, 0) / veri.length : 650, quanti = Math.max(1, Math.round(v.manca / Math.max(50, media))), P = v.paese;
-  mappa(v); $('vtitolo').textContent = P.n + ', tappa ' + v.n + ' di 4: ' + v.verso; $('vfiume').textContent = 'Scendi ' + P.f + (v.giro > 1 ? ', giro ' + v.giro : ''); $('vbarra2').style.width = v.fatte / TAPPA * 100 + '%';
+  disegnaPassaporto(); mappa(v); $('vtitolo').textContent = P.n + ', tappa ' + v.n + ' di 4: ' + v.verso; $('vfiume').textContent = 'Scendi ' + P.f + (v.giro > 1 ? ', giro ' + v.giro : ''); $('vbarra2').style.width = v.fatte / TAPPA * 100 + '%';
   $('vmanca').innerHTML = 'Mancano <b></b>, circa ' + (quanti === 1 ? 'un allenamento' : quanti + ' allenamenti'); $('vmanca').querySelector('b').textContent = vogate(v.manca);
   $('vrema').hidden = !P.p; $('vrema').textContent = 'Scegli il paesaggio ' + P.n; $('vrema').onclick = () => { pref.video = P.p; salva(); history.back(); };
   $('vstitolo').textContent = 'Questa settimana: ' + w.n + ' di ' + w.meta; $('vpal').replaceChildren(...Array.from({ length: w.meta }, (_, i) => crea('i', undefined, i < w.n ? 'ok' : '')));
@@ -838,10 +927,11 @@ function disegnaViaggio() {
   $('vmeta').value = w.meta; $('vnota').textContent = (v.tot ? 'Finora ' + vogate(v.tot) + ' in tutto. ' : 'Il viaggio parte da zero, con il tuo prossimo allenamento. ') + (P.p ? '' : 'Il paesaggio di questo paese è in arrivo: intanto rema dove vuoi, avanzi lo stesso. ') + 'Le prove non contano.';
 }
 /* A fine allenamento: quanto si è avanzati e se si è raggiunta una tappa */
-function dilloTappa(prima) {
+function dilloTappa(prima, mete) {
   const v = viaggio(), da = viaggio(prima), n = v.tot - prima; $('tappa').hidden = n <= 0; if (n <= 0) return;
   const P = PAESI[(v.k > da.k ? (v.k - 1) % TAPPE : v.k % TAPPE) >> 2]; $('tfoto').hidden = !P.p; if (P.p) $('tfoto').src = 'anteprime/' + P.p + '.jpg';
   $('tpiu').textContent = '+' + vogate(n); $('tdove').textContent = 'nel viaggio. ' + (v.k > da.k ? 'Sei arrivato ' + (/^[AÅ]/.test(nomeTappa(v.k - 1)) ? 'ad ' : 'a ') + nomeTappa(v.k - 1) + '! Prossima tappa: ' : 'Prossima tappa: ') + v.verso + ', tra ' + vogate(v.manca) + '.';
+  const nuove = traguardi().filter(([, x, m], i) => x >= m && mete[i][1] < m).map(t => t[0]); if (v.k >> 2 > da.k >> 2) $('tdove').textContent += ' Nuovo timbro: ' + P.n + '.'; if (nuove.length) $('tdove').textContent += ' Traguardo: ' + nuove.join(', ') + '.';
 }
 if (!(Number.isInteger(pref.settimana) && pref.settimana >= 1 && pref.settimana <= 6)) pref.settimana = 3;
 for (let i = 1; i <= 6; i++) $('vmeta').add(new Option(i === 1 ? '1 allenamento' : i + ' allenamenti', i));
@@ -852,6 +942,13 @@ addEventListener('popstate', () => { if ($('viaggiop').hidden) return; $('viaggi
 alto.addEventListener('change', () => { if (!$('viaggiop').hidden) mappa(viaggio()); });
 
 storicoPronto = true; dilloSfida(); dilloViaggio(); $('sfida').onchange = e => { pref.ombra = e.target.value; salva(); dilloSfida(); };
+/* Piccolo andamento dei battiti medi: l'ultimo allenamento è il punto giallo */
+function lineetta(v) {
+  const N = 'http://www.w3.org/2000/svg', g = document.createElementNS(N, 'svg'), min = Math.min(...v), alto = Math.max(4, Math.max(...v) - min), X = i => 6 + i / (v.length - 1) * 84, Y = b => 34 - (b - min) / alto * 28;
+  const p = document.createElementNS(N, 'path'), c = document.createElementNS(N, 'circle'); g.setAttribute('viewBox', '0 0 96 40'); g.setAttribute('aria-hidden', 'true');
+  p.setAttribute('d', v.map((b, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(b).toFixed(1)).join('')); p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#a9cfff'); p.setAttribute('stroke-width', 2.5); p.setAttribute('stroke-linejoin', 'round');
+  c.setAttribute('cx', X(v.length - 1)); c.setAttribute('cy', Y(v[v.length - 1])); c.setAttribute('r', 5); c.setAttribute('fill', '#ffd91f'); g.append(p, c); return g;
+}
 function disegnaStoria() {
   const vuoto = !storico.length, tot = storico.reduce((a, x) => a + x.t, 0), min = Math.round(tot / 60);
   $('stdati').hidden = vuoto;
@@ -871,14 +968,19 @@ function disegnaStoria() {
     const li = crea('li'), c = crea('div', undefined, 'col'), m = Math.round(per[k] || 0), b = crea('i'), g = new Date(k); b.style.height = (per[k] || 0) / alto * 70 + 'px';
     if (m) c.append(crea('b', m), b); li.title = 'Settimana dal ' + giorno(k) + ': ' + m + ' minuti'; li.setAttribute('aria-label', li.title); li.append(c, crea('span', i === 7 ? 'ora' : g.getDate() + '/' + (g.getMonth() + 1))); return li;
   }));
-  const nomi = [...new Set(storico.filter(x => x.f).map(x => x.n))];
+  const gruppi = {}; storico.filter(x => x.f && x.g).forEach(x => (gruppi[x.g] ||= []).unshift(x)); const piu = Object.values(gruppi).filter(l => l.length > 1).sort((a, b) => b[b.length - 1].d - a[a.length - 1].d);
+  $('progressi').hidden = !piu.length; $('andamento').replaceChildren(...piu.map(l => {
+    const li = crea('li'), d = crea('div'), b = l.filter(x => x.m).slice(-12), da = l[0], a = l[l.length - 1], freccia = (p, q) => p === q ? 'sempre ' + p : p + ' → ' + q;
+    d.append(crea('b', uguale(a)), crea('small', l.length + ' volte, dal ' + giorno(da.d) + (a.l ? ', fino al livello ' + a.l : '')), crea('small', 'Vogate: ' + freccia(da.v, a.v) + (b.length > 1 ? ' · Battiti medi: ' + freccia(b[0].m, b[b.length - 1].m) : ''), 'passi')); li.append(d); if (b.length > 1) li.append(lineetta(b.map(x => x.m))); return li;
+  }));
+  const nomi = [...new Set(storico.filter(x => x.f).map(uguale))];
   $('migliori').replaceChildren(...(nomi.length ? nomi.map(n => {
-    const ll = storico.filter(x => x.f && x.n === n), m = migliore(ll, x => x.v) || ll[0], li = crea('li'), d = crea('div');
+    const ll = storico.filter(x => x.f && uguale(x) === n), m = migliore(ll, x => x.v) || ll[0], li = crea('li'), d = crea('div');
     d.append(crea('b', n), crea('small', giorno(m.d) + ', completato ' + (ll.length === 1 ? 'una volta' : ll.length + ' volte'))); li.append(d, crea('span', m.v, 'num')); return li;
   }) : [crea('li', 'Completa un allenamento per iniziare.')]));
   $('lista').replaceChildren(...(tutteRighe ? storico : storico.slice(0, 10)).map(x => {
-    const li = crea('li'), d = crea('div'), via = crea('button', '×');
-    d.append(crea('b', x.n), crea('small', giorno(x.d, true) + (x.f || x.n === 'Libero' ? '' : ', interrotto')), crea('small', [x.v + ' vogate', x.a > 5 ? virgola(x.v / x.a * 60) + ' colpi/min' : '', x.m ? x.m + ' battiti medi, max ' + x.x : ''].filter(Boolean).join(' · ')));
+    const li = crea('li'), d = x.p ? crea('button', undefined, 'apri') : crea('div'), via = crea('button', '×'); if (x.p) d.onclick = () => apriStat(x, 'storia');
+    d.append(crea('b', x.n), crea('small', giorno(x.d, true) + (x.f || x.n === 'Libero' ? '' : ', interrotto')), crea('small', [x.p ? 'Statistiche ›' : '', x.v + ' vogate', x.a > 5 ? virgola(x.v / x.a * 60) + ' colpi/min' : '', x.m ? x.m + ' battiti medi, max ' + x.x : ''].filter(Boolean).join(' · ')));
     via.setAttribute('aria-label', 'Elimina ' + x.n + ' del ' + giorno(x.d, true));
     via.onclick = () => { if (!confirm('Eliminare ' + x.n + ' del ' + giorno(x.d, true) + '? Non si può annullare.')) return; storico = storico.filter(y => y !== x); salvaStorico(); disegnaStoria(); };
     li.append(d, crea('span', mmss(x.t), 'num'), via); return li;
@@ -890,6 +992,52 @@ $('apristoria').onclick = $('finestoria').onclick = apriStoria;
 $('stindietro').onclick = () => history.back();
 $('tutti').onclick = () => { tutteRighe = true; disegnaStoria(); };
 addEventListener('popstate', () => { if ($('storia').hidden) return; $('storia').hidden = true; $('avvio').hidden = false; elencoVideo(); anteprima(); scrollTo(0, 0); });
+/* ---------- Statistiche di un allenamento: a fine allenamento o dallo storico ---------- */
+let finito = null, statDa = 'fine', statX = null;
+function apriStat(x, da) { statDa = da; statX = x; $(da).hidden = true; $('stat').hidden = false; disegnaStat(); scrollTo(0, 0); history.pushState({ stat: true }, ''); }
+$('statistiche').onclick = () => finito && apriStat(finito, 'fine');
+$('saindietro').onclick = () => history.back();
+/* Va dopo quello dello storico: si torna alla pagina da cui si è arrivati */
+addEventListener('popstate', () => { if ($('stat').hidden) return; $('stat').hidden = true; $(statDa).hidden = false; });
+addEventListener('resize', () => { if (!$('stat').hidden) graficoBattiti(statX); });
+const segno = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+function disegnaStat() {
+  const x = statX, q = x.z ? x.z.reduce((a, b) => a + b, 0) : 0;
+  $('sanome').textContent = x.n; $('sadata').textContent = giorno(x.d, true) + ', durata ' + mmss(x.t) + (x.f || x.n === 'Libero' ? '' : ', interrotto');
+  const v = [['Vogate', x.v], ['Colpi/min, media', x.a > 5 ? virgola(x.v / x.a * 60) : '–']];
+  if (x.m) v.push(['Battiti medi', x.m], ['Battiti massimi', x.x]); if (q >= 30) v.push(['Battiti nella zona giusta', Math.round(x.z[1] / q * 100) + '%']);
+  $('sanum').replaceChildren(...v.map(([a, b]) => { const g = crea('div'); g.append(crea('dt', a), crea('dd', b, 'num')); return g; }));
+  const y = x.f && x.g && storico.find(o => o.f && o.g === x.g && o.d < x.d), n = y ? x.v - y.v : 0, m = y && x.m && y.m ? x.m - y.m : null;
+  $('saprima').hidden = !y; if (y) $('saprima').textContent = 'Rispetto al ' + giorno(y.d) + ': ' + (n ? conta(n, true) : 'stesse vogate') + (m === null ? '.' : m ? ', ' + segno(m) + ' battiti medi.' : ', stessi battiti medi.');
+  $('saht').hidden = !x.h; graficoBattiti(x);
+  const t = crea('table'), testa = crea('tr'), con = !!x.m; testa.append(...['Fase', 'Durata', 'Livello', 'Colpi/min', ...(con ? ['Battiti'] : [])].map(a => crea('th', a))); t.append(testa);
+  (x.p || []).forEach(p => {
+    const riga = crea('tr'), nome = crea('td'), tacca = crea('i'), c = (a, b) => { const d = crea('td', a); if (b) d.append(' ', crea('small', b)); return d; };
+    tacca.dataset.z = zona(p[2]); nome.append(tacca, p[0]); riga.append(nome, c(mmss(p[1])), c(p[2] || '–'), c(p[1] >= 5 ? Math.round(p[4] / p[1] * 60) : '–', p[3] && 'su ' + p[3]), ...(con ? [c(p[5] || '–', p[6] ? p[6] + '–' + p[7] : '')] : [])); t.append(riga);
+  });
+  $('satab').replaceChildren(t);
+}
+/* Linea dei battiti, fascia chiara = obiettivo della fase, sotto le fasi con il colore del livello. Trascinando il dito si legge il valore */
+function graficoBattiti(x) {
+  if (!x.h) return; const m = $('sagraf'), N = 'http://www.w3.org/2000/svg', L = Math.max(300, m.clientWidth || 600), A = Math.min(260, Math.max(170, innerHeight * .5)), sx = 34, giu = A - 34, su = 8, dx = L - 4;
+  const e = (t, a, testo) => { const o = document.createElementNS(N, t); for (const k in a) o.setAttribute(k, a[k]); if (testo !== undefined) o.textContent = testo; m.append(o); return o; };
+  const veri = x.h.filter(Boolean), fasce = (x.p || []).filter(p => p[6]), min = Math.floor((Math.min(...veri, ...fasce.map(p => p[6])) - 4) / 10) * 10, max = Math.ceil((Math.max(...veri, ...fasce.map(p => p[7])) + 4) / 10) * 10;
+  const T = Math.max(x.t, x.h.length * 10), X = t => sx + t / T * (dx - sx), Y = b => giu - (b - min) / (max - min) * (giu - su);
+  m.replaceChildren(); m.setAttribute('viewBox', '0 0 ' + L + ' ' + A); m.style.height = A + 'px'; m.setAttribute('aria-label', 'Battiti durante l\'allenamento, da ' + Math.min(...veri) + ' a ' + Math.max(...veri) + '. I valori per fase sono nella tabella.');
+  let t = 0; (x.p || []).forEach(p => { const a = X(t), b = X(t += p[1]), w = Math.max(1, b - a - (b - a > 5 ? 2 : 0)); if (p[6]) e('rect', { x: a, y: Y(p[7]), width: w, height: Y(p[6]) - Y(p[7]), rx: 3, fill: '#fff', opacity: .17 }); const r = e('rect', { x: a, y: giu + 6, width: w, height: 8, rx: 2 }); r.dataset.z = zona(p[2]); r.style.fill = 'var(--c)'; });
+  const passo = max - min > 60 ? 20 : 10; for (let b = Math.ceil(min / passo) * passo; b <= max; b += passo) { e('line', { x1: sx, x2: dx, y1: Y(b), y2: Y(b), stroke: '#fff', opacity: .12 }); e('text', { x: sx - 6, y: Y(b) + 4, 'text-anchor': 'end', fill: '#b9c2c7', 'font-size': 13 }, b); }
+  const salto = [1, 2, 5, 10, 15, 30, 60].find(q => T / 60 / q <= 7) || 120; for (let q = 0; q * 60 <= T; q += salto) e('text', { x: X(q * 60), y: A - 3, 'text-anchor': !q ? 'start' : X(q * 60) > dx - 12 ? 'end' : 'middle', fill: '#b9c2c7', 'font-size': 13 }, q + (q ? '' : ' min'));
+  let d = '', giuPenna = false; x.h.forEach((b, i) => { if (!b) { giuPenna = false; return; } d += (giuPenna ? 'L' : 'M') + X(i * 10 + 5).toFixed(1) + ' ' + Y(b).toFixed(1); giuPenna = true; });
+  e('path', { d, fill: 'none', stroke: '#ffd91f', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+  const asta = e('line', { y1: su, y2: giu, stroke: '#fff', opacity: 0 }), punto = e('circle', { r: 5, fill: '#ffd91f', stroke: '#0e1113', 'stroke-width': 2, opacity: 0 }), base = fasce.length ? 'Fascia chiara: i battiti a cui puntare. Tocca il grafico per leggere un punto.' : 'Tocca il grafico per leggere un punto.';
+  $('saora').textContent = base;
+  m.onpointerdown = m.onpointermove = v => {
+    const q = m.getBoundingClientRect(), i = Math.min(x.h.length - 1, Math.max(0, Math.floor(((v.clientX - q.left) / q.width * L - sx) / (dx - sx) * T / 10))), b = x.h[i]; if (!b) return;
+    let c = 0; const f = (x.p || []).find(p => (c += p[1]) > i * 10 + 5); asta.setAttribute('x1', X(i * 10 + 5)); asta.setAttribute('x2', X(i * 10 + 5)); asta.setAttribute('opacity', .5); punto.setAttribute('cx', X(i * 10 + 5)); punto.setAttribute('cy', Y(b)); punto.setAttribute('opacity', 1);
+    $('saora').textContent = 'A ' + mmss(i * 10) + ': ' + b + ' battiti' + (f ? ', ' + f[0] + (f[6] ? ' (obiettivo ' + f[6] + '–' + f[7] + ')' : '') : '');
+  };
+  m.onpointerleave = () => { asta.setAttribute('opacity', 0); punto.setAttribute('opacity', 0); $('saora').textContent = base; };
+}
 $('copia').onclick = () => {
   const a = document.createElement('a'), g = new Date(), due = n => String(n).padStart(2, '0');
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'vogatore', versione: 1, storico, programmi: pref.programmi, partenza: pref.partenza })], { type: 'application/json' }));
@@ -960,16 +1108,16 @@ async function collega(servizio, aggancia, bottone, nome) {
     const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [servizio] }] });
     stato('Collego ' + nome + '…');
     await aggancia(d);
-    $(bottone).textContent = nome + ': collegat' + (bottone === 'cv' ? 'o' : 'a'); stato(bottone === 'cf' && !obiettivo({ nome: 'Costante', sec: 1800 }) ? 'Fascia ok. Per i battiti obiettivo scrivi più in basso la tua frequenza massima.' : nome + ' ok');
+    $(bottone).textContent = nome + ': collegat' + (bottone === 'cv' ? 'o' : 'a'); $(bottone).classList.add('ok'); stato(bottone === 'cf' && !obiettivo({ nome: 'Costante', sec: 1800 }) ? 'Fascia ok. Per i battiti obiettivo scrivi più in basso la tua frequenza massima.' : nome + ' ok');
     if (!d._seguito) {
       d._seguito = true;
       d.addEventListener('gattserverdisconnected', async () => {
         if (bottone === 'cv') { cp = null; dati.spm = 0; } else dati.hr = null;
-        $(bottone).textContent = nome; stato(nome + ': collegamento perso, riprovo…');
+        $(bottone).textContent = nome; $(bottone).classList.remove('ok'); stato(nome + ': collegamento perso, riprovo…');
         for (let i = 0; i < 8; i++) {
           await pausaMs(1500 + i * 1000);
           try {
-            await aggancia(d); $(bottone).textContent = nome + ' di nuovo ok'; stato(nome + ' di nuovo ok');
+            await aggancia(d); $(bottone).textContent = nome + ' di nuovo ok'; $(bottone).classList.add('ok'); stato(nome + ' di nuovo ok');
             if (bottone === 'cv' && S && S.partito) mandaLivello(); return;
           } catch (_) {}
         }
@@ -1182,7 +1330,7 @@ document.addEventListener('visibilitychange', () => { if (S && !document.hidden)
 function inizia(finto) {
   if (!finto && !(dati.base !== null)) { stato('Prima collega il vogatore e dai un colpo, oppure usa la prova senza vogatore.'); return; }
   Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 });
-  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], colpiFase: 0, ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
+  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], fc: [], fcS: 0, fcT: 0, tratti: [], tr: { t: 0, c: 0, h: 0, n: 0 }, inZona: [0, 0, 0], colpiFase: 0, ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
   ricorda(finto); togliConsiglio(); dilloVoce();
   { const x = avversario(); if (pref.ombra !== 'no' && !S.libero) S.ombra = x ? ombraDa(x) : finto ? ombraFinta(S.fasi) : null; }
   $('ombra').hidden = !S.ombra; $('corso').classList.toggle('gara', !!S.ombra); $('rema').classList.toggle('gara', !!S.ombra);
@@ -1221,16 +1369,18 @@ function passo() {
   S.liscio += ((attivo ? dati.spm : 0) - S.liscio) * Math.min(1, dt * .8);
   if (S.partito && !S.pausa) {
     const prima = S.fasi[S.k].sec - S.t;
-    S.t += dt; S.tot += dt; while (S.tot >= (S.via.length + 1) * 10) S.via.push(dati.colpi);
+    S.t += dt; S.tot += dt; 
     if (attivo) S.attivoT += dt;
-    if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); }
+    S.tr.t += dt;
+    if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); S.fcS += dati.hr * dt; S.fcT += dt; S.tr.h += dati.hr * dt; S.tr.n += dt; const z = limiti(S.fasi[S.k]); if (z) S.inZona[dati.hr < z[0] ? 0 : dati.hr > z[1] ? 2 : 1] += dt; }
+    while (S.tot >= (S.via.length + 1) * 10) { S.via.push(dati.colpi); S.fc.push(S.fcT ? Math.round(S.fcS / S.fcT) : 0); S.fcS = S.fcT = 0; }
     if (!dati.finto && S.tot >= 60 && S.tot - S.bozzaT >= 15) { S.bozzaT = S.tot; scriviDati('vogatore-corso', riga(S, false)); }
     const resta = S.fasi[S.k].sec - S.t, poi = S.fasi[S.k + 1];
     if (poi && prima > 10 && resta <= 10) { avviso('Tra 10 secondi', true, poi); parla((S.fasi[S.k].sec < 60 ? '' : 'Tra 10 secondi: ') + annuncio(poi)); }
     if (!S.libero) for (const s of [3, 2, 1]) if (prima > s && resta <= s) bip(660);
     if (resta <= 0) {
       if (!poi) { finisci(true); return; }
-      const f = S.fasi[S.k]; S.k++; S.t = -resta; bip(990); mandaLivello(); intermedio(f, ora);
+      const f = S.fasi[S.k]; chiudiTratto(S); S.k++; S.t = -resta; bip(990); mandaLivello(); intermedio(f, ora);
     }
     consiglia(dt, attivo);
   }
@@ -1268,7 +1418,7 @@ function disegna() {
 }
 function finisci(completo) {
   clearInterval(S.timer); const s = S; S = null; if (completo === true) parla('Allenamento finito'); else zitto();
-  const intero = completo === true && !s.saltato, prima = viaggio().tot; $('esito').textContent = archivia(s, intero, dati.finto) + esitoGara(s, intero); dilloTappa(prima);
+  const intero = completo === true && !s.saltato, prima = viaggio().tot, mete = traguardi(); finito = pulita({ ...riga(s, intero), d: s.inizio || Date.now() }); $('statistiche').hidden = !finito.p; $('esito').textContent = archivia(s, intero, dati.finto) + esitoGara(s, intero); dilloTappa(prima, mete);
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
   try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } chiudi3D(); $('schermo').replaceChildren(); clearTimeout(tastiT);
   if (blocco) blocco.release().catch(() => {}); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1291,7 +1441,7 @@ $('pausa').onclick = () => { S.pausa = !S.pausa; $('pausa').textContent = S.paus
 function dilloVoce() { $('voce').textContent = pref.voce ? 'Voce: sì' : 'Voce: no'; }
 $('voce').onclick = () => { pref.voce = $('vocesi').checked = !pref.voce; salva(); dilloVoce(); if (pref.voce) parla('Voce attiva'); else zitto(); };
 $('audio').onclick = () => { muto = !muto; if (film) film.muted = muto; $('audio').textContent = muto ? 'Audio' : 'Muto'; if (ytPronto) muto ? yt.mute() : yt.unMute(); };
-$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('corso').classList.remove('gara'); $('rema').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
+$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; chiudiTratto(S); S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('corso').classList.remove('gara'); $('rema').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
 $('stop').onclick = finisci;
 /* Un tocco sui dati mostra i pulsanti al posto di livello e colpi; in pausa restano visibili */
 let tastiT = 0;
