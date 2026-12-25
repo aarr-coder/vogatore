@@ -224,7 +224,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .sopra #cuore:not([hidden]){--fuori:min(var(--ss),calc(2*var(--u)));display:block;position:absolute;pointer-events:none;left:calc(-1*var(--fuori));width:max(calc(var(--fuori) + 1.5*var(--u)),calc(2.4*var(--u)));top:calc(6*var(--u));bottom:calc(12*var(--u));border-radius:var(--u);background:rgba(10,13,15,.72)}
 .sopra #cuore.destra:not([hidden]){--fuori:min(var(--sd),calc(2*var(--u)));left:auto;right:calc(-1*var(--fuori))}
 #cuore i{position:absolute;left:0;right:0}
-#czona{border-radius:var(--u);background:rgba(255,255,255,.5);transition:bottom .6s,height .6s}#cuore.dentro #czona{background:#fff}
+#czona{border-radius:var(--u);background:rgba(255,255,255,.5);transition:bottom .6s,height .6s}#cuore.dentro #czona{background:#3ddc97}
 #ctacca{height:calc(3*var(--u));margin-bottom:calc(-1.5*var(--u));border-radius:calc(.6*var(--u));background:var(--giallo);box-shadow:0 0 0 calc(.5*var(--u)) #0a0d0f;transition:bottom .6s}
 @media (prefers-reduced-motion:reduce){#cuore i{transition:none}}
 /* In orizzontale due colonne ai lati, il centro resta libero per la barca: livello e tempo a sinistra; colpi, battiti e avanzamento a destra */
@@ -253,7 +253,14 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 }
 #schermo .preparo{margin:0;height:100%;display:grid;place-content:center;font-weight:600;color:var(--testo2)}
 
-[data-come=su] :is(.num,.meta){color:#8fc1ff}[data-come=giu] :is(.num,.meta){color:var(--giallo)}
+/* Freddo, giusto, caldo: distinguibili anche con daltonismo protano */
+[data-come=su] :is(.num,.meta){color:#4a9bff}[data-come=ok] :is(.num,.meta){color:#3ddc97}[data-come=giu] :is(.num,.meta){color:#ff7a1a}
+/* Nel panorama il tempo della fase sta solo sul profilo; in Libero, senza profilo, resta grande */
+.sopra:not(.libero) #ftempo{display:none}
+.sopra:not(.libero) #liv{left:calc(4.6*var(--u));right:auto;text-align:left;bottom:calc(10.5*var(--u))}
+.sopra:not(.libero) #liv :is(#nl,#nl:is(*)){font-size:calc(27*var(--u));line-height:.92}.sopra:not(.libero) #liv #lnome{font-size:calc(5.6*var(--u))}
+.sopra:not(.libero) #fdur{font-size:calc(6*var(--u))}
+@media (orientation:portrait){.sopra:not(.libero) #liv{bottom:calc(60*var(--u))}.sopra:not(.libero) #fdur{font-size:calc(5.2*var(--u))}}
 
 /* ---------- Viaggio ---------- */
 #viaggiop{max-width:1000px;margin:auto;padding:12px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
@@ -1339,7 +1346,7 @@ function inizia(finto) {
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
   const paesaggio = PAESAGGI.includes(pref.video), sopra = paesaggio || pref.video === 'file';
-  $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti(); latoCuore();
+  $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('libero', !!S.libero); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti(); latoCuore();
   scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.vista = -1; livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   parla(S.libero ? 'Inizia a remare' : 'Si parte: ' + annuncio(S.fasi[0]));
