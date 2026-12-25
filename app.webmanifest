@@ -1,7 +1,7 @@
 {
   "id": "app.html",
-  "name": "Vogatore",
-  "short_name": "Vogatore",
+  "name": "Voga",
+  "short_name": "Voga",
   "description": "Allenamenti al vogatore con paesaggi, battiti e storico",
   "lang": "it",
   "start_url": "app.html",

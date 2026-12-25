@@ -45,6 +45,7 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 - Consigli (`consiglia`): ritmo sotto l'obiettivo di oltre 2 colpi per 10 secondi (6 nelle fasi sotto il minuto); battiti solo nelle fasi di almeno 3 minuti, dopo 90 secondi e per 30 secondi di fila; poi "un livello in più" dopo un altro minuto. Nelle fasi tranquille mai "spingi". Al massimo uno al minuto. L'app suggerisce soltanto, non cambia il livello. Soglie da regolare dopo la prova con la fascia vera.
 - Voce del telefono (`parla`): annuncia partenza, fase successiva, consigli e fine. Si spegne dai pulsanti o dalle impostazioni.
 - Ripeti l'ultimo (`pref.rifare`): rimette allenamento, difficoltà, scenario e gara. Se il vogatore non è collegato, il primo tocco collega e il secondo parte.
+- Nome dell'app: Voga. Icona: barca gialla con remi blu su fondo scuro. Le chiavi in `localStorage` e il file di copia restano `vogatore`: cambiarle farebbe perdere lo storico.
 - Niente classifiche, sfide con altri, account o medaglie. A Strava pensa Garmin Connect.
 - Misure della striscia in `--u`, un centesimo della sua altezza: usare quella, non i pixel.
 - Livelli da 1 a 16. Se il comando fallisce, l'app dice quale livello mettere dalla maniglia.
