@@ -394,7 +394,7 @@ const PAESAGGI = ['campagna', 'spagna', 'fiume'], in3D = id => id !== 'fiume' &&
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null, settimana: 3 };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null, settimana: 3, partenza: 0 };
 let storicoPronto = false;
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 /* Il canale inglese ora fa parte della campagna */
@@ -702,8 +702,11 @@ const crea = (tag, testo, classe) => { const e = document.createElement(tag); if
 let tutteRighe = false;
 
 /* ---------- Viaggio a tappe ----------
-   Si avanza con le vogate di tutto lo storico: niente da salvare a parte, e la copia di sicurezza lo contiene già.
-   Ogni paese segue un fiume vero, dalla sorgente verso il mare. p è il paesaggio 3D, se è pronto. */
+   Si avanza con le vogate degli allenamenti fatti dalla partenza in poi (pref.partenza, in ms): lo storico di prima non conta.
+   La partenza è la prima apertura dell'app con il viaggio; sta anche nella copia di sicurezza. */
+if (!(num(pref.partenza, 1e14) && pref.partenza > 0)) { pref.partenza = Date.now(); salva(); }
+const delViaggio = () => storico.filter(x => x.d >= pref.partenza);
+/*   Ogni paese segue un fiume vero, dalla sorgente verso il mare. p è il paesaggio 3D, se è pronto. */
 const TAPPA = 1500, PAESI = [
   { n: 'Inghilterra', f: 'il Tamigi', p: 'campagna', t: ['Cricklade', 'Lechlade', 'Oxford', 'Windsor'] },
   { n: 'Spagna verde', f: 'il Sella', p: 'spagna', t: ['Oseja de Sajambre', 'Cangas de Onís', 'Arriondas', 'Ribadesella'] },
@@ -716,13 +719,13 @@ const TAPPA = 1500, PAESI = [
 ];
 const TAPPE = PAESI.length * 4, migliaia = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.'), vogate = n => n === 1 ? '1 vogata' : migliaia(n) + ' vogate';
 const nomeTappa = k => { const j = (k % TAPPE + TAPPE) % TAPPE; return PAESI[j >> 2].t[j & 3]; };
-function viaggio(tot = storico.reduce((a, x) => a + x.v, 0)) {
+function viaggio(tot = delViaggio().reduce((a, x) => a + x.v, 0)) {
   const k = Math.floor(tot / TAPPA), j = k % TAPPE, fatte = tot % TAPPA;
   return { tot, k, giro: Math.floor(k / TAPPE) + 1, i: j >> 2, paese: PAESI[j >> 2], n: (j & 3) + 1, verso: nomeTappa(k), fatte, manca: TAPPA - fatte, lungo: (j + fatte / TAPPA) / 4 };
 }
 /* Per l'obiettivo contano gli allenamenti di almeno 10 minuti. La settimana in corso allunga la fila quando è riuscita, ma non la spezza */
 function settimane() {
-  const per = {}, meta = pref.settimana, ora = lunedi(Date.now()); storico.forEach(x => { if (x.t >= 600) { const g = lunedi(x.d).getTime(); per[g] = (per[g] || 0) + 1; } });
+  const per = {}, meta = pref.settimana, ora = lunedi(Date.now()); delViaggio().forEach(x => { if (x.t >= 600) { const g = lunedi(x.d).getTime(); per[g] = (per[g] || 0) + 1; } });
   const n = per[ora.getTime()] || 0; let fila = n >= meta ? 1 : 0; for (let i = 1; (per[settPrima(ora, i)] || 0) >= meta; i++) fila++;
   return { n, meta, fila };
 }
@@ -754,7 +757,7 @@ function disegnaViaggio() {
   $('vrema').hidden = !P.p; $('vrema').textContent = 'Scegli il paesaggio ' + P.n; $('vrema').onclick = () => { pref.video = P.p; salva(); history.back(); };
   $('vstitolo').textContent = 'Questa settimana: ' + w.n + ' di ' + w.meta; $('vpal').replaceChildren(...Array.from({ length: w.meta }, (_, i) => crea('i', undefined, i < w.n ? 'ok' : '')));
   $('vfila').textContent = w.fila ? (w.fila === 1 ? 'Una settimana riuscita' : w.fila + ' settimane riuscite di fila') : 'Contano gli allenamenti di almeno 10 minuti.';
-  $('vmeta').value = w.meta; $('vnota').textContent = (v.tot ? 'Finora ' + vogate(v.tot) + ' in tutto. ' : 'Il viaggio parte con il tuo primo allenamento. ') + (P.p ? '' : 'Il paesaggio di questo paese è in arrivo: intanto rema dove vuoi, avanzi lo stesso. ') + 'Le prove non contano.';
+  $('vmeta').value = w.meta; $('vnota').textContent = (v.tot ? 'Finora ' + vogate(v.tot) + ' in tutto. ' : 'Il viaggio parte da zero, con il tuo prossimo allenamento. ') + (P.p ? '' : 'Il paesaggio di questo paese è in arrivo: intanto rema dove vuoi, avanzi lo stesso. ') + 'Le prove non contano.';
 }
 /* A fine allenamento: quanto si è avanzati e se si è raggiunta una tappa */
 function dilloTappa(prima) {
@@ -811,7 +814,7 @@ $('tutti').onclick = () => { tutteRighe = true; disegnaStoria(); };
 addEventListener('popstate', () => { if ($('storia').hidden) return; $('storia').hidden = true; $('avvio').hidden = false; elencoVideo(); anteprima(); scrollTo(0, 0); });
 $('copia').onclick = () => {
   const a = document.createElement('a'), g = new Date(), due = n => String(n).padStart(2, '0');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'vogatore', versione: 1, storico, programmi: pref.programmi })], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'vogatore', versione: 1, storico, programmi: pref.programmi, partenza: pref.partenza })], { type: 'application/json' }));
   a.download = 'vogatore-copia-' + g.getFullYear() + '-' + due(g.getMonth() + 1) + '-' + due(g.getDate()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   pref.copia = Date.now(); salva(); disegnaStoria();
 };
@@ -825,7 +828,7 @@ $('filecopia').onchange = async e => {
   /* Aggiunge solo quello che manca: niente sul telefono viene sovrascritto */
   const ci = new Set(storico.map(x => x.d)), nuovi = c.storico.filter(x => rigaOk(x) && !ci.has(x.d) && ci.add(x.d)).map(pulita);
   const pp = (Array.isArray(c.programmi) ? c.programmi : []).filter(p => programmaOk(p) && !suo(p.id)).map(p => ({ id: p.id, nome: p.nome.slice(0, 24), scopo: typeof p.scopo === 'string' ? p.scopo.slice(0, 18) : '', blocchi: p.blocchi.map(b => ({ volte: b.volte, fasi: b.fasi.map(f => [f[0].slice(0, 24), f[1], f[2], f[3]]) })) }));
-  storico = [...storico, ...nuovi].sort((a, b) => b.d - a.d); pref.programmi.push(...pp); const ok = salvaStorico(); salva(); disegnaStoria();
+  storico = [...storico, ...nuovi].sort((a, b) => b.d - a.d); pref.programmi.push(...pp); if (num(c.partenza, 1e14) && c.partenza > 0) pref.partenza = Math.min(pref.partenza, c.partenza); const ok = salvaStorico(); salva(); disegnaStoria();
   $('copiamsg').textContent = ok ? 'Aggiunti dalla copia: ' + nuovi.length + ' nello storico, ' + pp.length + ' tra quelli creati da te. Quelli già presenti sono rimasti com\'erano.' : 'Non riesco a salvare: la memoria di Chrome è piena o bloccata.';
 };
 
