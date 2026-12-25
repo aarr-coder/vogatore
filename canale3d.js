@@ -756,7 +756,7 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     disegna();
   }
   return {
-    passo, info: () => ({ fps: Math.round(1000 / media), nitidezza: Math.round(scala / Math.min(devicePixelRatio || 1, 1.75) * 100), triangoli: R.info.render.triangles, oggetti: R.info.memory.geometries, metri: s }),
+    passo, remo: () => giro % 1, info: () => ({ fps: Math.round(1000 / media), nitidezza: Math.round(scala / Math.min(devicePixelRatio || 1, 1.75) * 100), triangoli: R.info.render.triangles, oggetti: R.info.memory.geometries, metri: s }),
     chiudi() { scena.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); specchio.dispose(); rum.dispose(); R.dispose(); R.forceContextLoss(); tela.remove(); }
   };
 }

@@ -254,14 +254,16 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 
 /* ---------- Riepilogo ---------- */
 #fine{min-height:100dvh;max-width:1100px;margin:auto;padding:14px calc(14px + env(safe-area-inset-right)) 14px calc(14px + env(safe-area-inset-left));display:grid;grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;gap:10px}
-#esito{margin:0;font-weight:600;line-height:1.25}#finetasti{display:flex;gap:10px}#finetasti .main{flex:1}
+#esito{margin:0;font-weight:600;line-height:1.25}.voto{margin:0}.voto p{margin:0 0 6px;font-weight:600;line-height:1.2}.voto p b{color:var(--giallo)}.voto div{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}.voto button{padding:0;font-size:19px;font-weight:700}.voto button[aria-pressed=true]{background:var(--giallo);color:var(--ink)}#savoto{margin:14px 0}
+@media (orientation:portrait){.voto div{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#finetasti{display:flex;gap:10px}#finetasti .main{flex:1}
 #riep{margin:0;display:grid;grid-template-columns:1.5fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
 #riep>div{background:var(--lastra);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;justify-content:space-between}
 #riep>div:first-child{grid-row:1/3}
 #riep dt{font-weight:600;color:var(--testo2)}
 #riep h1{margin:0;font-size:21px;line-height:1.1;color:#fff}
-#riep dd{margin:0;font-size:clamp(44px,16vh,72px);line-height:1}
-#riep>div:first-child dd{font-size:clamp(80px,29vh,132px)}
+#riep dd{margin:0;font-size:clamp(40px,14vh,72px);line-height:1}
+#riep>div:first-child dd{font-size:clamp(72px,25vh,132px)}
 #riep .barre{height:clamp(40px,16vh,76px)}
 #riep .barre .manca{background:var(--fatto)}
 @media (max-height:380px) and (orientation:landscape){
@@ -270,7 +272,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 }
 @media (orientation:portrait){
  #riep{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr 1fr}#riep>div:first-child{grid-row:auto;grid-column:1/-1}
- #riep dd{font-size:min(72px,17vw,8vh)}#riep>div:first-child dd{font-size:min(140px,32vw,15vh)}#riep .barre{height:min(110px,13vh)}
+ #riep dd{font-size:min(72px,17vw,6.6vh)}#riep>div:first-child dd{font-size:min(140px,32vw,12vh)}#riep .barre{height:min(110px,10vh)}
 }
 </style>
 </head>
@@ -310,6 +312,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <select id="velo"><option value="1">Reale</option><option value="1.5">Più veloce (canali lenti)</option><option value="0.75">Più lenta</option></select>
 <label class="spunta"><input type="checkbox" id="vocesi"><span>Voce che annuncia le fasi</span></label>
 <p id="vocemsg" role="status"></p>
+<label class="spunta"><input type="checkbox" id="suonisi"><span>Suoni di acqua e natura nei paesaggi</span></label>
 <label class="spunta"><input type="checkbox" id="consigli"><span>Consigli su ritmo e battiti</span></label>
 <label class="spunta"><input type="checkbox" id="auto"><span>Cambia il livello da solo</span></label>
 <div id="autobox" hidden>
@@ -354,6 +357,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <dl id="riep"></dl>
 <div id="tappa" hidden><img id="tfoto" alt=""><p><b class="num" id="tpiu"></b> <span id="tdove"></span></p></div>
 <p id="esito" role="status"></p>
+<section id="voto" class="voto"></section>
 <div id="finetasti"><button id="finestoria">Storico</button><button id="statistiche">Statistiche</button><button class="main" id="nuovo">Torna all'inizio</button></div>
 </main>
 
@@ -363,6 +367,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <dl id="sanum"></dl>
 <p id="saprima"></p>
 <section id="saht"><h2>Battiti</h2><p id="saora" role="status"></p><svg id="sagraf" role="img"></svg></section>
+<section id="savoto" class="voto"></section>
 <section id="sasoste"><h2>Interruzioni</h2><ul></ul></section>
 <h2>Fase per fase</h2>
 <div id="satab"></div>
@@ -465,7 +470,7 @@ const PAESAGGI = ['campagna', 'spagna', 'fiume'], in3D = id => id !== 'fiume' &&
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, min: 0, auto: false, velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null, settimana: 3, partenza: 0 };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, min: 0, auto: false, velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, suoni: true, consigli: true, rifare: null, settimana: 3, partenza: 0 };
 let storicoPronto = false;
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 /* Il canale inglese ora fa parte della campagna */
@@ -485,7 +490,7 @@ function idVideo(t) {
 }
 /* Il 3D si scarica solo se lo si sceglie, già dalla pagina iniziale */
 let modulo3D = null;
-function carica3D() { return modulo3D ||= import('./canale3d.js?v=10').catch(e => { modulo3D = null; throw e; }); }
+function carica3D() { return modulo3D ||= import('./canale3d.js?v=11').catch(e => { modulo3D = null; throw e; }); }
 let clip = [];
 /* Sfondo e titolo della pagina iniziale: lo scenario scelto, con un'immagine ferma per non consumare batteria */
 function dilloScena() {
@@ -607,6 +612,7 @@ $('duro').value = pref.duro; $('auto').checked = pref.auto; $('velo').value = pr
 $('autobox').hidden = !pref.auto;
 $('vocesi').checked = pref.voce; $('consigli').checked = pref.consigli;
 $('vocesi').onchange = e => { pref.voce = e.target.checked; salva(); $('vocemsg').textContent = ''; if (pref.voce && !parla('Voce attiva')) $('vocemsg').textContent = 'Non trovo una voce italiana: aggiungila nelle impostazioni di sintesi vocale del telefono.'; };
+$('suonisi').checked = pref.suoni; $('suonisi').onchange = e => { pref.suoni = e.target.checked; salva(); };
 $('consigli').onchange = e => { pref.consigli = e.target.checked; salva(); };
 $('duro').oninput = e => { pref.duro = +e.target.value; salva(); anteprima(); };
 $('auto').onchange = e => { pref.auto = e.target.checked; $('autobox').hidden = !pref.auto; salva(); };
@@ -692,7 +698,7 @@ $('edsalva').onclick = () => {
    Una riga per allenamento: d inizio (ms), n nome, t secondi, v vogate, a secondi remati, m e x battiti medi e massimi,
    l livello previsto più alto, f completato senza saltare fasi, o vogate in ogni tratto di 10 secondi,
    g impronta di durate e livelli (per la gara contro l'ombra), h battiti medi ogni 10 secondi, p fasi remate (vedi tratto),
-   z secondi sotto, dentro e sopra la zona dei battiti, s interruzioni (vedi SOSTE). I campi più recenti possono mancare. Resta solo sul telefono. */
+   z secondi sotto, dentro e sopra la zona dei battiti, s interruzioni (vedi SOSTE), r fatica da 1 a 10. I campi più recenti possono mancare. Resta solo sul telefono. */
 const leggi = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
 const scriviDati = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); return true; } catch (_) { return false; } };
 const num = (x, max) => typeof x === 'number' && isFinite(x) && x >= 0 && x <= max;
@@ -704,6 +710,7 @@ const pulita = x => {
   const interi = (l, n, max) => Array.isArray(l) && l.length <= n && l.every(q => Number.isInteger(q) && q >= 0 && q <= max);
   if (interi(x.h, 8640, 260) && x.h.some(Boolean)) y.h = [...x.h];
   if (Array.isArray(x.s) && x.s.length <= 200) { const l = x.s.filter(q => interi(q, 3, 86400) && q.length === 3 && q[1] < SOSTE.length); if (l.length) y.s = l.map(q => [...q]); }
+  if (Number.isInteger(x.r) && x.r >= 1 && x.r <= 10) y.r = x.r;
   if (interi(x.z, 3, 86400) && x.z.length === 3 && x.z.some(Boolean)) y.z = [...x.z];
   if (Array.isArray(x.p) && x.p.length && x.p.length <= 200 && x.p.every(q => Array.isArray(q) && q.length === 8 && typeof q[0] === 'string' && interi(q.slice(1), 7, 1e5))) y.p = x.p.map(q => [q[0].slice(0, 40), ...q.slice(1)]);
   return y;
@@ -905,7 +912,7 @@ function disegnaStoria() {
   /* Settimane, da lunedì */
   const per = {}; storico.forEach(x => { const k = lunedi(x.d).getTime(); per[k] = (per[k] || 0) + x.t / 60; });
   const top = Object.entries(per).reduce((a, b) => b[1] > a[1] ? b : a), fc = migliore(storico, x => x.x);
-  const tess = TIPI.map(([t, val, testo]) => { const m = migliore(storico, val); return [t, m ? testo(m) : '–', m ? m.n + ', ' + giorno(m.d) : t.startsWith('Colpi') ? 'Rema almeno 10 minuti' : 'Completane uno']; });
+  const tess = TIPI.map(([t, val, testo]) => { const m = migliore(storico, val); return [t, m ? testo(m) : '–', m ? m.n + ', ' + giorno(m.d) : t.startsWith('Vogate/min') ? 'Rema almeno 10 minuti' : 'Completane uno']; });
   tess.push(['Settimana più attiva', Math.round(top[1]) + ' min', 'dal ' + giorno(+top[0])], ['Battiti più alti', fc ? fc.x : '–', fc ? fc.n + ', ' + giorno(fc.d) : 'Serve la fascia']);
   $('record').replaceChildren(...tess.map(([t, v, n]) => { const g = crea('div'); g.append(crea('dt', t), crea('dd', v, 'num'), crea('small', n)); return g; }));
   const ora = lunedi(Date.now()), sett = Array.from({ length: 8 }, (_, i) => settPrima(ora, 7 - i)), alto = Math.max(1, ...sett.map(k => per[k] || 0));
@@ -915,8 +922,8 @@ function disegnaStoria() {
   }));
   const gruppi = {}; storico.filter(x => x.f && x.g).forEach(x => (gruppi[x.g] ||= []).unshift(x)); const piu = Object.values(gruppi).filter(l => l.length > 1).sort((a, b) => b[b.length - 1].d - a[a.length - 1].d);
   $('progressi').hidden = !piu.length; $('andamento').replaceChildren(...piu.map(l => {
-    const li = crea('li'), d = crea('div'), b = l.filter(x => x.m).slice(-12), da = l[0], a = l[l.length - 1], freccia = (p, q) => p === q ? 'sempre ' + p : p + ' → ' + q;
-    d.append(crea('b', uguale(a)), crea('small', l.length + ' volte, dal ' + giorno(da.d) + (a.l ? ', fino al livello ' + a.l : '')), crea('small', 'Vogate: ' + freccia(da.v, a.v) + (b.length > 1 ? ' · Battiti medi: ' + freccia(b[0].m, b[b.length - 1].m) : ''), 'passi')); li.append(d); if (b.length > 1) li.append(lineetta(b.map(x => x.m))); return li;
+    const li = crea('li'), d = crea('div'), b = l.filter(x => x.m).slice(-12), c = l.filter(x => x.r), da = l[0], a = l[l.length - 1], freccia = (p, q) => p === q ? 'sempre ' + p : p + ' → ' + q;
+    d.append(crea('b', uguale(a)), crea('small', l.length + ' volte, dal ' + giorno(da.d) + (a.l ? ', fino al livello ' + a.l : '')), crea('small', 'Vogate: ' + freccia(da.v, a.v) + (b.length > 1 ? ' · Battiti medi: ' + freccia(b[0].m, b[b.length - 1].m) : '') + (c.length > 1 ? ' · Fatica: ' + freccia(c[0].r, c[c.length - 1].r) : ''), 'passi')); li.append(d); if (b.length > 1) li.append(lineetta(b.map(x => x.m))); return li;
   }));
   const nomi = [...new Set(storico.filter(x => x.f).map(uguale))];
   $('migliori').replaceChildren(...(nomi.length ? nomi.map(n => {
@@ -925,7 +932,7 @@ function disegnaStoria() {
   }) : [crea('li', 'Completa un allenamento per iniziare.')]));
   $('lista').replaceChildren(...(tutteRighe ? storico : storico.slice(0, 10)).map(x => {
     const li = crea('li'), d = x.p ? crea('button', undefined, 'apri') : crea('div'), via = crea('button', '×'); if (x.p) d.onclick = () => apriStat(x, 'storia');
-    d.append(crea('b', x.n), crea('small', giorno(x.d, true) + (x.f || x.n === 'Libero' ? '' : ', interrotto')), crea('small', [x.p ? 'Statistiche ›' : '', x.v + ' vogate', x.a > 5 ? virgola(x.v / x.a * 60) + ' vogate/min' : '', x.m ? x.m + ' battiti medi, max ' + x.x : ''].filter(Boolean).join(' · ')));
+    d.append(crea('b', x.n), crea('small', giorno(x.d, true) + (x.f || x.n === 'Libero' ? '' : ', interrotto')), crea('small', [x.p ? 'Statistiche ›' : '', x.v + ' vogate', x.a > 5 ? virgola(x.v / x.a * 60) + ' vogate/min' : '', x.m ? x.m + ' battiti medi, max ' + x.x : '', x.r ? 'fatica ' + x.r : ''].filter(Boolean).join(' · ')));
     via.setAttribute('aria-label', 'Elimina ' + x.n + ' del ' + giorno(x.d, true));
     via.onclick = () => { if (!confirm('Eliminare ' + x.n + ' del ' + giorno(x.d, true) + '? Non si può annullare.')) return; storico = storico.filter(y => y !== x); salvaStorico(); disegnaStoria(); };
     li.append(d, crea('span', mmss(x.t), 'num'), via); return li;
@@ -946,14 +953,25 @@ $('saindietro').onclick = () => history.back();
 addEventListener('popstate', () => { if ($('stat').hidden) return; $('stat').hidden = true; $(statDa).hidden = false; });
 addEventListener('resize', () => { if (!$('stat').hidden) graficoBattiti(statX); });
 const segno = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+/* Quanto è stato duro, da 1 a 10: è una sensazione, ma a parità di allenamento dice più dei watt del vogatore. Un secondo tocco lo toglie */
+const FATICA = ['', 'quasi niente', 'molto leggero', 'leggero', 'moderato', 'impegnativo', 'abbastanza duro', 'duro', 'molto duro', 'durissimo', 'il massimo'];
+function voto(dove, x) {
+  const p = crea('p'), g = crea('div'), dillo = () => { p.replaceChildren(...(x.r ? ['Fatica: ', crea('b', x.r + ' su 10'), ', ' + FATICA[x.r]] : ['Quanto è stato duro? 1 = quasi niente, 10 = il massimo'])); [...g.children].forEach((b, i) => b.setAttribute('aria-pressed', x.r === i + 1)); };
+  for (let i = 1; i <= 10; i++) { const b = crea('button', i); b.setAttribute('aria-label', i + ', ' + FATICA[i]); b.onclick = () => { const n = x.r === i ? 0 : i, vera = storico.find(y => y.d === x.d); for (const y of new Set([x, vera])) if (y) { if (n) y.r = n; else delete y.r; } if (vera) salvaStorico(); dillo(); if (dove === 'savoto') confronta(); }; g.append(b); }
+  $(dove).replaceChildren(p, g); dillo();
+}
+/* Rispetto all'ultima volta con lo stesso allenamento */
+function confronta() {
+  const x = statX, y = x.f && x.g && storico.find(o => o.f && o.g === x.g && o.d < x.d), n = y ? x.v - y.v : 0, m = y && x.m && y.m ? x.m - y.m : null;
+  $('saprima').hidden = !y; if (y) $('saprima').textContent = 'Rispetto al ' + giorno(y.d) + ': ' + (n ? conta(n, true) : 'stesse vogate') + (m === null ? '' : m ? ', ' + segno(m) + ' battiti medi' : ', stessi battiti medi') + (x.r && y.r ? ', fatica ' + x.r + (x.r === y.r ? ' come allora' : ' invece di ' + y.r) : '') + '.';
+}
 function disegnaStat() {
   const x = statX, q = x.z ? x.z.reduce((a, b) => a + b, 0) : 0;
   $('sanome').textContent = x.n; $('sadata').textContent = giorno(x.d, true) + ', durata ' + mmss(x.t) + (x.f || x.n === 'Libero' ? '' : ', interrotto');
   const v = [['Vogate', x.v], ['Vogate/min, media', x.a > 5 ? virgola(x.v / x.a * 60) : '–']];
   if (x.m) v.push(['Battiti medi', x.m], ['Battiti massimi', x.x]); if (q >= 30) v.push(['Battiti nella zona giusta', Math.round(x.z[1] / q * 100) + '%']);
   $('sanum').replaceChildren(...v.map(([a, b]) => { const g = crea('div'); g.append(crea('dt', a), crea('dd', b, 'num')); return g; }));
-  const y = x.f && x.g && storico.find(o => o.f && o.g === x.g && o.d < x.d), n = y ? x.v - y.v : 0, m = y && x.m && y.m ? x.m - y.m : null;
-  $('saprima').hidden = !y; if (y) $('saprima').textContent = 'Rispetto al ' + giorno(y.d) + ': ' + (n ? conta(n, true) : 'stesse vogate') + (m === null ? '.' : m ? ', ' + segno(m) + ' battiti medi.' : ', stessi battiti medi.');
+  confronta(); voto('savoto', x);
   $('sasoste').hidden = !x.s; $('sasoste').lastChild.replaceChildren(...(x.s || []).map(q => crea('li', 'A ' + mmss(q[0]) + ': ' + SOSTE[q[1]] + ', ' + (q[2] < 60 ? q[2] + ' secondi' : mmss(q[2]) + ' minuti'))));
   $('saht').hidden = !x.h; graficoBattiti(x);
   const t = crea('table'), testa = crea('tr'), con = !!x.m; testa.append(...['Fase', 'Durata', 'Livello', 'Vogate/min', ...(con ? ['Battiti'] : [])].map(a => crea('th', a))); t.append(testa);
@@ -1126,7 +1144,7 @@ function apriFiume(sess) {
     if (cv.width !== Math.round(W * q) || cv.height !== Math.round(H * q)) { cv.width = Math.round(W * q); cv.height = Math.round(H * q); }
     c.setTransform(q, 0, 0, q, 0, 0);
     const dt = Math.min(.05, (ora - prima) / 1000); prima = ora;
-    fase += dt * S.liscio / 60 * 6.283; v += (S.liscio / 22 * (1 + .5 * Math.sin(fase)) - v) * dt * 4; suolo += Math.max(0, v) * dt * 1.7;
+    fase += dt * S.liscio / 60 * 6.283; remata(fase / 6.283 % 1); v += (S.liscio / 22 * (1 + .5 * Math.sin(fase)) - v) * dt * 4; suolo += Math.max(0, v) * dt * 1.7;
     const y0 = H * .42, cx = W / 2 + Math.sin(suolo * .05) * W * .04, g = H * .3, u = Math.min(W * .3, H * .62), fondo = g / (H - y0);
     c.fillStyle = '#cfe3e8'; c.fillRect(0, 0, W, H);
     const colle = (col, base, amp, k, sp) => { const p = [[0, y0 + 1]]; for (let x = 0; x <= W + 12; x += 12) p.push([x, y0 - H * (base + amp * (Math.sin(x / H * k + sp) + .5 * Math.sin(x / H * k * 2.3 + sp * 2)))]); p.push([W, y0 + 1]); forma(col, ...p); };
@@ -1161,7 +1179,7 @@ async function apri3D(sess) {
     $('schermo').firstChild.addEventListener('webglcontextlost', () => { if (scena3D === x) riserva('scheda grafica persa'); });
     const giro = ora => {
       if (S !== sess || scena3D !== x) return;
-      try { const o = S.ombra; x.passo((ora - prima) / 1000, S.liscio, o && { d: -(S.gap || 0), colpi: S.partito && !S.pausa ? (lungo(o.t, o.v, S.tot + 5) - lungo(o.t, o.v, Math.max(0, S.tot - 5))) * 60 / Math.min(10, S.tot + 5) : 0 }); } catch (e) { riserva(e); return; }
+      try { const o = S.ombra; x.passo((ora - prima) / 1000, S.liscio, o && { d: -(S.gap || 0), colpi: S.partito && !S.pausa ? (lungo(o.t, o.v, S.tot + 5) - lungo(o.t, o.v, Math.max(0, S.tot - 5))) * 60 / Math.min(10, S.tot + 5) : 0 }); remata(x.remo()); } catch (e) { riserva(e); return; }
       prima = ora; requestAnimationFrame(giro);
     };
     requestAnimationFrame(giro);
@@ -1235,6 +1253,61 @@ function bip(f, dopo = 0) {
   const o = suono.createOscillator(), g = suono.createGain(); o.frequency.value = f; g.gain.value = .12;
   o.connect(g).connect(suono.destination); o.start(suono.currentTime + dopo); o.stop(suono.currentTime + dopo + .14);
 }
+/* ---------- Suoni dei paesaggi ----------
+   Tutti creati qui, senza file da scaricare: acqua contro lo scafo (segue la velocità), remo che entra ed esce, uccelli di giorno, grilli e gufo di notte.
+   Il colpo di remo segue il movimento sullo schermo: stesso ritmo di chi rema, non lo stesso istante, perché il vogatore manda i dati una volta al secondo */
+const FORTE = 2.6;
+function creaNatura(ac, { momento, stagione }) {
+  const su = ac.createGain(), notte = momento === 'notte', neve = stagione === 'inverno', caso = (a, b) => a + Math.random() * (b - a); su.gain.value = 0; su.connect(ac.destination);
+  const rumore = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); { const d = rumore.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const filtro = (tipo, f, q = .7) => { const o = ac.createBiquadFilter(); o.type = tipo; o.frequency.value = f; o.Q.value = q; return o; }, volume = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+  const lato = x => { if (!ac.createStereoPanner) return volume(1); const p = ac.createStereoPanner(); p.pan.value = x; return p; };
+  const ciclo = v => { const o = ac.createBufferSource(); o.buffer = rumore; o.loop = true; o.playbackRate.value = v; o.start(0, Math.random() * 2); return o; }, fissi = [];
+  const acqua = volume(.012), f1 = filtro('lowpass', 750), a = ciclo(1); a.connect(filtro('highpass', 160)).connect(f1).connect(acqua).connect(su); fissi.push(a);
+  const aria = volume(.03), b = ciclo(.7), onda = ac.createOscillator(), quanto = volume(.014); b.connect(filtro('lowpass', 260)).connect(aria).connect(su); onda.frequency.value = .09; onda.connect(quanto).connect(aria.gain); onda.start(); fissi.push(b, onda);
+  function schizzo(t, forza, da, a, dura, x) {
+    const o = ac.createBufferSource(), f = filtro('bandpass', da, .8), g = volume(0); o.buffer = rumore; f.frequency.setValueAtTime(da, t); f.frequency.exponentialRampToValueAtTime(a, t + dura);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(forza, t + .02); g.gain.exponentialRampToValueAtTime(.0005, t + dura); o.connect(f).connect(g).connect(lato(x)).connect(su); o.start(t, Math.random() * 2, dura + .05);
+  }
+  function nota(t, f, a, dura, forza, x, tipo = 'sine') {
+    const o = ac.createOscillator(), g = volume(0); o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(a, t + dura);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(forza, t + Math.min(.02, dura * .3)); g.gain.exponentialRampToValueAtTime(.0004, t + dura); o.connect(g).connect(lato(x)).connect(su); o.start(t); o.stop(t + dura + .02);
+  }
+  function remo(entra) {
+    const t = ac.currentTime + .01, k = caso(.85, 1.15);
+    if (entra) { for (const x of [-.45, .45]) schizzo(t + caso(0, .035), .15 * k, 1500 * k, 420, .42, x); schizzo(t, .2 * k, 330, 140, .3, 0); schizzo(t + .16, .06, 520, 900, .7, 0); }
+    else { schizzo(t, .06 * k, 900, 2100, .26, 0); for (let i = 0; i < 5; i++) { const f = caso(850, 1900); nota(t + .12 + i * caso(.07, .13), f, f * 1.35, .05, caso(.008, .02), i % 2 ? .5 : -.5); } }
+  }
+  const versi = {
+    merlo(t, x, v) { const f = caso(1900, 2500); for (let i = 0, d = 0; i < 5; i++) { const g = f * caso(.8, 1.3), l = caso(.09, .2); nota(t + d, g, g * caso(.8, 1.2), l, v, x); d += l + caso(.03, .1); } },
+    cincia(t, x, v) { const f = caso(3600, 4300); for (let i = 0; i < 6; i++) nota(t + i * .19, i % 2 ? f * .78 : f, i % 2 ? f * .77 : f * .98, .12, v * .6, x); },
+    pigolio(t, x, v) { const f = caso(3000, 4600), n = 2 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) nota(t + i * .13, f, f * .7, .07, v * .7, x); },
+    cuculo(t, x, v) { for (let i = 0; i < 2; i++) { nota(t + i * 1.5, 690, 680, .26, v * .9, x); nota(t + i * 1.5 + .4, 550, 540, .38, v * .9, x); } },
+    grillo(t, x, v) { const f = caso(3900, 4500), n = 4 + Math.random() * 5 | 0; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) nota(t + i * .42 + j * .045, f, f, .035, v * .35, x); },
+    gufo(t, x, v) { nota(t, 390, 370, .5, v, x); nota(t + .95, 395, 385, .14, v * .7, x); nota(t + 1.2, 400, 360, .75, v, x); }
+  };
+  const scelti = notte ? (neve ? ['gufo'] : ['grillo', 'grillo', 'grillo', 'gufo']) : neve ? ['pigolio'] : ['merlo', 'merlo', 'cincia', 'pigolio', ...(stagione === 'primavera' ? ['cuculo'] : [])], pausa = neve ? [14, 30] : notte ? [2.5, 7] : [3, 10];
+  let prossimo = ac.currentTime + 1.5;
+  return {
+    su, remo, verso: (n, t = ac.currentTime) => versi[n](t, caso(-.8, .8), caso(.014, .036)), versi: Object.keys(versi),
+    /* vel: 0 fermi, 1 = 22 vogate al minuto. Si abbassa quando parla la voce */
+    passo(vel, livello) {
+      const t = ac.currentTime; su.gain.setTargetAtTime(livello * FORTE, t, .4); acqua.gain.setTargetAtTime(.012 + .075 * Math.min(1.6, vel), t, .5); f1.frequency.setTargetAtTime(600 + 550 * Math.min(1.6, vel), t, .5);
+      if (t > prossimo) { if (livello > .3) this.verso(scelti[Math.random() * scelti.length | 0], t + .05); prossimo = t + caso(...pausa); }
+    },
+    chiudi() { su.gain.cancelScheduledValues(ac.currentTime); su.gain.setTargetAtTime(0, ac.currentTime, .25); setTimeout(() => { fissi.forEach(o => { try { o.stop(); } catch (_) {} }); su.disconnect(); }, 1500); }
+  };
+}
+let natura = null, remoDentro = false;
+function suonaNatura() {
+  const serve = S && pref.suoni && suono && PAESAGGI.includes(pref.video);
+  if (!serve) { if (natura) { natura.chiudi(); natura = null; } return; }
+  if (!natura) try { natura = creaNatura(suono, { momento: in3D(pref.video) ? pref.momento : 'giorno', stagione: in3D(pref.video) ? pref.stagione : 'estate' }); } catch (_) { return; }
+  const v = window.speechSynthesis; natura.passo(S.pausa ? 0 : S.liscio / 22, document.hidden ? 0 : v && v.speaking ? .3 : S.pausa ? .5 : 1);
+}
+/* q: punto della remata sullo schermo, da 0 a 1; sotto .4 il remo è in acqua */
+function remata(q) { const d = q < .4; if (d === remoDentro) return; remoDentro = d; if (natura && S && S.partito && !S.pausa && S.liscio > 3 && !document.hidden) natura.remo(d); }
+document.addEventListener('visibilitychange', () => { if (natura && document.hidden) natura.su.gain.setTargetAtTime(0, suono.currentTime, .1); });
 /* Voce del telefono. Risponde falso se non può parlare italiano */
 let frase = null;
 function parla(t) {
@@ -1295,9 +1368,8 @@ function inizia(finto) {
   { const x = avversario(); if (pref.ombra !== 'no' && !S.libero) S.ombra = x ? ombraDa(x) : finto ? ombraFinta(S.fasi) : null; }
   $('ombra').hidden = !S.ombra; $('rema').classList.toggle('gara', !!S.ombra);
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
-  $('audio').textContent = muto ? 'Audio' : 'Muto';
-  const paesaggio = PAESAGGI.includes(pref.video);
-  $('rema').classList.toggle('sopra', paesaggio || pref.video === 'file'); $('rema').classList.toggle('libero', !!S.libero); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
+  const paesaggio = PAESAGGI.includes(pref.video); dilloAudio();
+  $('rema').classList.toggle('sopra', paesaggio || pref.video === 'file'); $('rema').classList.toggle('libero', !!S.libero); $('salta').hidden = !!S.libero; $('liv').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
   scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.vista = -1; $('liv').classList.remove('lampo'); livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   parla(S.libero ? 'Inizia a remare' : 'Si parte: ' + annuncio(S.fasi[0]));
@@ -1369,7 +1441,7 @@ function passo() {
   if (S.avvisoT && S.partito && ora - S.avvisoT > 10000) { avviso(''); S.avvisoT = 0; }
   if (S.guida.vistoT && ora - S.guida.vistoT > 10000) togliConsiglio();
   if (S.livT && ora - S.livT > 15000) { livello('Livello'); S.livT = 0; }
-  gara(ora); guidaVideo(attivo, S.liscio, ora); disegna();
+  gara(ora); guidaVideo(attivo, S.liscio, ora); suonaNatura(); disegna();
 }
 const cifre = (id, t) => { $(id).textContent = t; $(id).dataset.n = String(t).length; };
 const meta = (id, t) => { $(id).textContent = t; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + String(t).replace('obiettivo ', '') : ''); };
@@ -1398,8 +1470,8 @@ function disegna() {
   [...$('bar').children].forEach((e, i) => e.className = i < S.k ? 'fatta' : i === S.k ? 'ora' : '');
 }
 function finisci(completo) {
-  clearInterval(S.timer); const s = S; S = null; if (completo === true) parla('Allenamento finito'); else zitto();
-  const intero = completo === true && !s.saltato, prima = viaggio().tot, mete = traguardi(); finito = pulita({ ...riga(s, intero), d: s.inizio || Date.now() }); $('statistiche').hidden = !finito.p; $('esito').textContent = archivia(s, intero, dati.finto) + esitoGara(s, intero); dilloTappa(prima, mete);
+  clearInterval(S.timer); const s = S; S = null; suonaNatura(); if (completo === true) parla('Allenamento finito'); else zitto();
+  const intero = completo === true && !s.saltato, prima = viaggio().tot, mete = traguardi(); finito = pulita({ ...riga(s, intero), d: s.inizio || Date.now() }); $('statistiche').hidden = !finito.p; $('voto').hidden = s.tot < 60; voto('voto', finito); $('esito').textContent = archivia(s, intero, dati.finto) + esitoGara(s, intero); dilloTappa(prima, mete);
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
   try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } chiudi3D(); $('schermo').replaceChildren(); clearTimeout(tastiT);
   if (blocco) blocco.release().catch(() => {}); blocco = null; liberaSchermo();
@@ -1421,7 +1493,9 @@ $('demo').onclick = () => inizia(true);
 $('pausa').onclick = () => { if (!S.pausa) { for (const k of [1, 2, 3]) sosta(k, false); if (S.partito) sosta(0, true); } else { sosta(0, false); S.ripresa = performance.now(); } S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; if (S.pausa) { zitto(); togliConsiglio(); } disegna(); };
 function dilloVoce() { $('voce').textContent = pref.voce ? 'Voce: sì' : 'Voce: no'; }
 $('voce').onclick = () => { pref.voce = $('vocesi').checked = !pref.voce; salva(); dilloVoce(); if (pref.voce) parla('Voce attiva'); else zitto(); };
-$('audio').onclick = () => { muto = !muto; if (film) film.muted = muto; $('audio').textContent = muto ? 'Audio' : 'Muto'; if (ytPronto) muto ? yt.mute() : yt.unMute(); };
+/* Nei paesaggi il pulsante accende e spegne i suoni, con i video l'audio del video */
+function dilloAudio() { $('audio').textContent = PAESAGGI.includes(pref.video) ? (pref.suoni ? 'Suoni: sì' : 'Suoni: no') : muto ? 'Audio' : 'Muto'; }
+$('audio').onclick = () => { if (PAESAGGI.includes(pref.video)) { pref.suoni = $('suonisi').checked = !pref.suoni; salva(); dilloAudio(); suonaNatura(); return; } muto = !muto; if (film) film.muted = muto; dilloAudio(); if (ytPronto) muto ? yt.mute() : yt.unMute(); };
 $('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; chiudiTratto(S); S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('rema').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
 $('stop').onclick = finisci;
 /* Un tocco sui dati mostra i pulsanti al posto del profilo; in pausa restano visibili */
