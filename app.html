@@ -27,8 +27,13 @@ button.main{background:var(--giallo);color:var(--ink);font-size:19px;font-weight
 .barre i{display:block;min-width:0;background:var(--c);border-radius:3px 3px 0 0}
 
 /* ---------- Inizio ---------- */
-#avvio{max-width:1100px;margin:auto;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-#scena{display:flex;gap:12px;padding:14px 0 8px 14px}
+#prima{position:relative;isolation:isolate;overflow:hidden;min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#sfondo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#prima::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,13,15,.74),transparent 70%),linear-gradient(rgba(10,13,15,.35),transparent 30%,rgba(10,13,15,.92))}
+#prima button,#prima select{background-color:rgba(20,24,27,.82)}#prima .main{background:var(--giallo)}#prima .v .scegli{background:none;color:#fff}#prima [aria-pressed=true]:is(#tv,#tp){background:#fff}#prima .modifica{background:none}
+#cima{display:flex;align-items:center;gap:8px;padding:10px 14px 0}#cima h1{margin:0 auto 0 4px;font-size:22px;line-height:1}#cima button{border-radius:24px}
+#titolo{padding:0 18px;margin:auto 0}#titolo p{margin:0}#tnome{font-weight:700;font-stretch:85%;letter-spacing:-.015em;font-size:clamp(30px,12.5vh,54px);line-height:1.05;text-wrap:balance}#tnota{margin-top:5px!important;font-size:17px;color:#e3e9ec}
+#scena{display:flex;gap:12px;padding:10px 0 4px 14px;margin:auto 0}
 #tipo{flex:0 0 116px;display:grid;gap:8px;align-content:start}
 #tipo button{min-height:50px;padding:0 10px;line-height:1.15}
 #tipo [aria-pressed=true]{background:#fff;color:var(--ink)}
@@ -60,10 +65,10 @@ button.main{background:var(--giallo);color:var(--ink);font-size:19px;font-weight
 .p b{font-size:19px;line-height:1.15;font-stretch:90%;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p small{font-size:15px;color:var(--testo2)}.p .scopo{color:#fff;font-weight:600;font-stretch:92%;min-height:1.35em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .p .barre{height:58px;margin-top:auto;padding-top:9px}
 .p[aria-pressed=true]{border-color:var(--giallo)}
-#parti{position:sticky;bottom:0;background:var(--ink);padding:8px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:4px 10px}
-#parti .main{flex:1}
-#stato{flex:1 0 100%;margin:0;font-size:14px;color:var(--testo2)}
-#altro{padding:10px 16px 28px;display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;align-items:start}
+#parti{padding:8px 14px 0;display:flex;gap:10px}#parti button{border-radius:28px;min-height:54px}
+#parti .main{font-size:22px;padding:0 38px}
+#stato{margin:5px 18px 3px;font-size:15px;line-height:1.25;color:#e3e9ec}
+#altro{max-width:1100px;margin:auto;padding:10px calc(16px + env(safe-area-inset-right)) 28px calc(16px + env(safe-area-inset-left));display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;align-items:start}
 #altro p{margin:4px 0;color:var(--testo2)}
 #altro label.t{display:block;margin:10px 0 4px}
 input[type=range]{width:100%;min-height:44px;accent-color:var(--giallo);display:block}
@@ -76,13 +81,15 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
  #viaggio{padding:5px 10px}#viaggio b{font-size:16px}#viaggio small{font-size:14px}#viaggio .avanza{margin:4px 0;height:8px}
  #scena{padding:10px 0 4px 14px}#tipo button,#luce select{min-height:44px}.v{flex-basis:150px}.v small{display:none}
  .p{padding:5px 10px 8px}.p b{font-size:16px;white-space:nowrap}.p .barre{height:32px;padding-top:4px}.p small{font-size:14px;line-height:1.25}
- #prog{padding-bottom:4px}#parti{padding-top:4px;padding-bottom:6px}#parti button{padding:0 13px}
+ #cima{padding-top:6px}#cima button{min-height:44px}#prog{padding-bottom:6px}#parti{padding-top:4px}#parti button{min-height:48px;padding:0 14px}#parti .main{padding:0 30px}#stato{margin:3px 18px 1px;font-size:14px}#tnome{font-size:32px}#tnota{margin-top:1px!important;font-size:15px}
 }
 @media (orientation:portrait){
  #scena{display:block}#tipo{grid-template-columns:1fr 1fr;margin:0 14px 12px 0}#luce{grid-template-columns:1fr 1fr;margin:10px 14px 0 0}
  .v{flex-basis:min(260px,68vw)}.v img{aspect-ratio:16/9}
  .q{flex:0 0 42%}.p .barre{height:84px}
- #parti{position:static}#parti .main{order:-1;flex:1 0 100%;min-height:56px}#parti button{flex:1 0 40%}
+ #cima{flex-wrap:wrap}#cima h1{flex:1 0 100%;margin:4px 4px 2px}#cima button{flex:1 0 auto;padding:0 12px}
+ #titolo{margin:auto 0 0}#scena{margin:auto 0 0}#tnome{font-size:min(44px,11.5vw)}
+ #parti{flex-wrap:wrap;padding-top:14px}#parti .main{flex:1 0 100%;min-height:60px}#parti button{flex:1 0 40%;padding:0 10px}#stato{margin:10px 18px}
  #altro{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -125,22 +132,17 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #schermo{min-width:0;min-height:0;background:#000}
 #schermo iframe,#schermo>div{width:100%;height:100%;border:0;display:block}
 #pan{position:relative;container-type:size;min-width:0;min-height:0;background:var(--ink)}
-#fase,#col{--u:min(1cqh,2.04cqw)}
-/* Avanzamento della fase: si riempie dal basso, si legge con la coda dell'occhio */
-#fase{position:absolute;left:calc(2*var(--u));top:calc(2*var(--u));bottom:calc(2*var(--u));width:calc(3.4*var(--u));border-radius:calc(1.7*var(--u));background:rgba(14,17,19,.8);box-shadow:inset 0 0 0 1px #59646b;overflow:hidden}
-#fase i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--avanza)*100%);background:var(--c)}
-#fase[hidden]+#col{padding-left:calc(2*var(--u))}
-#col{height:100cqh;padding:calc(2*var(--u));padding-left:calc(7*var(--u));display:grid;gap:calc(1.8*var(--u));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;cursor:pointer}
-#lastra{background:var(--c);color:var(--t);transition:background .5s;border-radius:calc(4*var(--u));padding:calc(2.2*var(--u)) calc(2.6*var(--u)) calc(1.8*var(--u));display:flex;flex-direction:column;min-width:0;min-height:0}
-#fnome{font-weight:700;font-size:calc(4.8*var(--u));line-height:1.15;font-stretch:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#col{--u:min(1cqh,2.04cqw)}
+#col{height:100cqh;padding:calc(2*var(--u));display:grid;gap:calc(1.8*var(--u));grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;cursor:pointer}
+#lastra{display:flex;flex-direction:column;min-width:0;min-height:0}
+#fnome{align-self:start;max-width:100%;padding:calc(1.1*var(--u)) calc(2.6*var(--u));border-radius:calc(4*var(--u));background:var(--c);color:var(--t);transition:background .5s;font-weight:700;font-size:calc(4.8*var(--u));line-height:1.15;font-stretch:88%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ftempo{font-size:calc(19*var(--u));line-height:1}
 #ftempo[data-n="5"]{font-size:calc(14.6*var(--u));line-height:1.3}
 #ftempo[data-n="6"]{font-size:calc(12*var(--u));line-height:1.55}
 #liv{flex:1;display:flex;align-items:center;justify-content:space-between;min-height:0}
 #lnome{font-weight:700;font-size:calc(4.4*var(--u));line-height:1.1;font-stretch:85%;white-space:pre-line}
 #nl{font-size:calc(21*var(--u));line-height:.86}
-#liv.mano{background:var(--giallo);color:var(--ink);border-radius:calc(2.6*var(--u));margin:0 calc(-1.2*var(--u)) calc(-.6*var(--u));padding:0 calc(1.8*var(--u))}
-[data-z="3"] #liv.mano{background:var(--ink);color:#fff}
+#liv.mano{background:var(--giallo);color:var(--ink);border-radius:calc(2.6*var(--u));padding:0 calc(1.8*var(--u))}
 #liv.mano #nl{font-size:calc(19*var(--u))}
 #num,#msg{height:calc(24*var(--u));margin:0;padding:0 calc(.8*var(--u))}
 #num{position:relative;display:grid;grid-template-columns:1fr 1.45fr;gap:calc(1.4*var(--u));align-content:center}
@@ -160,9 +162,9 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #tasti button{min-height:0;padding:0;border-radius:calc(3*var(--u));background:#30373c;font-size:calc(4.5*var(--u));font-stretch:88%}
 #prova{font-weight:600;font-size:calc(3.8*var(--u));color:var(--testo2)}
 #prova input{min-height:calc(9*var(--u))}
-.tasti #col{grid-template-rows:auto minmax(0,1fr) auto}
-.tasti #comandi{display:grid}.tasti #liv,.tasti #num,.tasti #msg{display:none!important}
-.tasti #prova:not([hidden]){display:block}.tasti.finto #corso{display:none}
+.tasti:not(.sopra) #col{grid-template-rows:auto minmax(0,1fr) auto}
+.tasti #comandi{display:grid}.tasti:not(.sopra) :is(#liv,#num,#msg){display:none!important}
+.tasti #prova:not([hidden]){display:block}.tasti.finto:not(.sopra) #corso{display:none}
 /* Profilo: grigio = fasi fatte, a colori = da fare. La fase attuale e la successiva sono ingrandite, le altre si stringono.
    Sulla fase attuale: quanto manca e quanto dura */
 #corso{--hb:17}#corso.gara{--hb:10.5}
@@ -170,10 +172,12 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #bar{height:calc(var(--hb)*var(--u))}
 #bar i{transition:flex-grow .6s;border-radius:calc(.5*var(--u)) calc(.5*var(--u)) 0 0}
 #bar i.fatta{background:var(--fatto)}
-#bar i.ora{color:var(--t);min-height:calc(10*var(--u))}
-#fdur{height:100%;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;overflow:hidden;font-style:normal;font-weight:700;font-size:calc(5*var(--u));line-height:.95;font-stretch:72%;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Fase attuale: scuro quello che è fatto, chiaro quello che manca. Il testo cambia colore insieme al fondo */
+#bar i.ora{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 42%,var(--ink)) var(--avanza),var(--c) 0);min-height:calc(10*var(--u))}
+#fdur{height:100%;background:linear-gradient(90deg,#fff var(--avanza),var(--t) 0);-webkit-background-clip:text;background-clip:text;color:transparent;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;overflow:hidden;font-style:normal;font-weight:700;font-size:calc(5*var(--u));line-height:.95;font-stretch:72%;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+#fpoi{display:none}
 #fdur span{font-size:calc(4.2*var(--u));line-height:1.13}
-.gara #fdur span{display:none}.gara #bar i.ora{min-height:calc(5.4*var(--u))}
+#rema.gara:not(.sopra) #fdur span{display:none}#rema.gara:not(.sopra) #bar i.ora{min-height:calc(5.4*var(--u))}
 #corso p{margin:calc(1*var(--u)) calc(.8*var(--u)) 0;font-weight:600;font-size:calc(4*var(--u));line-height:1.1;color:var(--testo2);font-variant-numeric:tabular-nums}
 #corso p b{color:#fff}
 #corso #ombra{display:flex;justify-content:space-between;gap:calc(1*var(--u));white-space:nowrap;font-stretch:80%;color:#fff}#corso #ombra[hidden]{display:none}#omdist{min-width:0;overflow:hidden;text-overflow:ellipsis}#ombra.avanti b{color:var(--giallo)}
@@ -182,11 +186,49 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #rema.sopra{display:block}
 .sopra #schermo{position:absolute;inset:0}
 .sopra #schermo video{width:100%;height:100%;object-fit:cover;display:block}
-.sopra #pan{position:absolute;top:0;bottom:0;right:env(safe-area-inset-right);width:49dvh;background:none}
-.sopra #num,.sopra #msg,.sopra #corso,.sopra #prova{background:rgba(14,17,19,.8);border-radius:calc(3*var(--u))}
-.sopra #prova{padding:calc(.8*var(--u)) calc(1.4*var(--u))}
-.sopra #corso{padding:calc(1.2*var(--u))}
-@media (orientation:portrait){.sopra #pan{top:auto;left:0;right:0;width:auto;height:60dvh}.paesaggio #schermo{bottom:58dvh}}
+/* Panorama: --u è un centesimo dell'altezza (in verticale, della larghezza). Etichette in alto, dati in basso, profilo sul fondo */
+.sopra #pan{position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:none}
+.sopra #col{--u:min(1cqh,.45cqw);display:block;padding:0;height:100%}
+.sopra #col::before{content:"";position:absolute;inset:auto 0 0;height:calc(48*var(--u));background:linear-gradient(transparent,rgba(10,13,15,.8) 36%,rgba(10,13,15,.95));pointer-events:none}
+.sopra :is(#fnome,#ftempo,#liv,#num>div,#tempi,#bar,#msg,#consiglio,#ombra,#comandi){position:absolute}
+.sopra #num{position:static;display:block;height:auto;padding:0}.sopra #msg:not(:empty)+#num{display:block}.sopra #msg:not(:empty)+#num #consiglio{display:none}
+.sopra #fnome{left:calc(4*var(--u));top:calc(4*var(--u));max-width:calc(62*var(--u));font-size:calc(5.4*var(--u));padding:calc(1.6*var(--u)) calc(3.8*var(--u))}
+.sopra #ftempo{left:calc(4*var(--u));bottom:calc(10*var(--u));font-size:calc(23.5*var(--u));line-height:.9}
+.sopra #ftempo:is([data-n="6"],[data-n="7"]){font-size:calc(17*var(--u));line-height:1.1}
+.sopra #liv{left:calc(63*var(--u));bottom:calc(9.6*var(--u));display:block}
+.sopra #lnome,.sopra #num small{display:block;font-size:calc(4.2*var(--u));line-height:1.15;font-weight:600;font-stretch:85%;color:#d8dfe3;white-space:nowrap}
+.sopra #nl,.sopra #liv.mano #nl,.sopra #num .num{display:block;font-size:calc(17*var(--u));line-height:1}
+.sopra #liv.mano{margin:0;padding:calc(1*var(--u)) calc(3*var(--u)) 0;transform:translate(calc(-3*var(--u)),calc(.6*var(--u)))}.sopra #liv.mano #lnome{color:var(--ink);font-weight:700}
+.sopra #num>div{bottom:calc(9.6*var(--u));display:grid;grid-template-columns:auto auto;align-items:baseline;justify-content:start;column-gap:calc(1.8*var(--u))}
+.sopra #num>div:nth-of-type(1){left:calc(95*var(--u))}.sopra #num>div:nth-of-type(2){left:calc(139*var(--u))}
+.sopra #num small{grid-column:1/-1}.sopra #num .meta{font-size:calc(6.2*var(--u));min-height:0}
+.sopra #tempi{right:calc(4*var(--u));bottom:calc(10.6*var(--u));margin:0;flex-direction:column;align-items:flex-end;font-size:calc(4.2*var(--u));color:#d8dfe3}
+.sopra #perc{align-self:flex-end;letter-spacing:-.02em;font-size:calc(10.5*var(--u));line-height:1;font-stretch:80%}
+.sopra #bar{left:0;right:0;bottom:0;height:calc(8.8*var(--u))}.sopra #bar i.ora{min-height:100%}.sopra #bar i:has(#fpoi){min-height:72%}
+.sopra #fdur{flex-wrap:nowrap;align-items:center;gap:.25em;font-size:calc(5*var(--u))}.sopra.gara #fdur span,.sopra #fdur span{display:inline;font-size:1em;line-height:1}
+.sopra #fpoi{height:100%;padding:0 calc(.6*var(--u));display:grid;align-content:center;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--t);font-weight:700;font-style:normal;font-size:calc(4.6*var(--u));line-height:1;font-stretch:78%}
+.sopra #msg,.sopra #consiglio{left:50%;right:auto;transform:translateX(-50%);top:calc(4*var(--u));bottom:auto;width:max-content;max-width:calc(94*var(--u));height:auto;padding:calc(2*var(--u)) calc(4.5*var(--u));border-radius:calc(5*var(--u));font-size:calc(5.8*var(--u));line-height:1.15;text-align:center;white-space:normal}
+.sopra #msg{background:rgba(14,17,19,.82)}.sopra #msg.lungo{font-size:calc(4.8*var(--u))}.sopra #msg b{display:inline;font-size:1em;margin:0 .35em}
+.sopra.gara #msg,.sopra.gara #consiglio{top:calc(18*var(--u))}
+.sopra #corso #ombra{right:calc(4*var(--u));top:calc(4*var(--u));margin:0;gap:calc(2*var(--u));padding:calc(1.6*var(--u)) calc(3.4*var(--u));border-radius:calc(5*var(--u));background:rgba(14,17,19,.8);font-size:calc(5*var(--u))}
+.sopra #comandi{left:calc(4*var(--u));right:calc(4*var(--u));bottom:calc(43*var(--u));grid-template-rows:auto auto;gap:calc(2*var(--u))}
+.sopra #tasti{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(2*var(--u))}
+.sopra #tasti button{min-height:max(48px,calc(14*var(--u)));background:rgba(29,34,38,.94);font-size:calc(5.4*var(--u))}
+.sopra #prova{order:-1;padding:calc(1*var(--u)) calc(3*var(--u));background:rgba(14,17,19,.82);border-radius:calc(4*var(--u));font-size:calc(4.2*var(--u))}
+.sopra.tasti #prova:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(3*var(--u))}
+@media (orientation:portrait){
+ .paesaggio #schermo{bottom:30dvh}
+ .sopra #col{--u:min(1cqw,.5cqh)}.sopra #col::before{height:calc(102*var(--u));background:linear-gradient(transparent,rgba(10,13,15,.9) 34%,var(--ink) 62%)}
+ .sopra #ftempo{bottom:calc(60*var(--u));font-size:calc(32*var(--u))}.sopra #ftempo[data-n="5"]{font-size:calc(26*var(--u))}
+ .sopra #liv{left:auto;right:calc(4*var(--u));bottom:calc(59*var(--u));text-align:right}.sopra #nl,.sopra #liv.mano #nl{font-size:calc(25*var(--u))}.sopra #liv.mano{transform:none}
+ .sopra #num>div{bottom:calc(31*var(--u));grid-template-columns:auto auto}.sopra #num>div:nth-of-type(1){left:calc(5*var(--u))}.sopra #num>div:nth-of-type(2){left:calc(47*var(--u))}
+ .sopra #num small{grid-column:1}.sopra #num .meta{grid-column:2;grid-row:1;font-size:calc(5.4*var(--u))}.sopra #num .num{grid-column:1/-1;font-size:calc(19*var(--u))}.sopra #num small{font-size:calc(4.6*var(--u))}
+ .sopra #tempi{left:calc(5*var(--u));right:calc(5*var(--u));bottom:calc(4*var(--u));flex-direction:row;align-items:baseline;font-size:calc(5*var(--u))}.sopra #perc{font-size:calc(6.4*var(--u))}
+ .sopra #bar{left:calc(4*var(--u));right:calc(4*var(--u));bottom:calc(13*var(--u));height:calc(14*var(--u))}
+ .sopra #msg,.sopra #consiglio,.sopra.gara #msg,.sopra.gara #consiglio{top:calc(18*var(--u))}
+ .sopra #corso #ombra{max-width:calc(48*var(--u));font-size:calc(4.6*var(--u))}.sopra #ombra:not(.nota) #omvog{display:none}.sopra #fpoi{font-size:calc(3.7*var(--u));font-stretch:75%}.sopra #fnome{max-width:calc(46*var(--u));font-size:calc(5*var(--u))}
+ .sopra #comandi{bottom:calc(100*var(--u))}.sopra #tasti{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto}
+}
 #schermo .preparo{margin:0;height:100%;display:grid;place-content:center;font-weight:600;color:var(--testo2)}
 
 /* ---------- Viaggio ---------- */
@@ -250,19 +292,19 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 </head>
 <body>
 <main id="avvio">
-<h1 class="soloVoce">Voga</h1>
-<div id="scena">
+<div id="prima">
+<img id="sfondo" alt="">
+<div id="cima"><h1>Voga</h1><button id="apristoria">Storico</button><button id="cv">Vogatore</button><button id="cf">Fascia cardio</button></div>
+<div id="titolo"><p id="tnome"></p><p id="tnota"></p></div>
+<div id="scena" hidden>
 <div id="tipo" role="group" aria-label="Scenario"><button id="tv">Video</button><button id="tp">Paesaggio virtuale</button></div>
 <div id="video" role="group" aria-label="Scelta"></div>
 <div id="luce" hidden><select id="momento" aria-label="Momento della giornata"><option value="mattino">Mattino</option><option value="giorno">Giorno</option><option value="tramonto">Tramonto</option><option value="notte">Notte</option></select><select id="stagione" aria-label="Stagione"><option value="primavera">Primavera</option><option value="estate">Estate</option><option value="autunno">Autunno</option><option value="inverno">Inverno</option></select></div>
 </div>
 <input type="file" id="file" accept="video/*" multiple hidden>
-<div id="prog" role="group" aria-label="Allenamento"><button id="crea"><b aria-hidden="true">+</b>Crea il tuo</button><button id="rifai" hidden><b aria-hidden="true">↻</b>Ripeti l'ultimo<small id="rifaicosa"></small></button><button id="viaggio"><b>Viaggio</b><small id="vdove"></small><span class="avanza"><i id="vbarra"></i></span><small id="vsett"></small></button></div>
-<div id="parti">
+<div id="parti"><button class="main" id="via">Inizia</button><button id="demo">Prova senza vogatore</button><button id="cambia" aria-expanded="false">Cambia scenario</button></div>
 <p id="stato" role="status">Chiudi l'app Merach e dai qualche colpo prima di collegare.</p>
-<button id="cv">Vogatore</button><button id="cf">Fascia cardio</button>
-<button class="main" id="via">Inizia</button>
-<button id="demo">Prova senza vogatore</button><button id="apristoria">Storico</button>
+<div id="prog" role="group" aria-label="Allenamento"><button id="crea"><b aria-hidden="true">+</b>Crea il tuo</button><button id="rifai" hidden><b aria-hidden="true">↻</b>Ripeti l'ultimo<small id="rifaicosa"></small></button><button id="viaggio"><b>Viaggio</b><small id="vdove"></small><span class="avanza"><i id="vbarra"></i></span><small id="vsett"></small></button></div>
 </div>
 <div id="altro">
 <div>
@@ -308,7 +350,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 
 <main id="rema" hidden>
 <div id="schermo"></div>
-<section id="pan" aria-label="Dati dell'allenamento"><div id="fase" aria-hidden="true"><i></i></div><div id="col">
+<section id="pan" aria-label="Dati dell'allenamento"><div id="col">
 <div id="lastra">
 <div id="fnome"></div>
 <div class="num" id="ftempo"></div>
@@ -425,13 +467,21 @@ function idVideo(t) {
 let modulo3D = null;
 function carica3D() { return modulo3D ||= import('./canale3d.js?v=7').catch(e => { modulo3D = null; throw e; }); }
 let clip = [];
+/* Sfondo e titolo della pagina iniziale: lo scenario scelto, con un'immagine ferma per non consumare batteria */
+function dilloScena() {
+  const id = pref.video, [, nome, nota] = [...VIDEO, ...pref.miei].find(v => v[0] === id), scelto = x => $(x).selectedOptions[0].textContent;
+  const src = in3D(id) ? 'anteprime/' + id + '-grande.jpg' : id.length < 11 ? MINI : 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg';
+  if ($('sfondo').getAttribute('src') !== src) $('sfondo').src = src;
+  $('tnome').textContent = nome; $('tnota').textContent = in3D(id) ? scelto('momento') + ', ' + scelto('stagione').toLowerCase() : nota || 'Aggiunto da te';
+}
+$('cambia').onclick = () => { const apri = $('scena').hidden; $('scena').hidden = !apri; $('titolo').hidden = $('prog').hidden = apri; $('cambia').setAttribute('aria-expanded', apri); $('cambia').textContent = apri ? 'Fatto' : 'Cambia scenario'; };
 function elencoVideo() {
   if (![...VIDEO, ...pref.miei].some(v => v[0] === pref.video) || (pref.video === 'file' && !clip.length)) pref.video = VIDEO[0][0];
   const paesaggio = PAESAGGI.includes(pref.video), scorri = $('video').scrollLeft;
   if (paesaggio) pref.paes = pref.video; else pref.ultimo = pref.video;
   $('luce').hidden = !paesaggio; $('momento').disabled = $('stagione').disabled = !in3D(pref.video); if (in3D(pref.video)) carica3D().catch(() => {});
   $('tv').setAttribute('aria-pressed', !paesaggio); $('tp').setAttribute('aria-pressed', paesaggio);
-  $('video').replaceChildren();
+  dilloScena(); $('video').replaceChildren();
   const voce = (id, nome, nota, mio) => {
     const d = document.createElement('div'), b = document.createElement('button'), i = document.createElement('img'), s = document.createElement('span'), n = document.createElement('small');
     d.className = 'v'; b.className = 'scegli'; b.setAttribute('aria-pressed', pref.video === id);
@@ -454,7 +504,7 @@ function elencoVideo() {
 }
 $('tv').onclick = () => { if (!PAESAGGI.includes(pref.video)) return; pref.video = pref.ultimo || VIDEO[0][0]; salva(); elencoVideo(); };
 $('tp').onclick = () => { if (PAESAGGI.includes(pref.video)) return; pref.video = PAESAGGI.includes(pref.paes) ? pref.paes : 'campagna'; salva(); elencoVideo(); };
-for (const k of ['momento', 'stagione']) { $(k).value = pref[k]; if (!$(k).value) $(k).value = pref[k] = k === 'momento' ? 'mattino' : 'estate'; $(k).onchange = () => { pref[k] = $(k).value; salva(); }; }
+for (const k of ['momento', 'stagione']) { $(k).value = pref[k]; if (!$(k).value) $(k).value = pref[k] = k === 'momento' ? 'mattino' : 'estate'; $(k).onchange = () => { pref[k] = $(k).value; salva(); dilloScena(); }; }
 /* Con il mouse le file di video e allenamenti si trascinano; con il dito scorrono da sole */
 let presa = null, trascinato = false;
 for (const e of [$('video'), $('prog')]) {
@@ -667,7 +717,7 @@ function gara(ora) {
   const sec = Math.round(Math.abs(lungo(o.v, o.t, mie) - S.tot)), pari = Math.abs(S.gap) < 1 || !sec, n = Math.round(S.gap);
   const nota = S.interT && ora - S.interT < 8000;
   if (!nota && ora - (S.garaT || 0) < 900) return; S.garaT = ora;
-  $('ombra').classList.toggle('avanti', !nota && !pari && S.gap > 0);
+  $('ombra').classList.toggle('nota', !!nota); $('ombra').classList.toggle('avanti', !nota && !pari && S.gap > 0);
   $('omdist').textContent = nota ? S.inter[0] : pari ? 'Pari con l\'ombra' : (S.gap > 0 ? 'Avanti ' : 'Dietro ') + (sec < 60 ? sec + ' s' : mmss(sec)); $('omvog').textContent = nota ? S.inter[1] : pari ? '' : Math.abs(n) > 9 ? conta(n, true).replace('vogate', 'vog.') : conta(n, true);
 }
 /* A fine fase: le tue vogate in quel tratto contro quelle dell'ombra */
@@ -1105,11 +1155,11 @@ function inizia(finto) {
   S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], colpiFase: 0, ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
   ricorda(finto); togliConsiglio(); dilloVoce();
   { const x = avversario(); if (pref.ombra !== 'no' && !S.libero) S.ombra = x ? ombraDa(x) : finto ? ombraFinta(S.fasi) : null; }
-  $('ombra').hidden = !S.ombra; $('corso').classList.toggle('gara', !!S.ombra);
+  $('ombra').hidden = !S.ombra; $('corso').classList.toggle('gara', !!S.ombra); $('rema').classList.toggle('gara', !!S.ombra);
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
   const paesaggio = PAESAGGI.includes(pref.video), sopra = paesaggio || pref.video === 'file';
-  $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('fase').hidden = $('bar').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
+  $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
   scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.vista = -1; livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   parla(S.libero ? 'Inizia a remare' : 'Si parte: ' + annuncio(S.fasi[0]));
@@ -1119,6 +1169,8 @@ function inizia(finto) {
   disegna(); S.timer = setInterval(passo, 200);
 }
 const fdur = document.createElement('div'); fdur.id = 'fdur'; fdur.append('', document.createElement('span'));
+/* Nome e livello della fase che viene dopo, scritti sulla sua barra (solo nel panorama) */
+const fpoi = document.createElement('div'); fpoi.id = 'fpoi';
 const durata = (n, f) => f.sec <= 90 ? n + 's' : mmss(n);
 /* Larghezza delle barre: la fase attuale occupa almeno un terzo del profilo e la successiva almeno un quinto, le altre si dividono il resto */
 function ingrandisci(k) {
@@ -1167,9 +1219,9 @@ function disegna() {
   $('nb').textContent = dati.hr || '–'; { const o = obiettivo(f), manca = !o && !S.libero && !(pref.fcmax >= 120 && pref.fcmax <= 220); meta('nbm', o); if (manca) $('nbm').textContent = 'FC max?'; }
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.durata);
-  const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; ingrandisci(S.k); $('bar').children[S.k].append(fdur); fdur.lastChild.textContent = '/' + durata(f.sec, f); }
+  const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; ingrandisci(S.k); $('bar').children[S.k].append(fdur); fdur.lastChild.textContent = '/' + durata(f.sec, f); const poi = S.fasi[S.k + 1]; if (poi) { fpoi.textContent = nomeFase(poi) + ' ' + poi.liv; $('bar').children[S.k + 1].append(fpoi); } else fpoi.remove(); }
   fdur.firstChild.data = durata(Math.ceil(Math.max(0, f.sec - S.t)), f);
-  $('fase').dataset.z = zona(f.liv); $('fase').style.setProperty('--avanza', Math.min(1, S.t / f.sec));
+  $('bar').style.setProperty('--avanza', Math.min(1, S.t / f.sec) * 100 + '%');
   [...$('bar').children].forEach((e, i) => e.className = i < S.k ? 'fatta' : i === S.k ? 'ora' : '');
 }
 function finisci(completo) {
@@ -1197,7 +1249,7 @@ $('pausa').onclick = () => { S.pausa = !S.pausa; $('pausa').textContent = S.paus
 function dilloVoce() { $('voce').textContent = pref.voce ? 'Voce: sì' : 'Voce: no'; }
 $('voce').onclick = () => { pref.voce = $('vocesi').checked = !pref.voce; salva(); dilloVoce(); if (pref.voce) parla('Voce attiva'); else zitto(); };
 $('audio').onclick = () => { muto = !muto; if (film) film.muted = muto; $('audio').textContent = muto ? 'Audio' : 'Muto'; if (ytPronto) muto ? yt.mute() : yt.unMute(); };
-$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('corso').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
+$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('corso').classList.remove('gara'); $('rema').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
 $('stop').onclick = finisci;
 /* Un tocco sui dati mostra i pulsanti al posto di livello e colpi; in pausa restano visibili */
 let tastiT = 0;

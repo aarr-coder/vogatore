@@ -33,10 +33,12 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 - Niente metri né watt: il vogatore non è preciso. Meglio nessun dato che dati sbagliati.
 - Il Garmin FR955 registra l'allenamento per conto suo, con la fascia in ANT+. L'app non gli invia nulla.
 - Scenari preferiti: canali inglesi, montagna, colline.
-- Fiume disegnato e video dal telefono: schermo intero, dati sopra, pulsanti che compaiono al tocco.
 - YouTube: player ufficiale e dati a lato. Le regole di YouTube vietano di coprire il player. Non scaricare video da YouTube.
 - Velocità: 22 colpi al minuto = 1x. Se non si rema per 5 secondi lo scenario si ferma.
-- Grafica: fondo scuro, riquadro grande con il colore della fase, tempo e livello; sotto colpi, battiti e il profilo dell'allenamento a barre alte e basse (grigio = fatto). Fase attuale e successiva sono ingrandite (`ingrandisci`: almeno un terzo e un quinto del profilo), le altre si stringono; sulla fase attuale quanto manca e quanto dura ("29s /30s", in minuti oltre i 90 secondi); sotto, la percentuale di completamento. Accanto ai dati, una barra verticale a tutta altezza (`#fase`) si riempie dal basso con il colore della fase; mai sopra il player YouTube. Un tocco sui dati mostra i pulsanti.
+- Grafica "Panorama" (classe `.sopra`: paesaggi e video dal telefono): schermo intero, in basso su fondo sfumato tempo della fase, livello, colpi e battiti con obiettivo, tempo totale e percentuale; sul fondo il profilo largo quanto lo schermo (grigio = fatto). In alto: fase nel suo colore, avvisi e consigli al centro, distacco dall'ombra a destra. Il livello diventa un riquadro giallo quando va messo a mano. Un tocco mostra i pulsanti sopra i dati, che restano visibili.
+- Con YouTube gli stessi dati stanno a lato (`#pan`), mai sopra il player.
+- Profilo: fase attuale e successiva ingrandite (`ingrandisci`: almeno un terzo e un quinto), le altre si stringono. La fase attuale si riempie da sinistra: scuro = fatto, chiaro = manca, con quanto manca e quanto dura ("29s /30s", in minuti oltre i 90 secondi). Nel panorama la successiva porta nome e livello (`#fpoi`). La barra verticale a tutta altezza è stata tolta: era un doppione.
+- Pagina iniziale: sfondo dello scenario scelto, immagine ferma per non consumare batteria (`anteprime/<paesaggio>-grande.jpg`, da creare per ogni paesaggio nuovo e aggiungere a `BASE` in `sw.js`). "Cambia scenario" apre la scelta al posto di titolo e allenamenti.
 - Colori per livello: azzurro fino a 6, blu fino a 9, giallo fino a 11, rosso da 12 (9 = ritmo tranquillo). Devono distinguersi anche con daltonismo protano: niente coppie rosso/verde, rosso chiaro con testo bianco.
 - Allenamenti personalizzati: salvati solo sul telefono (`localStorage`, `pref.programmi`) come blocchi `{ volte, fasi }`; ogni fase è `[nome, secondi, livello, colpi/min]`. La difficoltà generale non li modifica.
 - Battiti a cui puntare: calcolati dalla frequenza massima (`pref.fcmax`, solo sul telefono, mai nel codice) per ogni fase, in base al nome e, se il nome non è noto, al livello scritto nel programma. La difficoltà non li cambia. Sotto il valore attuale di colpi e battiti c'è sempre l'obiettivo. Se manca la frequenza massima, sotto i battiti compare "FC max?"; il campo sta nella pagina iniziale, sotto la difficoltà.
@@ -48,7 +50,7 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 - Nome dell'app: Voga. Icona: barca gialla con remi blu su fondo scuro. Le chiavi in `localStorage` e il file di copia restano `vogatore`: cambiarle farebbe perdere lo storico.
 - Niente classifiche, sfide con altri, account o medaglie. A Strava pensa Garmin Connect.
 - Viaggio a tappe (`viaggio`, `PAESI`): 8 paesi, 4 tappe da 1.500 vogate l'uno, calcolato dalle vogate degli allenamenti fatti dopo `pref.partenza` (prima apertura con il viaggio): lo storico precedente non conta. La partenza è anche nella copia di sicurezza, e il ripristino tiene la più vecchia. Nessun paesaggio bloccato, nessuna punizione, niente sullo schermo mentre si rema. Obiettivo settimanale `pref.settimana` (1-6, di base 3): contano gli allenamenti di almeno 10 minuti. Quando un paesaggio 3D nuovo è pronto, aggiungere `p` al suo paese.
-- Misure della striscia in `--u`, un centesimo della sua altezza: usare quella, non i pixel.
+- Misure dei dati in `--u`, un centesimo dell'altezza (nel panorama verticale, della larghezza): usare quella, non i pixel.
 - Livelli da 1 a 16. Se il comando fallisce, l'app dice quale livello mettere dalla maniglia.
 
 ## Prossimi passi
