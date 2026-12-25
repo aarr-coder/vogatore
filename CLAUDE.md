@@ -19,6 +19,7 @@ Si pubblica con GitHub Pages: Web Bluetooth e il player YouTube richiedono https
 - I dati arrivano in due pacchetti al secondo: colpi al minuto e colpi in uno, il resto nell'altro. Dopo un colpo i colpi al minuto restano fermi sull'ultimo valore per qualche secondo, poi vanno a zero.
 - "Colpi totali" è affidabile: nelle prove contate a mano differenza massima di un colpo, probabilmente il primo dopo una pausa. Il totale non riparte da zero a ogni collegamento.
 - I metri, nella prova, erano sempre 6 per vogata: non aggiungono nulla ai colpi, quindi non servono nemmeno per la gara.
+- Il passo sui 500 metri mandato dal vogatore (bit 3) dipende solo dal ritmo, circa 5000 diviso i colpi al minuto: nei registri è identico a livelli diversi, mentre i watt cambiano. Non misura lo sforzo né la velocità.
 - Fascia cardio Coospo H808S: servizio `0x180D`, misura `0x2A37`.
 - Il vogatore di solito accetta un solo collegamento: l'app Merach va chiusa.
 
@@ -62,7 +63,7 @@ Il cambio automatico del livello è spento di base: si attiva dalle impostazioni
 - Progressi nello storico: stesso allenamento (`g`) completato almeno due volte, vogate e battiti medi dalla prima volta all'ultima.
 - Passaporto e traguardi nella pagina del viaggio: un timbro per paese e tre traguardi (10.000 vogate, 10 ore, 4 settimane di fila), contati dalla partenza del viaggio.
 - Collegamenti: quando vogatore o fascia sono collegati il pulsante diventa bianco con la spunta (`.ok`), non verde, per il daltonismo protano.
-- Dentro o fuori fascia (`fascia`): su colpi e battiti, blu con ↑ = sotto, verde acqua con ✓ = dentro, arancione con ↓ = sopra, bianco = non valutato. I tre colori sono controllati per il daltonismo protano: se si cambiano, ricontrollarli. La freccia resta sempre. Comandano i battiti: se sono giusti il ritmo non viene segnalato e il consiglio sul ritmo tace. Nei tratti tranquilli stare sotto non è un errore; battiti bassi segnalati solo nei tratti impegnativi di almeno 3 minuti, dopo 90 secondi.
+- Dentro o fuori fascia (`fascia`): su colpi e battiti, blu = sotto, verde acqua con ✓ = dentro, arancione con ↓ = sopra. Il colore dice sempre dove si è, per ritmo e battiti separatamente (chiesto dopo la prova: legare il ritmo ai battiti confondeva). La freccia ↑ sui battiti compare solo quando conviene spingere: tratti impegnativi di almeno 3 minuti, dopo 90 secondi. I consigli invece tacciono sul ritmo se i battiti sono giusti. Colori controllati per il daltonismo protano: se si cambiano, ricontrollarli.
 - Misure dei dati in `--u`, un centesimo dell'altezza (nel panorama verticale, della larghezza): usare quella, non i pixel.
 - Livelli da 1 a 16. Se il comando fallisce, l'app dice quale livello mettere dalla maniglia.
 

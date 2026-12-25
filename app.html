@@ -254,7 +254,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #schermo .preparo{margin:0;height:100%;display:grid;place-content:center;font-weight:600;color:var(--testo2)}
 
 /* Freddo, giusto, caldo: distinguibili anche con daltonismo protano */
-[data-come=su] :is(.num,.meta){color:#4a9bff}[data-come=ok] :is(.num,.meta){color:#3ddc97}[data-come=giu] :is(.num,.meta){color:#ff7a1a}
+:is([data-come=su],[data-come=freddo]) :is(.num,.meta){color:#4a9bff}[data-come=ok] :is(.num,.meta){color:#3ddc97}[data-come=giu] :is(.num,.meta){color:#ff7a1a}
 /* Nel panorama il tempo della fase sta solo sul profilo; in Libero, senza profilo, resta grande */
 .sopra:not(.libero) #ftempo{display:none}
 .sopra:not(.libero) #liv{left:calc(4.6*var(--u));right:auto;text-align:left;bottom:calc(10.5*var(--u))}
@@ -1401,14 +1401,12 @@ function passo() {
 const cifre = (id, t) => { $(id).textContent = t; $(id).dataset.n = String(t).length; };
 const FRECCE = { su: '↑ ', giu: '↓ ', ok: '✓ ' };
 const meta = (id, t, come) => { $(id).textContent = t ? (FRECCE[come] || '→ ') + t : ''; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + t : ''); };
-/* Dentro o fuori fascia: '' neutro, su = sotto l'obiettivo, giu = sopra, ok = dentro. Comandano i battiti, il ritmo è un'indicazione.
-   I battiti arrivano in ritardo: sotto la fascia si segnala solo nei tratti lunghi e impegnativi, dopo 90 secondi. Nei tratti tranquilli stare sotto va bene */
+/* Dentro o fuori fascia: ok = dentro, su = sotto, giu = sopra, freddo = sotto ma va bene così (blu, senza freccia in su), '' = nessun dato.
+   Il colore dice sempre dove sei; se spingere o no lo decidono i consigli. I battiti arrivano in ritardo: la freccia in su c'è solo nei tratti impegnativi di almeno 3 minuti, dopo 90 secondi */
 function fascia(f) {
   if (S.libero || !S.partito || S.pausa) return ['', ''];
-  const h = dati.hr, q = limiti(f), quieta = calma(f), c = S.liscio, tardi = S.t >= 90, sopra = !!h && !!q && h > q[1], dentro = !!h && !!q && h >= q[0] && !sopra;
-  const b = !h || !q ? '' : dentro ? 'ok' : sopra ? (quieta && !tardi ? '' : 'giu') : !quieta && f.sec >= 180 && tardi ? 'su' : '';
-  const v = Math.abs(c - f.spm) <= 2 ? 'ok' : c < f.spm ? (quieta || dentro || sopra ? '' : 'su') : quieta && (!h || !q || sopra) || sopra && b ? 'giu' : '';
-  return [v, b];
+  const h = dati.hr, q = limiti(f), c = Math.round(S.liscio), spinta = !calma(f) && f.sec >= 180 && S.t >= 90;
+  return [c < f.spm - 2 ? 'su' : c > f.spm + 2 ? 'giu' : 'ok', !h || !q ? '' : h < q[0] ? (spinta ? 'su' : 'freddo') : h > q[1] ? 'giu' : 'ok'];
 }
 /* Il colore cambia solo se il nuovo stato dura almeno un secondo e mezzo: niente lampeggi al confine */
 function calmo(k, x) { const o = S.come[k] ||= { ora: x, poi: x, da: 0 }; if (x !== o.poi) { o.poi = x; o.da = S.last; } if (o.ora !== o.poi && S.last - o.da >= 1500) o.ora = o.poi; return o.ora; }
