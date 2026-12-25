@@ -1241,10 +1241,12 @@ function passo() {
 }
 const cifre = (id, t) => { $(id).textContent = t; $(id).dataset.n = String(t).length; };
 const meta = (id, t) => { $(id).textContent = t ? '→ ' + t : ''; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + t : ''); };
-/* Scala fissa dal 50% al 100% della frequenza massima: così l'altezza della tacca vuol dire sempre lo stesso sforzo */
+/* La zona a cui puntare occupa sempre la metà centrale della colonna. Fuori dalla zona la scala si stringe a poco a poco: la tacca si muove sempre e non esce mai.
+   Senza obiettivo (Libero) la colonna va dal 50% al 100% della frequenza massima */
 function disegnaCuore(f) {
   const m = +pref.fcmax, si = m >= 120 && m <= 220 && !!dati.hr, z = limiti(f); $('cuore').hidden = !si; if (!si) return;
-  const y = b => Math.min(1, Math.max(0, (b / m - .5) * 2)) * 100;
+  const fuori = d => 25 * d / (d + 12);
+  const y = b => !z ? Math.min(1, Math.max(0, (b / m - .5) * 2)) * 100 : b < z[0] ? 25 - fuori(z[0] - b) : b > z[1] ? 75 + fuori(b - z[1]) : 25 + 50 * (b - z[0]) / (z[1] - z[0]);
   $('ctacca').style.bottom = Math.min(98, Math.max(2, y(dati.hr))) + '%'; $('czona').hidden = !z;
   if (z) { $('czona').style.bottom = y(z[0]) + '%'; $('czona').style.height = y(z[1]) - y(z[0]) + '%'; }
   $('cuore').classList.toggle('dentro', !!z && dati.hr >= z[0] && dati.hr <= z[1]);
