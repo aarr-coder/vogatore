@@ -128,7 +128,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 
 /* ---------- Allenamento: video 16:9 a tutta altezza, dati nella striscia ----------
    --u è un centesimo dell'altezza della striscia: tutto cresce insieme allo schermo. */
-#rema{height:100dvh;overflow:hidden;position:relative;display:grid;grid-template-columns:minmax(0,177.78dvh) minmax(45dvh,1fr);grid-template-rows:minmax(0,1fr);background:#000;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#rema{height:100dvh;overflow:hidden;position:relative;display:grid;grid-template-columns:minmax(0,177.78dvh) minmax(45dvh,1fr);grid-template-rows:minmax(0,1fr);background:#000;padding:var(--sa) var(--sd) var(--sb) var(--ss)}
 #schermo{min-width:0;min-height:0;background:#000}
 #schermo iframe,#schermo>div{width:100%;height:100%;border:0;display:block}
 #pan{position:relative;container-type:size;min-width:0;min-height:0;background:var(--ink)}
@@ -217,10 +217,19 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .sopra #tasti button{min-height:max(48px,calc(14*var(--u)));background:rgba(29,34,38,.94);font-size:calc(5.4*var(--u))}
 .sopra #prova{order:-1;padding:calc(1*var(--u)) calc(3*var(--u));background:rgba(14,17,19,.82);border-radius:calc(4*var(--u));font-size:calc(4.2*var(--u))}
 .sopra.tasti #prova:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(3*var(--u))}
+/* Battiti sul bordo, dal lato della fotocamera: tacca gialla = battiti, zona bianca = obiettivo della fase */
+#cuore{display:none}
+.sopra #cuore:not([hidden]){--fuori:min(var(--ss),calc(2*var(--u)));display:block;position:absolute;pointer-events:none;left:calc(-1*var(--fuori));width:max(calc(var(--fuori) + 1.5*var(--u)),calc(2.4*var(--u)));top:calc(6*var(--u));bottom:calc(12*var(--u));border-radius:var(--u);background:rgba(10,13,15,.72)}
+.sopra #cuore.destra:not([hidden]){--fuori:min(var(--sd),calc(2*var(--u)));left:auto;right:calc(-1*var(--fuori))}
+#cuore i{position:absolute;left:0;right:0}
+#czona{border-radius:var(--u);background:rgba(255,255,255,.5);transition:bottom .6s,height .6s}#cuore.dentro #czona{background:#fff}
+#ctacca{height:calc(3*var(--u));margin-bottom:calc(-1.5*var(--u));border-radius:calc(.6*var(--u));background:var(--giallo);box-shadow:0 0 0 calc(.5*var(--u)) #0a0d0f;transition:bottom .6s}
+@media (prefers-reduced-motion:reduce){#cuore i{transition:none}}
 /* In orizzontale due colonne ai lati, il centro resta libero per la barca: livello e tempo a sinistra; colpi, battiti e avanzamento a destra */
 @media (orientation:landscape){
  .sopra #col::before{height:calc(88*var(--u));background:linear-gradient(90deg,rgba(10,13,15,.88) calc(var(--ss) + 42*var(--u)),transparent calc(var(--ss) + 74*var(--u)),transparent calc(100% - var(--sd) - 64*var(--u)),rgba(10,13,15,.88) calc(100% - var(--sd) - 38*var(--u)));-webkit-mask-image:linear-gradient(transparent,#000 27%);mask-image:linear-gradient(transparent,#000 27%)}
  .sopra #liv{left:calc(4.6*var(--u));bottom:calc(35*var(--u))}
+ .sopra #cuore:not([hidden]):not(.destra)~#lastra #liv.mano{transform:translate(0,calc(.6*var(--u)))}
  .sopra #num>div:nth-of-type(n){left:calc(100cqw - 43*var(--u))}.sopra #num>div:nth-of-type(1){bottom:calc(43*var(--u))}.sopra #num>div:nth-of-type(2){bottom:calc(18.5*var(--u))}
  .sopra #num small{grid-column:1}.sopra #num .meta{grid-column:2;grid-row:1;font-size:calc(5.4*var(--u))}.sopra #num .num{grid-column:1/-1}.sopra #num>div{column-gap:calc(1.2*var(--u))}
  .sopra #tempi{left:calc(100cqw - 43*var(--u));bottom:calc(10.6*var(--u));flex-direction:row;align-items:baseline}.sopra #perc{align-self:auto;font-size:calc(7*var(--u))}
@@ -228,6 +237,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 }
 @media (orientation:portrait){
  .paesaggio #schermo{bottom:30dvh}
+ .sopra #cuore:not([hidden]){bottom:calc(60*var(--u))}
  .sopra #col{--u:min(1cqw,.5cqh)}.sopra #col::before{height:calc(102*var(--u));background:linear-gradient(transparent,rgba(10,13,15,.9) 34%,var(--ink) 62%)}
  .sopra #ftempo{bottom:calc(60*var(--u));font-size:calc(32*var(--u))}.sopra #ftempo[data-n="5"]{font-size:calc(26*var(--u))}
  .sopra #liv{left:auto;right:calc(4*var(--u));bottom:calc(59*var(--u));text-align:right}.sopra #nl,.sopra #liv.mano #nl{font-size:calc(25*var(--u))}.sopra #liv.mano{transform:none}
@@ -360,6 +370,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <main id="rema" hidden>
 <div id="schermo"></div>
 <section id="pan" aria-label="Dati dell'allenamento"><div id="col">
+<div id="cuore" aria-hidden="true" hidden><i id="czona"></i><i id="ctacca"></i></div>
 <div id="lastra">
 <div id="fnome"></div>
 <div class="num" id="ftempo"></div>
@@ -1178,7 +1189,7 @@ function inizia(finto) {
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   $('audio').textContent = muto ? 'Audio' : 'Muto';
   const paesaggio = PAESAGGI.includes(pref.video), sopra = paesaggio || pref.video === 'file';
-  $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
+  $('rema').classList.toggle('sopra', sopra); $('rema').classList.toggle('paesaggio', paesaggio); $('audio').hidden = paesaggio; $('salta').hidden = !!S.libero; $('liv').hidden = $('bar').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti(); latoCuore();
   scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.vista = -1; livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   parla(S.libero ? 'Inizia a remare' : 'Si parte: ' + annuncio(S.fasi[0]));
@@ -1230,8 +1241,18 @@ function passo() {
 }
 const cifre = (id, t) => { $(id).textContent = t; $(id).dataset.n = String(t).length; };
 const meta = (id, t) => { $(id).textContent = t ? '→ ' + t : ''; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + t : ''); };
+/* Scala fissa dal 50% al 100% della frequenza massima: così l'altezza della tacca vuol dire sempre lo stesso sforzo */
+function disegnaCuore(f) {
+  const m = +pref.fcmax, si = m >= 120 && m <= 220 && !!dati.hr, z = limiti(f); $('cuore').hidden = !si; if (!si) return;
+  const y = b => Math.min(1, Math.max(0, (b / m - .5) * 2)) * 100;
+  $('ctacca').style.bottom = Math.min(98, Math.max(2, y(dati.hr))) + '%'; $('czona').hidden = !z;
+  if (z) { $('czona').style.bottom = y(z[0]) + '%'; $('czona').style.height = y(z[1]) - y(z[0]) + '%'; }
+  $('cuore').classList.toggle('dentro', !!z && dati.hr >= z[0] && dati.hr <= z[1]);
+}
+function latoCuore() { const c = getComputedStyle($('rema')); $('cuore').classList.toggle('destra', parseFloat(c.paddingRight) > parseFloat(c.paddingLeft)); }
+addEventListener('resize', latoCuore); screen.orientation && screen.orientation.addEventListener && screen.orientation.addEventListener('change', () => setTimeout(latoCuore, 300));
 function disegna() {
-  const f = S.fasi[S.k];
+  const f = S.fasi[S.k]; disegnaCuore(f);
   $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; cifre('ftempo', mmss(S.libero ? S.tot : Math.ceil(Math.max(0, f.sec - S.t))));
   $('lastra').dataset.z = zona(f.liv); cifre('nl', f.liv || '–');
   $('ns').textContent = Math.round(S.liscio); meta('nsm', S.libero ? '' : f.spm);
