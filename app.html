@@ -474,7 +474,7 @@ function idVideo(t) {
 }
 /* Il 3D si scarica solo se lo si sceglie, già dalla pagina iniziale */
 let modulo3D = null;
-function carica3D() { return modulo3D ||= import('./canale3d.js?v=8').catch(e => { modulo3D = null; throw e; }); }
+function carica3D() { return modulo3D ||= import('./canale3d.js?v=9').catch(e => { modulo3D = null; throw e; }); }
 let clip = [];
 /* Sfondo e titolo della pagina iniziale: lo scenario scelto, con un'immagine ferma per non consumare batteria */
 function dilloScena() {

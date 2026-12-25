@@ -635,7 +635,7 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
   const faiRemi = (dove, mt, dentro = .3) => [-1, 1].map(s => { const m = new Mucchio(caso(4)); m.asciutto = true; const leg = tinta('#d9b27a'), G = new T.CylinderGeometry(.022, .026, 2.2 + dentro, 6); m.forma(G, new T.Matrix4().makeRotationZ(Math.PI / 2).setPosition(s * (2.2 - dentro) / 2, 0, 0), leg); m.scatola(s * 2.35, -.085, 0, .62, .17, .025, tinta('#f3efe4')); m.scatola(s * 2.5, -.086, 0, .12, .172, .028, tinta('#b5402f')); const o = m.oggetto(mt); o.position.set(s * .42, .5, REMI); o.rotation.order = 'YZX'; dove.add(o); return o; });
   const asta = (q, a, b, r1, r2, c, lati = 7) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), h = d.length(); q.forma(new T.CylinderGeometry(r2, r1, h, lati), new T.Matrix4().compose(A.add(B).multiplyScalar(.5), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()), new T.Vector3(1, 1, 1)), c); };
   const SCALMO = .5, ALTI = .575, remi = faiRemi(barca, mat, .29); remi.forEach((o, i) => { o.position.set((i ? 1 : -1) * SCALMO, ALTI, REMI); });
-  /* Chi rema, visto dai suoi occhi, come in un kayak a due remi: mani chiuse sulle impugnature, avambracci, gomiti e braccia che escono dallo schermo; gambe distese tra le mani.
+  /* Chi rema, visto dai suoi occhi, come in un kayak a due remi: mani chiuse sulle impugnature, avambracci, gomiti e braccia che escono dallo schermo. Le gambe non si vedono: sono sotto la coperta.
      PRESA: quanto le mani stanno all'interno dello scalmo */
   const PRESA = .22, pelle = tinta('#e3b08c'), blu = tinta('#2d68ad'), bianco = tinta('#f3efe4'), palla = (q, x, y, z, a, h, p, c, giro = 0) => q.forma(new T.SphereGeometry(1, 12, 8), new T.Matrix4().makeRotationX(giro).multiply(new T.Matrix4().makeScale(a, h, p)).setPosition(x, y, z), c, 0, 1, .02);
   const mie = [-1, 1].map(l => {
@@ -647,10 +647,8 @@ export function creaCanale(el, { paesaggio = 'canale', momento = 'mattino', stag
     asta(q, [0, 0, 0], [0, .3, 0], .034, .046, pelle, 10); asta(q, [0, .25, 0], [0, .3, 0], .055, .057, bianco, 12); asta(q, [0, .29, 0], [0, 1, 0], .054, .07, blu, 14);
     palla(k, 0, 0, 0, .071, .071, .071, blu); asta(k, [0, 0, 0], [0, 1, 0], .07, .092, blu, 14);
     const pugno = m.oggetto(mat), avam = q.oggetto(mat), braccio = k.oggetto(mat); pugno.rotation.order = 'YZX'; barca.add(pugno, avam, braccio); return { l, pugno, avam, braccio }; });
-  { const m = new Mucchio(caso(12)), stoffa = tinta('#2c3b52'), ferro = tinta('#8d979c'); m.asciutto = true;
+  { const m = new Mucchio(caso(12)), ferro = tinta('#8d979c'); m.asciutto = true;
     for (const l of [-1, 1]) {
-      asta(m, [l * .12, .5, -.2], [l * .108, .63, -1.2], .1, .068, stoffa, 12); palla(m, l * .108, .632, -1.21, .07, .068, .075, stoffa); asta(m, [l * .108, .63, -1.2], [l * .098, .55, -1.86], .066, .045, stoffa, 12);
-      asta(m, [l * .098, .553, -1.83], [l * .098, .55, -1.88], .047, .047, bianco, 12); palla(m, l * .1, .6, -1.95, .046, .115, .05, tinta('#ffd91f'), -.25); m.scatola(l * .1, .5, -1.985, .08, .1, .03, bianco);
       asta(m, [l * .3, .4, REMI - .12], [l * SCALMO, ALTI - .03, REMI], .012, .012, ferro, 6); asta(m, [l * .3, .4, REMI + .14], [l * SCALMO, ALTI - .03, REMI], .012, .012, ferro, 6); asta(m, [l * SCALMO, ALTI - .05, REMI], [l * SCALMO, ALTI + .05, REMI], .02, .02, ferro, 8);
     }
     barca.add(m.oggetto(mat)); }
