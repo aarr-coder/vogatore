@@ -14,19 +14,23 @@ Si pubblica con GitHub Pages: Web Bluetooth e il player YouTube richiedono https
 ## Bluetooth
 
 - Vogatore: servizio FTMS `0x1826`. Dati da Rower Data `0x2AD1`, comandi su Control Point `0x2AD9` (prima `0x00` per il controllo, poi `0x04` per il livello).
-- Formati del comando livello: A = un byte, livello x 10; B = un byte, livello; C = due byte little endian, livello x 10.
+- Comando del livello, provato sul vogatore vero: due byte little endian, livello x 10 (`04 32 00` = livello 5). Funziona anche a un byte x 10 (provato fino al 6). Il byte con il livello semplice riceve "accettato" ma non fa nulla: la risposta non è una prova.
+- Livello reale: ultimo campo del Rower Data (bit 7), da 1 a 16 senza x 10, aggiornato circa ogni secondo. L'app lo rilegge dopo ogni comando (`dati.liv`, `S.livChiesto`): se entro 4 secondi non è quello chiesto, compare "Metti livello".
+- I dati arrivano in due pacchetti al secondo: colpi al minuto e colpi in uno, il resto nell'altro. Dopo un colpo i colpi al minuto restano fermi sull'ultimo valore per qualche secondo, poi vanno a zero.
+- I metri, nella prova, erano sempre 6 per vogata: non aggiungono nulla ai colpi, quindi non servono nemmeno per la gara.
 - Fascia cardio Coospo H808S: servizio `0x180D`, misura `0x2A37`.
 - Il vogatore di solito accetta un solo collegamento: l'app Merach va chiusa.
 
 ## Stato
 
-Provato solo con vogatore, fascia e player simulati. Da verificare sul vogatore vero:
+Sul vogatore vero sono verificati collegamento, lettura dei dati, comando del livello (dalla pagina di test) e collegamento della fascia. Da verificare:
 
-- collegamento, frequenza dei dati, esattezza di "Colpi totali"
-- se accetta i comandi di livello e con quale formato
+- cambio automatico del livello dall'app durante un allenamento intero
+- esattezza di "Colpi totali" (contarne almeno 20)
+- valori dei battiti e tempi dei consigli
 - quali video YouTube permettono la riproduzione fuori dal sito
 
-Il cambio automatico del livello resta spento finché il formato non è confermato: uno sbagliato può far saltare il livello in alto.
+Il cambio automatico del livello è spento di base: si attiva dalle impostazioni.
 
 ## Decisioni prese
 
@@ -44,7 +48,7 @@ Il cambio automatico del livello resta spento finché il formato non è conferma
 - Allenamenti personalizzati: salvati solo sul telefono (`localStorage`, `pref.programmi`) come blocchi `{ volte, fasi }`; ogni fase è `[nome, secondi, livello, colpi/min]`. La difficoltà generale non li modifica.
 - Battiti a cui puntare: calcolati dalla frequenza massima (`pref.fcmax`, solo sul telefono, mai nel codice) per ogni fase, in base al nome e, se il nome non è noto, al livello scritto nel programma. La difficoltà non li cambia. Sotto il valore attuale di colpi e battiti c'è sempre l'obiettivo. Se manca la frequenza massima, sotto i battiti compare "FC max?"; il campo sta nella pagina iniziale, sotto la difficoltà.
 - Storico: solo sul telefono (`localStorage`, `vogatore-storico`), una riga per allenamento vero di almeno un minuto; le prove non entrano. Durante l'allenamento c'è un salvataggio provvisorio (`vogatore-corso`). Record: durata, vogate, colpi/min medi, livello previsto, e vogate a parità di programma. Copia e ripristino con un file JSON: il ripristino aggiunge solo quello che manca.
-- Gara contro l'ombra (`pref.ombra`: no, meglio, ultimo): confronto in vogate con un proprio allenamento completato con stesse durate e livelli (`impronta`). Distacco in secondi e vogate, intermedio alla fine delle fasi da almeno un minuto, battiti medi alla fine. Ogni riga dello storico salva le vogate ogni 10 secondi (`o`); le righe più vecchie non ce l'hanno. Se si salta una fase la gara finisce. Nella prova senza vogatore l'ombra segue i ritmi del programma. La barca ombra c'è solo nei paesaggi 3D. Ha uno scafo suo, chiuso, con chi rema a bordo: la nostra barca è disegnata solo per essere vista da dentro. I metri del vogatore potranno servire solo se la prova reale mostra che sono coerenti, e mai mostrati come metri.
+- Gara contro l'ombra (`pref.ombra`: no, meglio, ultimo): confronto in vogate con un proprio allenamento completato con stesse durate e livelli (`impronta`). Distacco in secondi e vogate, intermedio alla fine delle fasi da almeno un minuto, battiti medi alla fine. Ogni riga dello storico salva le vogate ogni 10 secondi (`o`); le righe più vecchie non ce l'hanno. Se si salta una fase la gara finisce. Nella prova senza vogatore l'ombra segue i ritmi del programma. La barca ombra c'è solo nei paesaggi 3D. Ha uno scafo suo, chiuso, con chi rema a bordo: la nostra barca è disegnata solo per essere vista da dentro.
 - Consigli (`consiglia`): ritmo sotto l'obiettivo di oltre 2 colpi per 10 secondi (6 nelle fasi sotto il minuto); battiti solo nelle fasi di almeno 3 minuti, dopo 90 secondi e per 30 secondi di fila; poi "un livello in più" dopo un altro minuto. Nelle fasi tranquille mai "spingi". Al massimo uno al minuto. L'app suggerisce soltanto, non cambia il livello. Soglie da regolare dopo la prova con la fascia vera.
 - Voce del telefono (`parla`): annuncia partenza, fase successiva, consigli e fine. Si spegne dai pulsanti o dalle impostazioni.
 - Ripeti l'ultimo (`pref.rifare`): rimette allenamento, difficoltà, scenario e gara. Se il vogatore non è collegato, il primo tocco collega e il secondo parte.

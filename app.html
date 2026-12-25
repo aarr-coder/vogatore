@@ -339,8 +339,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <label class="spunta"><input type="checkbox" id="consigli"><span>Consigli su ritmo e battiti</span></label>
 <label class="spunta"><input type="checkbox" id="auto"><span>Cambia il livello da solo</span></label>
 <div id="autobox" hidden>
-<p>Attivalo solo dopo aver trovato il formato giusto con la pagina di test.</p>
-<select id="formato" aria-label="Formato del comando"><option value="A">Formato A</option><option value="B">Formato B</option><option value="C">Formato C</option></select>
+<p>Funziona con il vogatore collegato. Se il livello non cambia, l'app ti dice quale mettere dalla maniglia.</p>
 </div>
 <button id="installa" hidden>Installa l'app sul telefono</button>
 </details>
@@ -455,7 +454,7 @@ const PAESAGGI = ['campagna', 'spagna', 'fiume'], in3D = id => id !== 'fiume' &&
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, formato: 'A', velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null, settimana: 3, partenza: 0 };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, auto: false, velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, consigli: true, rifare: null, settimana: 3, partenza: 0 };
 let storicoPronto = false;
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 /* Il canale inglese ora fa parte della campagna */
@@ -590,14 +589,13 @@ function anteprima() {
   $('prog').scrollLeft = scorri; dilloRifai();
 }
 if (!programma(pref.prog)) pref.prog = 0;
-$('duro').value = pref.duro; $('auto').checked = pref.auto; $('formato').value = pref.formato; $('velo').value = pref.velo;
+$('duro').value = pref.duro; $('auto').checked = pref.auto; $('velo').value = pref.velo;
 $('autobox').hidden = !pref.auto;
 $('vocesi').checked = pref.voce; $('consigli').checked = pref.consigli;
 $('vocesi').onchange = e => { pref.voce = e.target.checked; salva(); $('vocemsg').textContent = ''; if (pref.voce && !parla('Voce attiva')) $('vocemsg').textContent = 'Non trovo una voce italiana: aggiungila nelle impostazioni di sintesi vocale del telefono.'; };
 $('consigli').onchange = e => { pref.consigli = e.target.checked; salva(); };
 $('duro').oninput = e => { pref.duro = +e.target.value; salva(); anteprima(); };
 $('auto').onchange = e => { pref.auto = e.target.checked; $('autobox').hidden = !pref.auto; salva(); };
-$('formato').onchange = e => { pref.formato = e.target.value; salva(); };
 $('velo').onchange = e => { pref.velo = e.target.value; salva(); };
 function dilloFc() {
   const c = obiettivo({ nome: 'Costante', sec: 1800 }), f = obiettivo({ nome: 'Forte', sec: 240 });
@@ -906,16 +904,20 @@ function parseRower(v) {
   const f = v.getUint16(0, true), r = {}; let i = 2;
   const u8 = () => v.getUint8(i++), u16 = () => { i += 2; return v.getUint16(i - 2, true); };
   if (!(f & 1)) { r.spm = u8() / 2; r.colpi = u16(); }
+  /* Il livello vero sta dopo colpi medi, distanza, passo, passo medio, potenza e potenza media, se ci sono */
+  if (f & 128) { [1, 3, 2, 2, 2, 2].forEach((n, b) => { if (f & 2 << b) i += n; }); r.liv = v.getInt16(i, true); }
   return r;
 }
-const dati = { spm: 0, hr: null, colpi: 0, ultimo: 0, base: null, finto: false };
+const dati = { spm: 0, liv: null, hr: null, colpi: 0, ultimo: 0, base: null, finto: false };
 let cp = null, codaCmd = Promise.resolve(), attesaRisp = null;
 const pausaMs = ms => new Promise(r => setTimeout(r, ms));
 const stato = t => { $('stato').textContent = t; if (S) avviso(t); };
 
 function daVogatore(e) {
   let r; try { r = parseRower(e.target.value); } catch (_) { return; }
-  if (r.spm === undefined || dati.finto) return;
+  if (dati.finto) return;
+  if (r.liv !== undefined) { dati.liv = r.liv; if (S && S.livChiesto && r.liv === S.livChiesto) { S.livChiesto = 0; livello('Livello\nimpostato'); } }
+  if (r.spm === undefined) return;
   const ora = performance.now();
   if (dati.base !== null && r.colpi !== dati.base) {
     const d = r.colpi - dati.base;
@@ -930,7 +932,7 @@ async function agganciaVogatore(d) {
   const s = await (await d.gatt.connect()).getPrimaryService(FTMS);
   const c = await s.getCharacteristic(ROWER);
   c.addEventListener('characteristicvaluechanged', daVogatore); await c.startNotifications();
-  dati.base = null; cp = null;
+  dati.base = null; dati.liv = null; cp = null;
   try {
     const k = await s.getCharacteristic(CTRL);
     k.addEventListener('characteristicvaluechanged', e => { const v = e.target.value; if (v.byteLength > 2 && v.getUint8(0) === 0x80 && attesaRisp) attesaRisp(v.getUint8(1), v.getUint8(2)); });
@@ -975,16 +977,23 @@ function scrivi(k, bytes) {
     k.writeValueWithResponse(Uint8Array.from(bytes)).catch(e => { clearTimeout(t); attesaRisp = null; no(e); });
   });
 }
+/* Il vogatore risponde "accettato" anche a comandi che poi ignora: conta solo il livello che comunica nei dati.
+   Comando: due byte, livello x 10 (provato sul Merach R15 Pro) */
 function mandaLivello() {
-  const n = S && S.fasi[S.k].liv; if (!n) return;
+  const n = S && S.fasi[S.k].liv; if (!n) { if (S) S.livChiesto = 0; return; }
   const aMano = () => livello('Metti\nlivello', true);
   if (dati.finto) { pref.auto ? livello('Livello\nimpostato') : aMano(); return; }
+  if (dati.liv === n) { S.livChiesto = 0; livello('Livello'); return; }
+  S.livChiesto = n;
   if (!pref.auto || !cp) { aMano(); return; }
-  const x = n * 10, cmd = pref.formato === 'B' ? [4, n] : pref.formato === 'C' ? [4, x & 255, x >> 8] : [4, x];
+  const sess = S, vale = () => S === sess && S.livChiesto === n;
   codaCmd = codaCmd.then(async () => {
-    if (!S || S.fasi[S.k].liv !== n || !cp) return;
-    try { await scrivi(cp, [0]); await scrivi(cp, cmd); livello('Livello\nimpostato'); }
-    catch (_) { if (S) aMano(); }
+    if (!vale() || !cp) return;
+    try {
+      await scrivi(cp, [0]); await scrivi(cp, [4, n * 10 & 255, n * 10 >> 8]);
+      for (let i = 0; i < 20 && vale(); i++) await pausaMs(200);
+    } catch (_) {}
+    if (vale()) aMano();
   });
 }
 

@@ -16,7 +16,7 @@ Senza vogatore si può usare "Prova senza vogatore".
 
 ## Stato
 
-In prova. Provata finora con dispositivi simulati: tenere spento il cambio automatico del livello finché non si è trovato il formato giusto con la [pagina di test](https://aarr-coder.github.io/vogatore/).
+In prova. Su un Merach R15 Pro vero funzionano collegamento, lettura dei dati e comando del livello. Il cambio automatico del livello è spento di base e si attiva dalle impostazioni: l'app controlla ogni volta che il vogatore lo abbia cambiato davvero. Con altri vogatori, prima usare la [pagina di test](https://aarr-coder.github.io/vogatore/).
 
 ## Note
 
