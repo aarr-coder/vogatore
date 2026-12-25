@@ -183,13 +183,14 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #corso #ombra{display:flex;justify-content:space-between;gap:calc(1*var(--u));white-space:nowrap;font-stretch:80%;color:#fff}#corso #ombra[hidden]{display:none}#omdist{min-width:0;overflow:hidden;text-overflow:ellipsis}#ombra.avanti b{color:var(--giallo)}
 @media (orientation:portrait){#rema{grid-template-columns:minmax(0,1fr);grid-template-rows:56.25vw minmax(0,1fr)}}
 /* Paesaggi e video dal telefono: schermo intero con i dati sopra */
+#rema{--sa:env(safe-area-inset-top);--sd:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--ss:env(safe-area-inset-left)}
 #rema.sopra{display:block}
 .sopra #schermo{position:absolute;inset:0}
 .sopra #schermo video{width:100%;height:100%;object-fit:cover;display:block}
 /* Panorama: --u è un centesimo dell'altezza (in verticale, della larghezza). Etichette in alto, dati in basso, profilo sul fondo */
-.sopra #pan{position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:none}
+.sopra #pan{position:absolute;inset:var(--sa) var(--sd) var(--sb) var(--ss);background:none}
 .sopra #col{--u:min(1cqh,.45cqw);display:block;padding:0;height:100%}
-.sopra #col::before{content:"";position:absolute;inset:auto 0 0;height:calc(48*var(--u));background:linear-gradient(transparent,rgba(10,13,15,.8) 36%,rgba(10,13,15,.95));pointer-events:none}
+.sopra #col::before{content:"";position:absolute;inset:auto calc(-1*var(--sd)) calc(-1*var(--sb)) calc(-1*var(--ss));height:calc(48*var(--u));background:linear-gradient(transparent,rgba(10,13,15,.8) 36%,rgba(10,13,15,.95));pointer-events:none}
 .sopra :is(#fnome,#ftempo,#liv,#num>div,#tempi,#bar,#msg,#consiglio,#ombra,#comandi){position:absolute}
 .sopra #num{position:static;display:block;height:auto;padding:0}.sopra #msg:not(:empty)+#num{display:block}.sopra #msg:not(:empty)+#num #consiglio{display:none}
 .sopra #fnome{left:calc(4*var(--u));top:calc(4*var(--u));max-width:calc(62*var(--u));font-size:calc(5.4*var(--u));padding:calc(1.6*var(--u)) calc(3.8*var(--u))}
@@ -204,7 +205,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .sopra #num small{grid-column:1/-1}.sopra #num .meta{font-size:calc(6.2*var(--u));min-height:0}
 .sopra #tempi{right:calc(4*var(--u));bottom:calc(10.6*var(--u));margin:0;flex-direction:column;align-items:flex-end;font-size:calc(4.2*var(--u));color:#d8dfe3}
 .sopra #perc{align-self:flex-end;letter-spacing:-.02em;font-size:calc(10.5*var(--u));line-height:1;font-stretch:80%}
-.sopra #bar{left:0;right:0;bottom:0;height:calc(8.8*var(--u))}.sopra #bar i.ora{min-height:100%}.sopra #bar i:has(#fpoi){min-height:72%}
+.sopra #bar{left:calc(-1*var(--ss));right:calc(-1*var(--sd));bottom:0;height:calc(8.8*var(--u))}.sopra #bar i.ora{min-height:100%}.sopra #bar i:has(#fpoi){min-height:72%}
 .sopra #fdur{flex-wrap:nowrap;align-items:center;gap:.25em;font-size:calc(5*var(--u))}.sopra.gara #fdur span,.sopra #fdur span{display:inline;font-size:1em;line-height:1}
 .sopra #fpoi{height:100%;padding:0 calc(.6*var(--u));display:grid;align-content:center;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--t);font-weight:700;font-style:normal;font-size:calc(4.6*var(--u));line-height:1;font-stretch:78%}
 .sopra #msg,.sopra #consiglio{left:50%;right:auto;transform:translateX(-50%);top:calc(4*var(--u));bottom:auto;width:max-content;max-width:calc(94*var(--u));height:auto;padding:calc(2*var(--u)) calc(4.5*var(--u));border-radius:calc(5*var(--u));font-size:calc(5.8*var(--u));line-height:1.15;text-align:center;white-space:normal}
@@ -218,7 +219,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 .sopra.tasti #prova:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(3*var(--u))}
 /* In orizzontale due colonne ai lati, il centro resta libero per la barca: livello e tempo a sinistra; colpi, battiti e avanzamento a destra */
 @media (orientation:landscape){
- .sopra #col::before{height:calc(88*var(--u));background:linear-gradient(90deg,rgba(10,13,15,.88) calc(42*var(--u)),transparent calc(74*var(--u)),transparent calc(100% - 64*var(--u)),rgba(10,13,15,.88) calc(100% - 38*var(--u)));-webkit-mask-image:linear-gradient(transparent,#000 27%);mask-image:linear-gradient(transparent,#000 27%)}
+ .sopra #col::before{height:calc(88*var(--u));background:linear-gradient(90deg,rgba(10,13,15,.88) calc(var(--ss) + 42*var(--u)),transparent calc(var(--ss) + 74*var(--u)),transparent calc(100% - var(--sd) - 64*var(--u)),rgba(10,13,15,.88) calc(100% - var(--sd) - 38*var(--u)));-webkit-mask-image:linear-gradient(transparent,#000 27%);mask-image:linear-gradient(transparent,#000 27%)}
  .sopra #liv{left:calc(4.6*var(--u));bottom:calc(35*var(--u))}
  .sopra #num>div:nth-of-type(n){left:calc(100cqw - 43*var(--u))}.sopra #num>div:nth-of-type(1){bottom:calc(43*var(--u))}.sopra #num>div:nth-of-type(2){bottom:calc(18.5*var(--u))}
  .sopra #num small{grid-column:1}.sopra #num .meta{grid-column:2;grid-row:1;font-size:calc(5.4*var(--u))}.sopra #num .num{grid-column:1/-1}.sopra #num>div{column-gap:calc(1.2*var(--u))}
