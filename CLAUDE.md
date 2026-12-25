@@ -17,6 +17,7 @@ Si pubblica con GitHub Pages: Web Bluetooth e il player YouTube richiedono https
 - Comando del livello, provato sul vogatore vero: due byte little endian, livello x 10 (`04 32 00` = livello 5). Funziona anche a un byte x 10 (provato fino al 6). Il byte con il livello semplice riceve "accettato" ma non fa nulla: la risposta non è una prova.
 - Livello reale: ultimo campo del Rower Data (bit 7), da 1 a 16 senza x 10, aggiornato circa ogni secondo. L'app lo rilegge dopo ogni comando (`dati.liv`, `S.livChiesto`): se entro 4 secondi non è quello chiesto, compare "Metti livello".
 - I dati arrivano in due pacchetti al secondo: colpi al minuto e colpi in uno, il resto nell'altro. Dopo un colpo i colpi al minuto restano fermi sull'ultimo valore per qualche secondo, poi vanno a zero.
+- "Colpi totali" è affidabile: nelle prove contate a mano differenza massima di un colpo, probabilmente il primo dopo una pausa. Il totale non riparte da zero a ogni collegamento.
 - I metri, nella prova, erano sempre 6 per vogata: non aggiungono nulla ai colpi, quindi non servono nemmeno per la gara.
 - Fascia cardio Coospo H808S: servizio `0x180D`, misura `0x2A37`.
 - Il vogatore di solito accetta un solo collegamento: l'app Merach va chiusa.
@@ -26,7 +27,6 @@ Si pubblica con GitHub Pages: Web Bluetooth e il player YouTube richiedono https
 Sul vogatore vero sono verificati collegamento, lettura dei dati, comando del livello (dalla pagina di test) e collegamento della fascia. Da verificare:
 
 - cambio automatico del livello dall'app durante un allenamento intero
-- esattezza di "Colpi totali" (contarne almeno 20)
 - valori dei battiti e tempi dei consigli
 - quali video YouTube permettono la riproduzione fuori dal sito
 
