@@ -733,14 +733,23 @@ const pulita = x => {
   if (Array.isArray(x.p) && x.p.length && x.p.length <= 200 && x.p.every(q => Array.isArray(q) && q.length === 8 && typeof q[0] === 'string' && interi(q.slice(1), 7, 1e5))) y.p = x.p.map(q => [q[0].slice(0, 40), ...q.slice(1)]);
   return y;
 };
-let storico = (Array.isArray(leggi('vogatore-storico')) ? leggi('vogatore-storico') : []).filter(rigaOk).sort((a, b) => b.d - a.d);
-const salvaStorico = () => scriviDati('vogatore-storico', storico);
+/* Voga può essere aperta in due finestre: prima di ogni modifica si rilegge lo storico, altrimenti la finestra rimasta indietro
+   cancella gli allenamenti dell'altra. Se l'ultimo salvataggio è fallito, si tengono anche le righe che sono solo qui. */
+let storico = [], nonSalvato = false;
+function rileggi() {
+  const l = leggi('vogatore-storico'), righe = (Array.isArray(l) ? l : []).filter(rigaOk), ci = new Set(righe.map(x => x.d));
+  if (nonSalvato) righe.push(...storico.filter(x => !ci.has(x.d)));
+  storico = righe.sort((a, b) => b.d - a.d);
+}
+const salvaStorico = () => { const ok = scriviDati('vogatore-storico', storico); nonSalvato = !ok; return ok; };
+rileggi();
 /* Statistiche: ogni fase remata diventa [nome, secondi, livello, ritmo chiesto, vogate, battiti medi, battiti da e a cui puntare] */
 const tratto = s => { const f = s.fasi[s.k], z = limiti(f) || [0, 0], q = s.tr; return [f.nome.slice(0, 40), Math.round(q.t), f.liv || 0, s.libero ? 0 : f.spm, dati.colpi - q.c, q.n ? Math.round(q.h / q.n) : 0, ...z]; };
 function chiudiTratto(s) { if (s.tr.t >= 1) s.tratti.push(tratto(s)); s.tr = { t: 0, c: dati.colpi, h: 0, n: 0 }; }
 const riga = (s, f) => ({ h: s.fc, p: s.tr.t >= 1 ? [...s.tratti, tratto(s)] : s.tratti, z: s.inZona.map(Math.round), s: soste(s), d: s.inizio, n: s.nome, t: Math.round(s.tot), v: dati.colpi, a: Math.round(s.attivoT), m: s.hrT ? Math.round(s.hrS / s.hrT) : 0, x: s.hrM, l: Math.max(0, ...s.fasi.map(q => q.liv || 0)), f, ...(s.libero ? {} : { g: impronta(s.fasi), o: s.via.map((n, i) => n - (i ? s.via[i - 1] : 0)) }) });
-/* Se Chrome si chiude durante un allenamento, l'ultimo salvataggio provvisorio entra nello storico */
-{ const c = leggi('vogatore-corso'); if (rigaOk(c) && c.t >= 60 && !storico.some(x => x.d === c.d)) { storico.unshift(pulita(c)); salvaStorico(); } try { localStorage.removeItem('vogatore-corso'); } catch (_) {} }
+/* Se Chrome si chiude durante un allenamento, l'ultimo salvataggio provvisorio entra nello storico.
+   Può esserci già una parte dello stesso allenamento, se un'altra finestra è stata aperta mentre si remava: vale la più lunga */
+{ const c = leggi('vogatore-corso'), v = rigaOk(c) && storico.find(x => x.d === c.d); if (rigaOk(c) && c.t >= 60 && (!v || !v.f && c.t > v.t)) { storico = [pulita(c), ...storico.filter(x => x !== v)]; salvaStorico(); } try { localStorage.removeItem('vogatore-corso'); } catch (_) {} }
 
 /* ---------- Gara contro l'ombra ----------
    Si confrontano le vogate con un allenamento completato con le stesse durate e gli stessi livelli.
@@ -809,7 +818,7 @@ function archivia(s, completo, finto) {
   try { localStorage.removeItem('vogatore-corso'); } catch (_) {}
   if (finto) return 'Era una prova: non entra nello storico.';
   if (!s.inizio || s.tot < 60) return 'Meno di un minuto: non entra nello storico.';
-  const x = pulita(riga(s, completo)), prima = storico; storico = [x, ...storico];
+  rileggi(); const x = pulita(riga(s, completo)), prima = storico.filter(y => y.d !== x.d); storico = [x, ...prima];
   if (!salvaStorico()) return 'Non riesco a salvare questo allenamento: la memoria di Chrome è piena o bloccata.';
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if (!prima.length) return 'Primo allenamento salvato nello storico.';
@@ -952,12 +961,12 @@ function disegnaStoria() {
     const li = crea('li'), d = x.p ? crea('button', undefined, 'apri') : crea('div'), via = crea('button', '×'); if (x.p) d.onclick = () => apriStat(x, 'storia');
     d.append(crea('b', x.n), crea('small', giorno(x.d, true) + (x.f || x.n === 'Libero' ? '' : ', interrotto')), crea('small', [x.p ? 'Statistiche ›' : '', x.v + ' vogate', x.a > 5 ? virgola(x.v / x.a * 60) + ' vogate/min' : '', x.m ? x.m + ' battiti medi, max ' + x.x : '', x.r ? 'fatica ' + x.r : ''].filter(Boolean).join(' · ')));
     via.setAttribute('aria-label', 'Elimina ' + x.n + ' del ' + giorno(x.d, true));
-    via.onclick = () => { if (!confirm('Eliminare ' + x.n + ' del ' + giorno(x.d, true) + '? Non si può annullare.')) return; storico = storico.filter(y => y !== x); salvaStorico(); disegnaStoria(); };
+    via.onclick = () => { if (!confirm('Eliminare ' + x.n + ' del ' + giorno(x.d, true) + '? Non si può annullare.')) return; rileggi(); storico = storico.filter(y => y.d !== x.d); salvaStorico(); disegnaStoria(); };
     li.append(d, crea('span', mmss(x.t), 'num'), via); return li;
   }));
   $('tutti').hidden = tutteRighe || storico.length <= 10;
 }
-function apriStoria() { tutteRighe = false; $('avvio').hidden = $('fine').hidden = true; $('storia').hidden = false; disegnaStoria(); scrollTo(0, 0); history.pushState({ storia: true }, ''); }
+function apriStoria() { rileggi(); tutteRighe = false; $('avvio').hidden = $('fine').hidden = true; $('storia').hidden = false; disegnaStoria(); scrollTo(0, 0); history.pushState({ storia: true }, ''); }
 $('apristoria').onclick = $('finestoria').onclick = apriStoria;
 $('stindietro').onclick = () => history.back();
 $('tutti').onclick = () => { tutteRighe = true; disegnaStoria(); };
@@ -975,7 +984,7 @@ const segno = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 const FATICA = ['', 'quasi niente', 'molto leggero', 'leggero', 'moderato', 'impegnativo', 'abbastanza duro', 'duro', 'molto duro', 'durissimo', 'il massimo'];
 function voto(dove, x) {
   const p = crea('p'), g = crea('div'), dillo = () => { p.replaceChildren(...(x.r ? ['Fatica: ', crea('b', x.r + ' su 10'), ', ' + FATICA[x.r]] : ['Quanto è stato duro? 1 = quasi niente, 10 = il massimo'])); [...g.children].forEach((b, i) => b.setAttribute('aria-pressed', x.r === i + 1)); };
-  for (let i = 1; i <= 10; i++) { const b = crea('button', i); b.setAttribute('aria-label', i + ', ' + FATICA[i]); b.onclick = () => { const n = x.r === i ? 0 : i, vera = storico.find(y => y.d === x.d); for (const y of new Set([x, vera])) if (y) { if (n) y.r = n; else delete y.r; } if (vera) salvaStorico(); dillo(); if (dove === 'savoto') confronta(); }; g.append(b); }
+  for (let i = 1; i <= 10; i++) { const b = crea('button', i); b.setAttribute('aria-label', i + ', ' + FATICA[i]); b.onclick = () => { rileggi(); const n = x.r === i ? 0 : i, vera = storico.find(y => y.d === x.d); for (const y of new Set([x, vera])) if (y) { if (n) y.r = n; else delete y.r; } if (vera) salvaStorico(); dillo(); if (dove === 'savoto') confronta(); }; g.append(b); }
   $(dove).replaceChildren(p, g); dillo();
 }
 /* Rispetto all'ultima volta con lo stesso allenamento */
@@ -1022,7 +1031,7 @@ function graficoBattiti(x) {
   m.onpointerleave = () => { asta.setAttribute('opacity', 0); punto.setAttribute('opacity', 0); $('saora').textContent = base; };
 }
 $('copia').onclick = () => {
-  const a = document.createElement('a'), g = new Date(), due = n => String(n).padStart(2, '0');
+  rileggi(); const a = document.createElement('a'), g = new Date(), due = n => String(n).padStart(2, '0');
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'vogatore', versione: 1, storico, programmi: pref.programmi, partenza: pref.partenza })], { type: 'application/json' }));
   a.download = 'vogatore-copia-' + g.getFullYear() + '-' + due(g.getMonth() + 1) + '-' + due(g.getDate()) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   pref.copia = Date.now(); salva(); disegnaStoria();
@@ -1035,7 +1044,7 @@ $('filecopia').onchange = async e => {
   let c = null; try { c = JSON.parse(await file.text()); } catch (_) {}
   if (!c || c.app !== 'vogatore' || !Array.isArray(c.storico)) { $('copiamsg').textContent = 'Questo file non è una copia dell\'app: non ho cambiato niente.'; return; }
   /* Aggiunge solo quello che manca: niente sul telefono viene sovrascritto */
-  const ci = new Set(storico.map(x => x.d)), nuovi = c.storico.filter(x => rigaOk(x) && !ci.has(x.d) && ci.add(x.d)).map(pulita);
+  rileggi(); const ci = new Set(storico.map(x => x.d)), nuovi = c.storico.filter(x => rigaOk(x) && !ci.has(x.d) && ci.add(x.d)).map(pulita);
   const pp = (Array.isArray(c.programmi) ? c.programmi : []).filter(p => programmaOk(p) && !suo(p.id)).map(p => ({ id: p.id, nome: p.nome.slice(0, 24), scopo: typeof p.scopo === 'string' ? p.scopo.slice(0, 18) : '', blocchi: p.blocchi.map(b => ({ volte: b.volte, fasi: b.fasi.map(f => [f[0].slice(0, 24), f[1], f[2], f[3]]) })) }));
   storico = [...storico, ...nuovi].sort((a, b) => b.d - a.d); pref.programmi.push(...pp); if (num(c.partenza, 1e14) && c.partenza > 0) pref.partenza = Math.min(pref.partenza, c.partenza); const ok = salvaStorico(); salva(); disegnaStoria();
   $('copiamsg').textContent = ok ? 'Aggiunti dalla copia: ' + nuovi.length + ' nello storico, ' + pp.length + ' tra quelli creati da te. Quelli già presenti sono rimasti com\'erano.' : 'Non riesco a salvare: la memoria di Chrome è piena o bloccata.';
@@ -1071,7 +1080,8 @@ function daVogatore(e) {
   if (S) { S.visto = S.tot; S.vistoA = S.attivoT; }
   dati.base = dati.conto = r.colpi; dati.contoT = ora; dati.spm = r.spm; dati.arrivo = ora;
 }
-function daFascia(e) { const v = e.target.value; dati.hr = v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1); dati.hrT = performance.now(); }
+/* I battiti impossibili si ignorano: resta l'ultimo valore buono e, se non ne arrivano altri, dopo 8 secondi la fascia risulta senza dati. Zero = nessun battito sentito */
+function daFascia(e) { const v = e.target.value, b = v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1); if (b && (b < 30 || b > 230)) return; dati.hr = b; dati.hrT = performance.now(); }
 
 async function agganciaVogatore(d) {
   const s = await (await d.gatt.connect()).getPrimaryService(FTMS);

@@ -174,6 +174,40 @@ const PROVE = {
     a.tocca('demo'); await a.avanti(120); ok(+a.testo('ns') > 0, 'nella prova senza vogatore non si rema'); uguale('salvataggio provvisorio durante la prova', leggi('vogatore-corso'), null);
     await a.finisci(); uguale('righe dopo "Prova senza vogatore"', storico().length, 0); ok(/prova/.test(a.testo('esito')), 'non dice che era una prova'); a.chiudi();
     a = await apri(DUE); await a.parti(); await a.avanti(40); await a.finisci(); uguale('righe dopo un allenamento di 40 secondi', storico().length, 0);
+  },
+  async 'Due finestre aperte: voto ed eliminazione non cancellano gli altri allenamenti'() {
+    let a = await apri(DUE); await a.parti(); await a.avanti(90); await a.finisci(); a.chiudi(); const primo = storico()[0].d;
+    const vecchia = await apri(), nuova = await apri(); await nuova.parti(); await nuova.avanti(120); await nuova.finisci(); uguale('righe prima del voto', storico().length, 2); await new Promise(r => setTimeout(r, 100));
+    vecchia.tocca('apristoria'); uguale('righe viste nell\'altra finestra', vecchia.w.document.querySelectorAll('#lista li').length, 2);
+    vecchia.w.document.querySelectorAll('#lista .apri')[1].click(); vecchia.e('savoto').querySelectorAll('button')[4].click();
+    uguale('righe dopo il voto', storico().length, 2); uguale('voto salvato', storico().find(x => x.d === primo).r, 5);
+    /* Un terzo allenamento mentre l'altra finestra mostra ancora l'elenco di prima */
+    nuova.chiudi(); a = await apri(); await a.parti(); await a.avanti(90); await a.finisci(); uguale('righe dopo il terzo', storico().length, 3);
+    vecchia.w.confirm = () => true; vecchia.w.document.querySelector('#lista li:nth-child(2) > button:last-child').click();
+    uguale('righe dopo l\'eliminazione', storico().length, 2); ok(!storico().some(x => x.d === primo), 'non ha eliminato la riga scelta');
+  },
+  async 'Due finestre aperte: allenamento finito nella finestra rimasta indietro'() {
+    const uno = await apri(DUE), due = await apri(); await due.parti(); await due.avanti(90); await due.finisci(); due.chiudi();
+    /* Ogni finestra ha il suo orologio finto: senza questa attesa i due allenamenti inizierebbero nello stesso istante */
+    await uno.avanti(300); await uno.parti(); await uno.avanti(120); await uno.finisci(); uguale('righe nello storico', storico().length, 2);
+  },
+  async 'Seconda finestra aperta mentre si rema: un solo allenamento, intero'() {
+    const a = await apri(DUE); await a.parti(); await a.avanti(100); const altra = await apri(); uguale('righe a metà allenamento', storico().length, 1);
+    await a.avanti(100); a.chiudi(); altra.chiudi(); const b = await apri(); uguale('righe dopo la chiusura improvvisa', storico().length, 1); ok(storico()[0].t >= 184, 'resta solo la prima parte: ' + storico()[0].t + ' secondi'); b.chiudi();
+    localStorage.clear(); const c = await apri(DUE); await c.parti(); await c.avanti(100); await apri(); const x = await c.completa();
+    uguale('righe a fine allenamento', storico().length, 1); ok(x.f, 'non risulta completato'); circa('tempo salvato', x.t, 600, 1); vogateGiuste(c, x);
+  },
+  async 'Memoria piena: l\'allenamento non salvato entra al salvataggio dopo'() {
+    const a = await apri(DUE), scrivi = a.w.Storage.prototype.setItem; await a.parti(); await a.avanti(90);
+    a.w.Storage.prototype.setItem = () => { throw new Error('piena'); }; a.tocca('stop'); a.tocca('sifine'); await a.avanti(1); ok(/Non riesco a salvare/.test(a.testo('esito')), 'non dice che non ha salvato');
+    a.w.Storage.prototype.setItem = scrivi; a.e('voto').querySelectorAll('button')[4].click(); uguale('righe nello storico', storico().length, 1); uguale('voto salvato', (storico()[0] || {}).r, 5);
+  },
+  async 'Battiti impossibili ignorati'() {
+    const a = await apri(DUE); await a.parti({ fascia: true }); await a.avanti(60);
+    for (const b of [300, 255, 12]) { a.F.battiti = b; await a.avanti(3); uguale('battiti sullo schermo con ' + b, a.testo('nb'), '130'); a.F.battiti = 130; await a.avanti(10); }
+    a.F.battiti = 0; await a.avanti(3); uguale('battiti sullo schermo con 0', a.testo('nb'), '–'); a.F.battiti = 300; await a.avanti(12); uguale('battiti sullo schermo dopo 12 secondi impossibili', a.testo('nb'), '–'); ok(/Fascia|fascia/.test(a.testo('msg')), 'non avvisa che la fascia non dà dati');
+    a.F.battiti = 130; await a.avanti(20); const x = await a.finisci(); uguale('battiti medi', x.m, 130); uguale('battiti massimi', x.x, 130); a.chiudi();
+    const b = await apri(); uguale('righe dopo la riapertura', b.w.eval('storico.length'), 1);
   }
 };
 
@@ -188,12 +222,6 @@ const DIFETTI = {
     const m = a.testo('sanum').match(/zona giusta\s*(\d+)%/); if (!m) throw new Error('la percentuale non si legge più');
     return [+m[1] < 95, 'Con battiti sempre giusti dopo l\'attesa di 75 secondi, l\'app dice ' + m[1] + '%.'];
   },
-  async 'Punto 5: con due finestre aperte si può perdere un allenamento'() {
-    let a = await apri(DUE); await a.parti(); await a.avanti(90); await a.finisci(); a.chiudi();
-    const vecchia = await apri(), nuova = await apri(); await nuova.parti(); await nuova.avanti(120); await nuova.finisci(); uguale('righe prima del voto', storico().length, 2); await new Promise(r => setTimeout(r, 100));
-    vecchia.tocca('apristoria'); vecchia.w.document.querySelector('#lista .apri').click(); vecchia.e('savoto').querySelectorAll('button')[4].click();
-    const n = storico().length; return [n < 2, n < 2 ? 'Allenamento fatto in una finestra, voto dato nell\'altra: l\'allenamento nuovo sparisce.' : 'I due allenamenti restano entrambi.'];
-  },
   async 'Punto 11: remare in pausa alza la media'() {
     const a = await apri(DUE); await a.parti(); await a.avanti(200); a.tocca('pausa'); await a.avanti(60); a.tocca('pausa'); await a.avanti(60); const m = media(await a.finisci());
     return [Math.abs(m - 20) > .5, 'Sempre a 20 vogate/min, con un minuto remato in pausa: media ' + m.toFixed(1).replace('.', ',') + '.'];
@@ -201,11 +229,6 @@ const DIFETTI = {
   async 'Punto 11: ogni sosta abbassa un po\' la media'() {
     const a = await apri(DUE); await a.parti({ ritmo: 24 }); for (let i = 0; i < 5; i++) { a.V.ritmo = 24; await a.avanti(60); a.V.ritmo = 0; await a.avanti(30); } const m = media(await a.finisci());
     return [m < 23.7, 'Sempre a 24 vogate/min, con cinque soste da 30 secondi: media ' + m.toFixed(1).replace('.', ',') + '.'];
-  },
-  async 'Punto 12: un battito impossibile fa sparire l\'allenamento'() {
-    const a = await apri(DUE); await a.parti({ fascia: true }); await a.avanti(60); a.F.battiti = 300; await a.avanti(3); const visto = a.testo('nb'); a.F.battiti = 130; await a.avanti(60);
-    await a.finisci(); a.chiudi(); const b = await apri(), n = b.w.eval('storico.length');
-    return [visto === '300' || n < 1, 'Con un solo valore di 300: ' + (visto === '300' ? 'viene mostrato' : 'non viene mostrato') + (n < 1 ? ' e alla riapertura l\'allenamento non c\'è più.' : ', l\'allenamento resta.')];
   }
 };
 
