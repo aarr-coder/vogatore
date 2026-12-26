@@ -93,10 +93,12 @@ function chioma(m, x, y, z, rx, ry, rz, n, lato, colori, giu = 0, lontana = fals
     m.tri(A, B, D, col, 3, N(A), N(B), N(D), fini ? (lontana ? FITTI : VERSI)[i % 3] : undefined);
   }
 }
-/* Ombra a terra, sfumata verso il bordo. Doppia faccia: nei tratti specchiati si ribalta, per restare dalla parte opposta al sole */
+/* Ombra a terra, sfumata verso il bordo. Doppia faccia: nei tratti specchiati si ribalta, per restare dalla parte opposta al sole.
+   m.riva(lato, z): dove finisce il terreno. L'ombra è piatta, oltre la riva sembrerebbe un prato sull'acqua: si ferma lì */
 function ombraTerra(m, x, y, z, r1, col, vicino) {
-  const q = Math.atan2(SOLE.x, SOLE.z) + Math.PI, lx = Math.sin(q), lz = Math.cos(q), n = 10, cx = x + lx * r1 * 1.3, cz = z + lz * r1 * 1.3, pt = i => { const a = i / n * 6.283, w0 = 1 + .14 * Math.sin(i * 2.6 + x), u = Math.cos(a) * r1 * 2.1 * w0, w = Math.sin(a) * r1 * .95 * w0; return [cx + lx * u - lz * w, y, cz + lz * u + lx * w]; };
-  const F = v => v.flatMap(p => [Math.max(0, Math.min(255, Math.round((p[0] - x) * 8 + 128))), 1]), bordo = vicino ? col.clone().lerp(ERBA[1], .75) : col, C = [cx, y, cz];
+  const l = x < 0 ? -1 : 1, sulla = (px, pz) => m.riva ? l * Math.max(l * px, Math.min(l * x - .3, l * m.riva(l, pz))) : px;
+  const q = Math.atan2(SOLE.x, SOLE.z) + Math.PI, lx = Math.sin(q), lz = Math.cos(q), n = 10, cx = x + lx * r1 * 1.3, cz = z + lz * r1 * 1.3, pt = i => { const a = i / n * 6.283, w0 = 1 + .14 * Math.sin(i * 2.6 + x), u = Math.cos(a) * r1 * 2.1 * w0, w = Math.sin(a) * r1 * .95 * w0; return [cx + lx * u - lz * w, y, cz + lz * u + lx * w].map((v, j, p) => j ? v : sulla(v, p[2])); };
+  const F = v => v.flatMap(p => [Math.max(0, Math.min(255, Math.round((p[0] - x) * 8 + 128))), 1]), bordo = vicino ? col.clone().lerp(ERBA[1], .75) : col, C = [sulla(cx, cz), y, cz];
   for (let i = 0; i < n; i++) { const a = pt(i % n), b = pt((i + 1) % n); m.tri(C, b, a, [col, bordo, bordo], 2, [0, 1, 0], 0, 0, F([C, b, a])); m.tri(C, a, b, [col, bordo, bordo], 2, [0, 1, 0], 0, 0, F([C, a, b])); }
 }
 function ramo(m, p, d, lungo, r0, giri, stretto = 1) {
@@ -288,7 +290,7 @@ const DISTF = [0, .5, 1.1, 2, 3.6, 5.6, 9, 15, 24, 38, 58, 84, 118, 165];
 function pezzoCampagna(i, mat) {
   const r = caso(5000 + i * 91), m = new Mucchio(r), pietra = tinta('#cdb687'), chiara = tinta('#dccba4'), ponte = i === 0 || i === 6, selva = [2, 7, 12, 13, 14, 15].includes(i), borgo = [4, 5, 8, 11, 16, 17].includes(i), zp = -L / 2;
   const onda = z => .5 - .5 * Math.cos(-z / L * 6.283), am = ponte ? [0, 0] : [r.tra(-.2, 4.2), r.tra(-.2, 4.2)], f = [r.tra(0, 6), r.tra(0, 6)], colle = [r.tra(-3, 9), r.tra(-3, 9)], idx = l => l < 0 ? 0 : 1;
-  const largo = (l, z) => 7 + onda(z) * (am[idx(l)] + (ponte ? 0 : 1.15 * Math.sin(z * .33 + f[idx(l)]) + .45 * Math.sin(z * .81 + f[1 - idx(l)]))), X = (l, d, z) => l * (largo(l, z) + d);
+  const largo = (l, z) => 7 + onda(z) * (am[idx(l)] + (ponte ? 0 : 1.15 * Math.sin(z * .33 + f[idx(l)]) + .45 * Math.sin(z * .81 + f[1 - idx(l)]))), X = (l, d, z) => l * (largo(l, z) + d); m.riva = (l, z) => X(l, 3, z);
   const PR = [[0, -.4], [.5, -.08], [1.1, .16], [2, .42], [3.6, .6], [5.6, .7]];
   const alt = (l, d, z) => {
     if (d < 5.6) { for (let k = 1; k < PR.length; k++) if (d <= PR[k][0]) { const [a, b] = PR[k - 1], [c, e] = PR[k]; return b + (e - b) * (d - a) / (c - a); } }
@@ -430,6 +432,7 @@ function pezzoCanale(i, mat) {
 function letto(m, r, o) {
   const onda = z => .5 - .5 * Math.cos(-z / L * 6.283), am = [0, 1].map(() => o.dritto ? 0 : r.tra(...o.larghezza)), f = [r.tra(0, 6), r.tra(0, 6)], colle = [r.tra(...o.colle), r.tra(...o.colle)], q = l => l < 0 ? 0 : 1;
   const X = (l, d, z) => l * (7 + onda(z) * (am[q(l)] + (o.dritto ? 0 : 1.15 * Math.sin(z * .33 + f[q(l)]) + .45 * Math.sin(z * .81 + f[1 - q(l)]))) + d), PR = [[0, -.4], [.5, -.08], [1.1, .16], [2, .42], [3.6, .6], [5.6, .7]];
+  m.riva = (l, z) => X(l, 3, z);
   const alt = (l, d, z) => {
     if (d < 5.6) for (let k = 1; k < PR.length; k++) if (d <= PR[k][0]) { const [a, b] = PR[k - 1], [c, e] = PR[k]; return b + (e - b) * (d - a) / (c - a); }
     const t = Math.min(1, (d - 5.6) / 40), u = (d - 5.6) / 160; return .7 + o.ripido * Math.pow(Math.max(0, u), 1.35) + onda(z) * t * (colle[q(l)] * Math.min(1, u * 1.6) + 1.5 * Math.sin(d * .06 + f[q(l)]));

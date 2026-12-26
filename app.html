@@ -129,11 +129,11 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 }
 
 /* ---------- Allenamento: tre zone ----------
-   A sinistra come stai andando (battiti, vogate), al centro lo scenario senza niente sopra, a destra che cosa fare (livello), in basso il profilo.
+   A sinistra tempo, livello e percentuale fatta, al centro lo scenario, a destra come stai andando (battiti, vogate), in basso il profilo.
    --u è un centesimo dell'altezza (in verticale, della larghezza): tutto cresce insieme allo schermo. */
 #rema{--sa:env(safe-area-inset-top);--sd:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--ss:env(safe-area-inset-left);
  --u:min(1dvh,.5dvw);height:100dvh;overflow:hidden;position:relative;display:grid;background:var(--ink);cursor:pointer;padding:var(--sa) var(--sd) var(--sb) var(--ss);
- grid-template-columns:calc(43*var(--u)) minmax(0,1fr) calc(43*var(--u));grid-template-rows:calc(12*var(--u)) minmax(0,1fr) auto;grid-template-areas:"io testa fai" "io video fai" "giu giu giu"}
+ grid-template-columns:calc(43*var(--u)) minmax(0,1fr) calc(43*var(--u));grid-template-rows:calc(12*var(--u)) minmax(0,1fr) auto;grid-template-areas:"fai testa io" "fai video io" "giu giu giu"}
 #schermo{grid-area:video;min-width:0;min-height:0;background:#000;border-radius:calc(2*var(--u));overflow:hidden}
 #schermo iframe,#schermo>div{width:100%;height:100%;border:0;display:block}
 #schermo video{width:100%;height:100%;object-fit:cover;display:block}
@@ -141,28 +141,39 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #num,#lastra{min-width:0;min-height:0;padding:calc(2.5*var(--u)) calc(3*var(--u));display:flex;flex-direction:column;justify-content:space-between}
 #rema .eti{display:flex;align-items:baseline;justify-content:space-between;font-weight:600;font-size:calc(6*var(--u));line-height:1.05;font-stretch:85%;color:#d8dfe3;white-space:nowrap}
 #rema .num{font-size:calc(27*var(--u));line-height:.9;font-stretch:76%;transition:color .4s}
+#num{text-align:right}#num .eti{flex-direction:row-reverse}
 #num .freccia{font-size:calc(11*var(--u));line-height:.6;font-weight:700}
 #num .meta{margin:0;min-height:1em;font-weight:700;font-size:calc(7*var(--u));line-height:1;font-stretch:80%;white-space:nowrap;color:#d8dfe3;font-variant-numeric:tabular-nums}
 /* Freddo, giusto, caldo: controllati anche per il daltonismo protano. La freccia ripete quello che dice il colore */
 [data-come=su] :is(.num,.freccia){color:#4a9bff}[data-come=ok] .num{color:#3ddc97}[data-come=giu] :is(.num,.freccia){color:#ff5436}[data-come=attesa] .num{color:#9aa5ab}
 /* Livello: sempre in colore neutro. Etichetta gialla quando va messo dalla maniglia */
 #lnome{white-space:pre-line;line-height:1.1}#liv.mano #lnome{text-shadow:none;background:var(--giallo);color:var(--ink);border-radius:calc(2*var(--u));padding:calc(1*var(--u)) calc(2*var(--u));font-weight:700}
-#liv .num{display:block;font-size:calc(36*var(--u));line-height:.95}
+#liv .num{display:block;font-size:calc(30*var(--u));line-height:.95}#liv .num[data-n="2"]{letter-spacing:-.02em}
+#lpoi{display:block;min-height:1em;font-weight:600;font-size:calc(6.4*var(--u));line-height:1;font-stretch:80%;color:#d8dfe3}#lpoi b{color:#fff}
 #liv.lampo .num{animation:lampo 1s steps(1) infinite}@keyframes lampo{50%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){#liv.lampo .num{animation:none;text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.08em}}
-#ftempo{display:none}.libero #ftempo{display:block;font-size:calc(17*var(--u))}
-#tempi{margin:0;display:flex;flex-direction:column;font-weight:600;font-size:calc(5.4*var(--u));line-height:1.15;font-stretch:80%;color:#d8dfe3;white-space:nowrap;font-variant-numeric:tabular-nums}
-#tempi b{color:#fff}#perc{font-size:calc(9*var(--u));line-height:1}
-/* Riga sopra lo scenario: fase, avvisi, consigli e distacco dall'ombra. Avvisi e consigli prendono il posto del nome della fase */
-#insegna{grid-area:testa;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:calc(2*var(--u));font-weight:700;font-size:calc(5.8*var(--u));line-height:1.05;font-stretch:85%;white-space:nowrap}
-#insegna>*{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;border-radius:calc(4*var(--u));padding:calc(1.5*var(--u)) calc(3*var(--u))}
-#fnome{background:var(--c);color:var(--t);transition:background .5s}
+#tempi,#fatto{margin:0;font-weight:600;font-stretch:80%;color:#d8dfe3;white-space:nowrap;font-variant-numeric:tabular-nums}
+#tempi b,#ntd{display:block}#tempi b{color:#fff;font-size:calc(14*var(--u));line-height:.95;font-stretch:76%}#ntd{font-size:calc(8*var(--u));line-height:1}.libero #tempi b{font-size:calc(17*var(--u))}
+#fatto{font-size:calc(6.4*var(--u));line-height:1}#fatto b{color:#fff;font-size:calc(10*var(--u))}
+/* Riga sopra lo scenario: fase e barra tira/torna. Avvisi, consigli e distacco dall'ombra (#sotto) stanno sotto la riga nei paesaggi;
+   con YouTube restano nella riga, al posto della barra, perché il player non si può coprire */
+#insegna{grid-area:testa;position:relative;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:calc(2*var(--u));font-weight:700;font-size:calc(5.8*var(--u));line-height:1.05;font-stretch:85%;white-space:nowrap}
+#insegna :is(#fnome,#msg,#consiglio,#ombra){margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;border-radius:calc(4*var(--u));padding:calc(1.5*var(--u)) calc(3*var(--u))}
+#fnome{flex:none;max-width:58%;background:var(--c);color:var(--t);transition:background .5s}
 #consiglio{background:var(--giallo);color:var(--ink)}
 #msg{background:#30373c}#msg.lungo{font-size:.78em;white-space:normal;padding-block:calc(.6*var(--u))}#msg.lungo~#ombra{display:none}#msg b{margin:0 .35em}#msg.forte{color:var(--giallo)}
-#insegna :is(#msg,#consiglio):empty,#insegna:has(#msg:not(:empty)) :is(#fnome,#consiglio),#insegna:has(#consiglio:not(:empty)) #fnome{display:none}
+#insegna :is(#msg,#consiglio):empty,#insegna:has(#msg:not(:empty)) #consiglio,#rema:not(.sopra) #insegna:has(:is(#msg,#consiglio):not(:empty)) :is(#fnome,#guida){display:none}
+#sotto{display:contents}.sopra #sotto{position:absolute;top:100%;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:calc(2*var(--u));padding-top:calc(1*var(--u))}
+.sopra #sotto #ombra{margin:0!important}
+/* Barra tira/torna: il segno la percorre al ritmo obiettivo. Mostra il tempo da seguire, non misura la tirata */
+#guida{--tira:.333;flex:0 1 calc(62*var(--u));min-width:0;height:calc(7.4*var(--u));margin-right:calc(50% - 40*var(--u));position:relative;display:flex;gap:calc(.6*var(--u));font-size:calc(5*var(--u))}#guida[hidden]{display:none}
+#guida span{display:grid;place-items:center;overflow:hidden;background:var(--giallo);color:var(--ink);border-radius:calc(2.2*var(--u)) 0 0 calc(2.2*var(--u));flex:var(--tira) 0 0}#guida span+span{background:rgba(48,55,60,.9);color:#fff;border-radius:0 calc(2.2*var(--u)) calc(2.2*var(--u)) 0;flex-grow:calc(1 - var(--tira))}
+#guida i{position:absolute;inset:0;animation:guida var(--giro,3s) linear infinite}#guida.ferma i{animation-play-state:paused}
+#guida i::before{content:"";position:absolute;left:calc(-.7*var(--u));top:calc(-1.2*var(--u));bottom:calc(-1.2*var(--u));width:calc(1.5*var(--u));border-radius:var(--u);background:#fff;box-shadow:0 0 0 calc(.5*var(--u)) var(--ink)}
+@keyframes guida{to{transform:translateX(100%)}}
 /* Sensore perso: l'avviso resta, ma accanto al nome della fase e mai al posto di un consiglio */
-#insegna.guasto #msg{font-size:.72em;white-space:normal;padding-block:calc(.6*var(--u));color:var(--giallo)}#insegna.guasto:has(#consiglio:empty) #fnome{display:block;flex:none}#insegna.guasto:has(#consiglio:not(:empty)) #msg{display:none}#insegna.guasto #consiglio:not(:empty){display:block}
-#ombra{flex:none;margin-left:auto!important;background:var(--lastra);display:flex;gap:calc(2*var(--u))}#ombra[hidden]{display:none}#ombra.avanti b{color:var(--giallo)}
+#insegna.guasto #msg{font-size:.72em;white-space:normal;padding-block:calc(.6*var(--u));color:var(--giallo)}#rema #insegna.guasto:has(#consiglio:empty) #fnome{display:block;flex:none}#insegna.guasto:has(#consiglio:not(:empty)) #msg{display:none}#insegna.guasto #consiglio:not(:empty){display:block}
+#ombra{flex:none;margin-left:auto!important;background:var(--lastra);display:flex;gap:calc(2*var(--u))}#ombra[hidden]{display:none}#rema:not(.sopra) #ombra:not(.nota) #omvog,#rema:not(.sopra) #insegna:has(#ombra.nota) #guida{display:none}#ombra.avanti b{color:var(--giallo)}
 /* Profilo: grigio = fasi fatte, a colori = da fare. La fase attuale e la successiva sono ingrandite, le altre si stringono */
 #giu{grid-area:giu;min-width:0;height:max(48px,calc(14*var(--u)));margin:calc(2*var(--u)) calc(-1*var(--sd)) calc(-1*var(--sb)) calc(-1*var(--ss));padding-bottom:var(--sb);box-sizing:content-box}
 #bar{height:100%}.libero #bar{display:none}
@@ -179,9 +190,9 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #tasti button{min-height:0;padding:0 4px;border-radius:calc(3*var(--u));background:#30373c;font-size:max(15px,calc(5*var(--u)));font-stretch:85%;white-space:nowrap}
 #prova{flex:0 0 26%;font-weight:600;font-size:13px;line-height:1;color:var(--testo2);display:grid;align-content:center}#prova[hidden]{display:none}#prova input{min-height:30px}
 @media (orientation:portrait){
- #rema{--u:min(1dvw,.56dvh);grid-template-columns:1.25fr 1fr;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"testa testa" "video video" "io fai" "giu giu"}
- #insegna{padding:calc(2*var(--u)) calc(3*var(--u));min-height:calc(14*var(--u))}#schermo{border-radius:0}#ombra:not(.nota) #omvog{display:none}
- #num,#lastra{gap:calc(4*var(--u));padding:calc(4*var(--u))}#rema .num{font-size:calc(29*var(--u))}#liv .num{font-size:calc(38*var(--u))!important}
+ #rema{--u:min(1dvw,.56dvh);grid-template-columns:1fr 1.15fr;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"testa testa" "video video" "fai io" "giu giu"}
+ #insegna{padding:calc(2*var(--u)) calc(3*var(--u));min-height:calc(14*var(--u))}#schermo{border-radius:0}#ombra:not(.nota) #omvog{display:none}#guida{margin-right:0}
+ #num,#lastra{gap:calc(4*var(--u));padding:calc(4*var(--u))}#rema .num{font-size:calc(29*var(--u))}#liv .num{font-size:calc(34*var(--u))!important}
  #giu{height:max(52px,calc(16*var(--u)));margin-top:0}.tasti #giu{height:auto}.tasti #comandi{flex-direction:column;padding:0 calc(2*var(--u)) calc(2*var(--u))}#tasti{display:flex;flex-wrap:wrap}#tasti button{flex:1 1 30%;height:48px}#fpoi{font-size:calc(5*var(--u));font-stretch:75%}#fdur{font-size:calc(7.6*var(--u))}
 }
 /* Il player di YouTube ha bisogno di larghezza: su schermi stretti e bassi i lati si stringono un po' */
@@ -314,6 +325,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <select id="velo"><option value="1">Reale</option><option value="1.5">Più veloce (canali lenti)</option><option value="0.75">Più lenta</option></select>
 <label class="spunta"><input type="checkbox" id="vocesi"><span>Voce che annuncia le fasi</span></label>
 <p id="vocemsg" role="status"></p>
+<label class="spunta"><input type="checkbox" id="guidasi"><span>Barra tira e torna, al ritmo obiettivo</span></label>
 <label class="spunta"><input type="checkbox" id="suonisi"><span>Suoni di acqua e natura nei paesaggi</span></label>
 <label class="spunta"><input type="checkbox" id="consigli"><span>Consigli su ritmo e battiti</span></label>
 <label class="spunta"><input type="checkbox" id="auto"><span>Cambia il livello da solo</span></label>
@@ -338,15 +350,15 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 
 <main id="rema" hidden>
 <div id="schermo"></div>
-<div id="insegna"><div id="fnome"></div><p id="msg" role="status"></p><p id="consiglio" role="status"></p><p id="ombra" hidden><b id="omdist"></b><span id="omvog"></span></p></div>
+<div id="insegna"><div id="fnome"></div><div id="guida" aria-hidden="true" hidden><span>Tira</span><span>Torna</span><i></i></div><div id="sotto"><p id="msg" role="status"></p><p id="consiglio" role="status"></p><p id="ombra" hidden><b id="omdist"></b><span id="omvog"></span></p></div></div>
 <section id="num" aria-label="Come stai andando">
 <div><div class="eti">Battiti<span class="freccia" aria-hidden="true"></span></div><div class="num" id="nb"></div><p class="meta" id="nbm"></p></div>
 <div><div class="eti">Vogate/min<span class="freccia" aria-hidden="true"></span></div><div class="num" id="ns"></div><p class="meta" id="nsm"></p></div>
 </section>
-<section id="lastra" aria-label="Livello e tempo">
-<div id="liv" role="status"><span class="eti" id="lnome"></span><b class="num" id="nl"></b></div>
-<div class="num" id="ftempo"></div>
-<p id="tempi"><b id="perc"></b><span><b id="nt"></b> <span id="ntd"></span></span></p>
+<section id="lastra" aria-label="Tempo e livello">
+<p id="tempi"><b id="nt"></b><span id="ntd"></span></p>
+<div id="liv"><div role="status"><span class="eti" id="lnome"></span><b class="num" id="nl"></b></div><span id="lpoi"></span></div>
+<p id="fatto"><b id="perc"></b> fatto</p>
 </section>
 <div id="giu"><div class="barre" id="bar" aria-hidden="true"></div>
 <div id="comandi">
@@ -472,7 +484,7 @@ const PAESAGGI = ['campagna', 'spagna', 'fiume'], in3D = id => id !== 'fiume' &&
 const TUOI = [['uwfDR0sDEy8', 'Tuo esempio 1'], ['PerjFwrkZ04', 'Tuo esempio 2'], ['3d4n_j3xFA0', 'Tuo esempio 3']];
 
 /* ---------- Preferenze ---------- */
-const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, min: 0, auto: false, velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, suoni: true, consigli: true, rifare: null, settimana: 3, partenza: 0 };
+const pref = { video: VIDEO[0][0], miei: TUOI, programmi: [], prog: 0, duro: 0, min: 0, auto: false, velo: '1', fcmax: '', copia: 0, paes: 'campagna', momento: 'mattino', stagione: 'estate', ombra: 'no', voce: true, suoni: true, guida: true, consigli: true, rifare: null, settimana: 3, partenza: 0 };
 let storicoPronto = false;
 try { Object.assign(pref, JSON.parse(localStorage.getItem('vogatore') || '{}')); } catch (_) {}
 /* Il canale inglese ora fa parte della campagna */
@@ -492,7 +504,7 @@ function idVideo(t) {
 }
 /* Il 3D si scarica solo se lo si sceglie, già dalla pagina iniziale */
 let modulo3D = null;
-function carica3D() { return modulo3D ||= import('./canale3d.js?v=12').catch(e => { modulo3D = null; throw e; }); }
+function carica3D() { return modulo3D ||= import('./canale3d.js?v=13').catch(e => { modulo3D = null; throw e; }); }
 let clip = [];
 /* Sfondo e titolo della pagina iniziale: lo scenario scelto, con un'immagine ferma per non consumare batteria */
 function dilloScena() {
@@ -614,6 +626,7 @@ $('duro').value = pref.duro; $('auto').checked = pref.auto; $('velo').value = pr
 $('autobox').hidden = !pref.auto;
 $('vocesi').checked = pref.voce; $('consigli').checked = pref.consigli;
 $('vocesi').onchange = e => { pref.voce = e.target.checked; salva(); $('vocemsg').textContent = ''; if (pref.voce && !parla('Voce attiva')) $('vocemsg').textContent = 'Non trovo una voce italiana: aggiungila nelle impostazioni di sintesi vocale del telefono.'; };
+$('guidasi').checked = pref.guida; $('guidasi').onchange = e => { pref.guida = e.target.checked; salva(); };
 $('suonisi').checked = pref.suoni; $('suonisi').onchange = e => { pref.suoni = e.target.checked; salva(); };
 $('consigli').onchange = e => { pref.consigli = e.target.checked; salva(); };
 $('duro').oninput = e => { pref.duro = +e.target.value; salva(); anteprima(); };
@@ -1396,7 +1409,7 @@ function inizia(finto) {
   $('ombra').hidden = !S.ombra; $('rema').classList.toggle('gara', !!S.ombra);
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   const paesaggio = PAESAGGI.includes(pref.video); dilloAudio();
-  $('rema').classList.toggle('sopra', paesaggio || pref.video === 'file'); $('rema').classList.toggle('libero', !!S.libero); $('salta').hidden = !!S.libero; $('liv').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti(); $('ricollega').hidden = true; $('insegna').classList.remove('guasto');
+  $('rema').classList.toggle('sopra', paesaggio || pref.video === 'file'); $('rema').classList.toggle('libero', !!S.libero); $('salta').hidden = !!S.libero; $('liv').hidden = $('fatto').hidden = !!S.libero; $('guida').hidden = !!S.libero || !pref.guida; $('rema').classList.toggle('finto', finto); nascondiTasti(); $('ricollega').hidden = true; $('insegna').classList.remove('guasto');
   scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.vista = -1; $('liv').classList.remove('lampo'); livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   parla(S.libero ? 'Inizia a remare' : 'Si parte: ' + annuncio(S.fasi[0]));
@@ -1510,17 +1523,19 @@ function fascia(f) {
 const segna = (id, come) => { const e = $(id).parentNode; if (e.dataset.come === come) return; e.dataset.come = come; e.querySelector('.freccia').textContent = { su: '↑', giu: '↓' }[come] || ''; };
 /* Il colore cambia solo se il nuovo stato dura almeno un secondo e mezzo: niente lampeggi al confine */
 function calmo(k, x) { const o = S.come[k] ||= { ora: x, poi: x, da: 0 }; if (x !== o.poi) { o.poi = x; o.da = S.last; } if (o.ora !== o.poi && S.last - o.da >= 1500) o.ora = o.poi; return o.ora; }
+/* Tirata un terzo del tempo, ritorno due terzi; sopra i 22 colpi al minuto il ritorno si accorcia un po' */
+function tiraTorna(spm) { const s = $('guida').style; s.setProperty('--giro', 60 / spm + 's'); s.setProperty('--tira', Math.min(.45, 1 / 3 + Math.max(0, spm - 22) * .01)); }
 function disegna() {
   const f = S.fasi[S.k];
-  $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; cifre('ftempo', mmss(S.libero ? S.tot : Math.ceil(Math.max(0, f.sec - S.t))));
+  $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; $('guida').classList.toggle('ferma', S.pausa);
   $('insegna').dataset.z = zona(f.liv); { /* Ultimi 5 secondi: il livello della fase che viene dopo, lampeggiante */
-    const poi = S.fasi[S.k + 1], lampo = !!poi && !S.libero && f.sec - S.t <= 5; cifre('nl', (lampo ? poi : f).liv || '–');
+    const poi = S.fasi[S.k + 1], lampo = !!poi && !S.libero && f.sec - S.t <= 5; cifre('nl', (lampo ? poi : f).liv || '–'); $('lpoi').innerHTML = poi && !lampo ? 'poi <b>' + +poi.liv + '</b>' : '';
     if (lampo !== !!S.lampo) { S.lampo = lampo; $('liv').classList.toggle('lampo', lampo); if (lampo) { S.lnome = $('lnome').textContent; $('lnome').textContent = 'Tra poco'; } else if ($('lnome').textContent === 'Tra poco') $('lnome').textContent = S.lnome; } }
   $('ns').textContent = Math.round(S.liscio); const [sr, sb] = fascia(f), cr = calmo('r', sr), cb = calmo('b', sb); meta('nsm', S.libero ? '' : 'obiettivo ' + f.spm); segna('ns', cr); segna('nb', cb);
   $('nb').textContent = dati.hr || '–'; { const o = obiettivo(f), manca = !o && !S.libero && !(pref.fcmax >= 120 && pref.fcmax <= 220); meta('nbm', o); if (manca) $('nbm').textContent = 'FC max?'; }
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.durata);
-  const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; ingrandisci(S.k); $('bar').children[S.k].append(fdur); fdur.lastChild.textContent = '/' + durata(f.sec, f); const poi = S.fasi[S.k + 1]; if (poi) { fpoi.textContent = nomeFase(poi) + ' ' + poi.liv; $('bar').children[S.k + 1].append(fpoi); } else fpoi.remove(); }
+  const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; tiraTorna(f.spm); ingrandisci(S.k); $('bar').children[S.k].append(fdur); fdur.lastChild.textContent = '/' + durata(f.sec, f); const poi = S.fasi[S.k + 1]; if (poi) { fpoi.textContent = nomeFase(poi) + ' ' + poi.liv; $('bar').children[S.k + 1].append(fpoi); } else fpoi.remove(); }
   fdur.firstChild.data = durata(Math.ceil(Math.max(0, f.sec - S.t)), f);
   $('bar').style.setProperty('--avanza', Math.min(1, S.t / f.sec) * 100 + '%');
   [...$('bar').children].forEach((e, i) => e.className = i < S.k ? 'fatta' : i === S.k ? 'ora' : '');

@@ -31,7 +31,7 @@ button{font:inherit;font-weight:600;color:#0e1113;background:#ffd91f;border:0;bo
 <script type="module">
 const $ = id => document.getElementById(id);
 try {
-  const { creaCanale, PAESAGGI, MOMENTI, STAGIONI } = await import('./canale3d.js?v=12');
+  const { creaCanale, PAESAGGI, MOMENTI, STAGIONI } = await import('./canale3d.js?v=13');
   let scelta = { paesaggio: 'campagna', momento: 'mattino', stagione: 'estate' }; try { Object.assign(scelta, JSON.parse(localStorage.getItem('canale') || '{}')); } catch (_) {}
   for (const [k, v] of Object.entries(PAESAGGI)) $('paesaggio').add(new Option(v.nome, k));
   for (const [k, v] of Object.entries(MOMENTI)) $('momento').add(new Option(v.nome, k)); for (const [k, v] of Object.entries(STAGIONI)) $('stagione').add(new Option(v, k));
