@@ -26,6 +26,9 @@ h2{font-size:19px;margin:0 0 6px}
 #livello{font-size:34px;font-weight:700}
 label{display:block;margin:14px 0 6px;font-size:14px;color:#b4cbd3}
 select{font:inherit;width:100%;min-height:48px;margin-bottom:10px;padding:0 10px;border-radius:10px;border:1px solid #4d7282;background:#122a36;color:inherit}
+#tempo{padding:10px;border-radius:10px;background:#30373c;color:#fff;font-size:34px;font-weight:700;text-align:center}
+#tempo.tira{background:#ffd91f;color:#0e1113}
+#tempo[hidden]{display:none}
 pre{height:220px;overflow:auto;background:#071620;padding:12px;border-radius:10px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
@@ -38,6 +41,8 @@ pre{height:220px;overflow:auto;background:#071620;padding:12px;border-radius:10p
 <button id="cuore">Collega la fascia cardio</button>
 <p id="stato" role="status">Non collegato</p>
 <div id="dati"></div>
+<button id="metronomo" aria-pressed="false">Metronomo: 20 vogate al minuto</button>
+<p id="tempo" aria-hidden="true" hidden>Tira</p>
 <section id="sforzo">
 <h2>Livello di sforzo</h2>
 <p>Prova da fermo, senza tirare la maniglia. Scegli un livello, premi Imposta e guarda se il vogatore cambia davvero.</p>
@@ -199,6 +204,43 @@ async function cuore() {
     stato('Battiti collegati: ' + (d.name || 'sensore'));
   } catch (e) { errore(e); }
 }
+// Metronomo a 20 vogate al minuto: un battito al secondo, forte = tira, i due leggeri = torna.
+// I suoni si prenotano in anticipo sull'orologio dell'audio, così il ritmo non balla.
+let audio = null, metro = null;
+function suona(quando, tira) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'triangle'; o.frequency.value = tira ? 1100 : 620;
+  g.gain.setValueAtTime(tira ? 1 : .3, quando);
+  g.gain.exponentialRampToValueAtTime(.001, quando + (tira ? .22 : .09));
+  o.connect(g).connect(metro.volume); o.start(quando); o.stop(quando + .25);
+}
+function batti() {
+  const ora = audio.currentTime;
+  while (metro.inizio + metro.n < ora) metro.n++;
+  while (metro.inizio + metro.n < ora + 2.5) { suona(metro.inizio + metro.n, metro.n % 3 === 0); metro.n++; }
+}
+function mostraTempo() {
+  if (!metro) return;
+  const t = audio.currentTime - metro.inizio, tira = t >= 0 && t % 3 < 1, parola = t < 0 ? 'Pronti' : tira ? 'Tira' : 'Torna';
+  if ($('tempo').textContent !== parola) { $('tempo').textContent = parola; $('tempo').classList.toggle('tira', tira); }
+  requestAnimationFrame(mostraTempo);
+}
+async function metronomo() {
+  if (metro) { clearInterval(metro.timer); metro.volume.disconnect(); metro = null; log('METRONOMO fermato'); }
+  else {
+    audio = audio || new AudioContext();
+    const m = metro = { n: 0, inizio: 0, volume: audio.createGain() };
+    m.volume.connect(audio.destination);
+    try { await audio.resume(); } catch (_) {}
+    if (metro !== m) return;
+    m.inizio = audio.currentTime + 1; $('tempo').textContent = '';
+    m.timer = setInterval(batti, 500); batti(); mostraTempo(); log('METRONOMO avviato, 20 vogate al minuto');
+  }
+  $('tempo').hidden = !metro; $('metronomo').setAttribute('aria-pressed', !!metro);
+  $('metronomo').textContent = metro ? 'Ferma il metronomo' : 'Metronomo: 20 vogate al minuto';
+}
+document.addEventListener('visibilitychange', () => { if (metro && !document.hidden) audio.resume(); });
+$('metronomo').onclick = metronomo;
 $('collega').onclick = () => collega(false);
 $('tutti').onclick = () => collega(true);
 $('cuore').onclick = cuore;
