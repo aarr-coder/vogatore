@@ -165,12 +165,11 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #insegna :is(#msg,#consiglio):empty,#insegna:has(#msg:not(:empty)) #consiglio,#rema:not(.sopra) #insegna:has(:is(#msg,#consiglio):not(:empty)) :is(#fnome,#guida){display:none}
 #sotto{display:contents}.sopra #sotto{position:absolute;top:100%;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:calc(2*var(--u));padding-top:calc(1*var(--u))}
 .sopra #sotto #ombra{margin:0!important}
-/* Barra tira/torna: il segno la percorre al ritmo obiettivo. Mostra il tempo da seguire, non misura la tirata */
-#guida{--tira:.333;flex:0 1 calc(62*var(--u));min-width:0;height:calc(7.4*var(--u));margin-right:calc(50% - 40*var(--u));position:relative;display:flex;gap:calc(.6*var(--u));font-size:calc(5*var(--u))}#guida[hidden]{display:none}
-#guida span{display:grid;place-items:center;overflow:hidden;background:var(--giallo);color:var(--ink);border-radius:calc(2.2*var(--u)) 0 0 calc(2.2*var(--u));flex:var(--tira) 0 0}#guida span+span{background:rgba(48,55,60,.9);color:#fff;border-radius:0 calc(2.2*var(--u)) calc(2.2*var(--u)) 0;flex-grow:calc(1 - var(--tira))}
-#guida i{position:absolute;inset:0;animation:guida var(--giro,3s) linear infinite}#guida.ferma i{animation-play-state:paused}
+/* Barra tira/torna: il segno va e torna al ritmo obiettivo, il movimento è in tiraTorna. Mostra il tempo da seguire, non misura la tirata */
+#guida{flex:0 1 calc(62*var(--u));min-width:0;height:calc(7.4*var(--u));margin-right:calc(50% - 40*var(--u));position:relative;font-size:calc(5*var(--u))}#guida[hidden]{display:none}
+#guida span{position:absolute;inset:0;display:grid;place-items:center;background:var(--giallo);color:var(--ink);border-radius:calc(2.2*var(--u))}#guida span+span{background:#30373c;color:#fff;opacity:0}
+#guida i{position:absolute;inset:0}
 #guida i::before{content:"";position:absolute;left:calc(-.7*var(--u));top:calc(-1.2*var(--u));bottom:calc(-1.2*var(--u));width:calc(1.5*var(--u));border-radius:var(--u);background:#fff;box-shadow:0 0 0 calc(.5*var(--u)) var(--ink)}
-@keyframes guida{to{transform:translateX(100%)}}
 /* Sensore perso: l'avviso resta, ma accanto al nome della fase e mai al posto di un consiglio */
 #insegna.guasto #msg{font-size:.72em;white-space:normal;padding-block:calc(.6*var(--u));color:var(--giallo)}#rema #insegna.guasto:has(#consiglio:empty) #fnome{display:block;flex:none}#insegna.guasto:has(#consiglio:not(:empty)) #msg{display:none}#insegna.guasto #consiglio:not(:empty){display:block}
 #ombra{flex:none;margin-left:auto!important;background:var(--lastra);display:flex;gap:calc(2*var(--u))}#ombra[hidden]{display:none}#rema:not(.sopra) #ombra:not(.nota) #omvog,#rema:not(.sopra) #insegna:has(#ombra.nota) #guida{display:none}#ombra.avanti b{color:var(--giallo)}
@@ -1528,10 +1527,20 @@ const segna = (id, come) => { const e = $(id).parentNode; if (e.dataset.come ===
 /* Il colore cambia solo se il nuovo stato dura almeno un secondo e mezzo: niente lampeggi al confine */
 function calmo(k, x) { const o = S.come[k] ||= { ora: x, poi: x, da: 0 }; if (x !== o.poi) { o.poi = x; o.da = S.last; } if (o.ora !== o.poi && S.last - o.da >= 1500) o.ora = o.poi; return o.ora; }
 /* Tirata un terzo del tempo, ritorno due terzi; sopra i 22 colpi al minuto il ritorno si accorcia un po' */
-function tiraTorna(spm) { const s = $('guida').style; s.setProperty('--giro', 60 / spm + 's'); s.setProperty('--tira', Math.min(.45, 1 / 3 + Math.max(0, spm - 22) * .01)); }
+/* Barra tira/torna: nella tirata il segno parte deciso e rallenta in fondo, nel ritorno riparte piano e arriva dolce. Se cambia il ritmo riprende dallo stesso punto della vogata */
+let vaiVieni = [];
+function tiraTorna(spm) {
+  const tira = Math.min(.45, 1 / 3 + Math.max(0, spm - 22) * .01), duration = 60000 / spm, q = vaiVieni.length ? vaiVieni[0].effect.getComputedTiming().progress || 0 : 0, [, torna, segno] = $('guida').children;
+  vaiVieni.forEach(a => a.cancel());
+  vaiVieni = [
+    segno.animate([{ transform: 'none', easing: 'cubic-bezier(.33,.6,.67,1)' }, { transform: 'translateX(100%)', offset: tira, easing: 'cubic-bezier(.37,0,.63,1)' }, { transform: 'none' }], { duration, iterations: Infinity }),
+    torna.animate([{ opacity: 0 }, { opacity: 0, offset: tira }, { opacity: 1, offset: tira }, { opacity: 1 }], { duration, iterations: Infinity })];
+  vaiVieni.forEach(a => a.currentTime = q * duration);
+}
+function fermaGuida(si) { vaiVieni.forEach(a => { if (si !== (a.playState === 'paused')) si ? a.pause() : a.play(); }); }
 function disegna() {
   const f = S.fasi[S.k];
-  $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; $('guida').classList.toggle('ferma', S.pausa);
+  $('fnome').textContent = S.pausa ? 'In pausa' : f.nome; 
   $('insegna').dataset.z = zona(f.liv); { /* Ultimi 5 secondi: il livello della fase che viene dopo, lampeggiante */
     const poi = S.fasi[S.k + 1], lampo = !!poi && !S.libero && f.sec - S.t <= 5; cifre('nl', (lampo ? poi : f).liv || '–'); $('lpoi').innerHTML = poi && !lampo ? 'poi <b>' + +poi.liv + '</b>' : '';
     if (lampo !== !!S.lampo) { S.lampo = lampo; $('liv').classList.toggle('lampo', lampo); if (lampo) { S.lnome = $('lnome').textContent; $('lnome').textContent = 'Tra poco'; } else if ($('lnome').textContent === 'Tra poco') $('lnome').textContent = S.lnome; } }
@@ -1540,7 +1549,7 @@ function disegna() {
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.durata);
   const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; tiraTorna(f.spm); ingrandisci(S.k); $('bar').children[S.k].append(fdur); fdur.lastChild.textContent = '/' + durata(f.sec, f); const poi = S.fasi[S.k + 1]; if (poi) { fpoi.textContent = nomeFase(poi) + ' ' + poi.liv; $('bar').children[S.k + 1].append(fpoi); } else fpoi.remove(); }
-  fdur.firstChild.data = durata(Math.ceil(Math.max(0, f.sec - S.t)), f);
+  fermaGuida(!!S.pausa); fdur.firstChild.data = durata(Math.ceil(Math.max(0, f.sec - S.t)), f);
   $('bar').style.setProperty('--avanza', Math.min(1, S.t / f.sec) * 100 + '%');
   [...$('bar').children].forEach((e, i) => e.className = i < S.k ? 'fatta' : i === S.k ? 'ora' : '');
 }
