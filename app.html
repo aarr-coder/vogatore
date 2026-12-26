@@ -160,6 +160,8 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #consiglio{background:var(--giallo);color:var(--ink)}
 #msg{background:#30373c}#msg.lungo{font-size:.78em;white-space:normal;padding-block:calc(.6*var(--u))}#msg.lungo~#ombra{display:none}#msg b{margin:0 .35em}#msg.forte{color:var(--giallo)}
 #insegna :is(#msg,#consiglio):empty,#insegna:has(#msg:not(:empty)) :is(#fnome,#consiglio),#insegna:has(#consiglio:not(:empty)) #fnome{display:none}
+/* Sensore perso: l'avviso resta, ma accanto al nome della fase e mai al posto di un consiglio */
+#insegna.guasto #msg{font-size:.72em;white-space:normal;padding-block:calc(.6*var(--u));color:var(--giallo)}#insegna.guasto:has(#consiglio:empty) #fnome{display:block;flex:none}#insegna.guasto:has(#consiglio:not(:empty)) #msg{display:none}#insegna.guasto #consiglio:not(:empty){display:block}
 #ombra{flex:none;margin-left:auto!important;background:var(--lastra);display:flex;gap:calc(2*var(--u))}#ombra[hidden]{display:none}#ombra.avanti b{color:var(--giallo)}
 /* Profilo: grigio = fasi fatte, a colori = da fare. La fase attuale e la successiva sono ingrandite, le altre si stringono */
 #giu{grid-area:giu;min-width:0;height:max(48px,calc(14*var(--u)));margin:calc(2*var(--u)) calc(-1*var(--sd)) calc(-1*var(--sb)) calc(-1*var(--ss));padding-bottom:var(--sb);box-sizing:content-box}
@@ -349,7 +351,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div id="giu"><div class="barre" id="bar" aria-hidden="true"></div>
 <div id="comandi">
 <div id="prova" hidden><label for="finto">Ritmo di prova</label><input type="range" id="finto" min="0" max="36" value="20"></div>
-<div id="tasti"><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="voce"></button><button id="stop">Fine</button></div>
+<div id="tasti"><button id="ricollega" hidden>Ricollega</button><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="voce"></button><button id="stop">Fine</button></div>
 </div></div>
 </main>
 
@@ -1032,23 +1034,26 @@ function parseRower(v) {
   if (f & 128) { [1, 3, 2, 2, 2, 2].forEach((n, b) => { if (f & 2 << b) i += n; }); r.liv = v.getInt16(i, true); }
   return r;
 }
-const dati = { spm: 0, liv: null, hr: null, colpi: 0, ultimo: 0, base: null, finto: false };
+const dati = { spm: 0, liv: null, hr: null, colpi: 0, ultimo: 0, base: null, conto: null, contoT: 0, finto: false };
 let cp = null, codaCmd = Promise.resolve(), attesaRisp = null;
 const pausaMs = ms => new Promise(r => setTimeout(r, ms));
 const stato = t => { $('stato').textContent = t; if (S) avviso(t); };
 
 function daVogatore(e) {
   let r; try { r = parseRower(e.target.value); } catch (_) { return; }
-  if (dati.finto) return;
+  if (dati.finto) { dati.conto = null; return; }
   if (r.liv !== undefined) { dati.liv = r.liv; if (S && S.livChiesto && r.liv === S.livChiesto) { S.livChiesto = 0; livello('Livello'); } }
   if (r.spm === undefined) return;
   const ora = performance.now();
-  if (dati.base !== null && r.colpi !== dati.base) {
-    const d = r.colpi - dati.base;
-    if (d > 0 && d < 20) dati.colpi += d;
+  /* Il vogatore conta anche mentre non lo sentiamo: dopo un'interruzione la differenza dice quante vogate mancano.
+     Si accetta solo se è possibile nel tempo passato (una al secondo); il contatore riparte da zero dopo 65535 */
+  if (dati.conto !== null && r.colpi !== dati.conto) {
+    const d = r.colpi - dati.conto & 65535, sec = (ora - dati.contoT) / 1000;
+    if (d < Math.max(20, sec + 5)) { dati.colpi += d; if (S && S.partito && sec > 4) S.manca = { ...(S.manca || { da: S.visto, a: S.vistoA }), n: (S.manca ? S.manca.n : 0) + d }; }
     dati.ultimo = ora;
   }
-  dati.base = r.colpi; dati.spm = r.spm; dati.arrivo = ora;
+  if (S) { S.visto = S.tot; S.vistoA = S.attivoT; }
+  dati.base = dati.conto = r.colpi; dati.contoT = ora; dati.spm = r.spm; dati.arrivo = ora;
 }
 function daFascia(e) { const v = e.target.value; dati.hr = v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1); dati.hrT = performance.now(); }
 
@@ -1067,32 +1072,54 @@ async function agganciaFascia(d) {
   const c = await (await (await d.gatt.connect()).getPrimaryService(HR)).getCharacteristic(HRM);
   c.addEventListener('characteristicvaluechanged', daFascia); await c.startNotifications();
 }
+/* Riprova finché dura l'allenamento; fuori dall'allenamento smette dopo 8 volte. suoi: il sensore in uso per ogni pulsante */
+const suoi = {}, entro = (p, ms) => Promise.race([p, pausaMs(ms).then(() => { throw new Error('nessuna risposta'); })]);
+async function riprova(d, aggancia, bottone, nome) {
+  if (d._riprovo) return; d._riprovo = true;
+  for (let i = 0; S || i < 8; i++) {
+    await pausaMs(Math.min(10000, 1500 + i * 1000)); if (!d._riprovo || suoi[bottone] !== d) { d._riprovo = false; return; }
+    try { await entro(aggancia(d), 35000); if (d.gatt.connected === false) continue; if (d._riprovo) ritrovato(d, bottone, nome, nome + ' di nuovo ok'); return; } catch (_) {}
+  }
+  d._riprovo = false; stato(nome + ': non riesco a ricollegarmi. Tocca ' + nome + ' per riprovare.');
+}
+function ritrovato(d, bottone, nome, testo) {
+  d._riprovo = d._perso = false; $(bottone).textContent = testo; $(bottone).classList.add('ok'); stato(testo);
+  if (bottone === 'cv' && S && S.partito) mandaLivello();
+}
 async function collega(servizio, aggancia, bottone, nome) {
   if (!navigator.bluetooth) { stato(isSecureContext ? 'Questo browser non ha il Bluetooth: usa Chrome su Android o PC.' : 'Il Bluetooth funziona solo da un indirizzo https.'); return; }
   try {
     const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [servizio] }] });
-    stato('Collego ' + nome + '…');
-    await aggancia(d);
+    stato('Collego ' + nome + '…'); if (bottone === 'cv' && suoi.cv !== d) dati.conto = null;
+    await aggancia(d); suoi[bottone] = d;
+    if (d._perso) { ritrovato(d, bottone, nome, nome + ' di nuovo ok'); return; }
     $(bottone).textContent = nome + ': collegat' + (bottone === 'cv' ? 'o' : 'a'); $(bottone).classList.add('ok'); stato(bottone === 'cf' && !obiettivo({ nome: 'Costante', sec: 1800 }) ? 'Fascia ok. Per i battiti obiettivo scrivi più in basso la tua frequenza massima.' : nome + ' ok');
     if (!d._seguito) {
       d._seguito = true;
-      d.addEventListener('gattserverdisconnected', async () => {
-        if (bottone === 'cv') { cp = null; dati.spm = 0; } else dati.hr = null;
-        $(bottone).textContent = nome; $(bottone).classList.remove('ok'); stato(nome + ': collegamento perso, riprovo…');
-        for (let i = 0; i < 8; i++) {
-          await pausaMs(1500 + i * 1000);
-          try {
-            await aggancia(d); $(bottone).textContent = nome + ' di nuovo ok'; $(bottone).classList.add('ok'); stato(nome + ' di nuovo ok');
-            if (bottone === 'cv' && S && S.partito) mandaLivello(); return;
-          } catch (_) {}
-        }
-        stato(nome + ': non riesco a ricollegarmi.');
+      d.addEventListener('gattserverdisconnected', () => {
+        if (suoi[bottone] !== d) return; d._perso = true;
+        if (bottone === 'cv') { cp = null; dati.spm = 0; dati.base = null; } else dati.hr = null;
+        $(bottone).textContent = nome; $(bottone).classList.remove('ok'); stato(nome + ': collegamento perso, riprovo…'); riprova(d, aggancia, bottone, nome);
       });
     }
   } catch (e) { stato(e.name === 'NotFoundError' ? 'Nessun dispositivo scelto.' : nome + ': ' + e.message); }
 }
 $('cv').onclick = () => collega(FTMS, agganciaVogatore, 'cv', 'Vogatore');
 $('cf').onclick = () => collega(HR, agganciaFascia, 'cf', 'Fascia cardio');
+/* Che cosa manca adesso, mentre si rema: [pulsante, avviso]. Il vogatore viene prima */
+function guasto(ora) {
+  if (dati.finto || !S.partito) return null;
+  const perso = b => suoi[b] && suoi[b]._perso, da = x => ora - Math.max(x || 0, S.ripresa || 0);
+  if (perso('cv')) return ['cv', 'Vogatore scollegato: riprovo'];
+  if (da(dati.arrivo) > 6000) return ['cv', 'Il vogatore non manda dati'];
+  if (perso('cf')) return ['cf', 'Fascia scollegata: riprovo'];
+  return S.hrT > 0 && da(dati.hrT) > 8000 ? ['cf', 'La fascia non manda dati'] : null;
+}
+function dilloGuasto(ora) {
+  const g = guasto(ora), testo = g && !S.avvisoT ? g[1] : ''; S.guasto = g && g[0]; $('ricollega').hidden = !g;
+  if (testo === S.guastoT) return; S.guastoT = testo; $('insegna').classList.toggle('guasto', !!testo); if (!S.avvisoT) $('msg').textContent = testo;
+}
+$('ricollega').onclick = () => S.guasto === 'cf' ? $('cf').onclick() : $('cv').onclick();
 
 function scrivi(k, bytes) {
   return new Promise((ok, no) => {
@@ -1244,7 +1271,7 @@ let S = null, blocco = null, suono = null;
 function avviso(t, forte, poi) {
   $('msg').textContent = t; $('msg').classList.toggle('forte', !!forte); $('msg').classList.toggle('lungo', t.length > 45);
   if (poi) { const b = document.createElement('b'); b.textContent = poi.nome.replace(/ \d+ di \d+$/, ''); $('msg').append(b, 'livello ' + poi.liv); }
-  if (S) S.avvisoT = performance.now();
+  if (S) { S.avvisoT = performance.now(); S.guastoT = ''; $('insegna').classList.remove('guasto'); }
 }
 /* Etichetta accanto al numero: in evidenza quando il livello va messo dalla maniglia */
 function livello(t, mano) { if (S && S.lampo) S.lnome = t; else $('lnome').textContent = t; $('liv').classList.toggle('mano', !!mano); if (S) S.livT = performance.now(); }
@@ -1362,14 +1389,14 @@ addEventListener('pagehide', liberaSchermo);
 
 function inizia(finto) {
   if (!finto && !(dati.base !== null)) { stato('Prima collega il vogatore e dai un colpo, oppure usa la prova senza vogatore.'); return; }
-  Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 });
-  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], fc: [], fcS: 0, fcT: 0, come: {}, soste: [], aperte: {}, tratti: [], tr: { t: 0, c: 0, h: 0, n: 0 }, inZona: [0, 0, 0], colpiFase: 0, ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
+  Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 }); dati.conto = dati.base; dati.contoT = performance.now();
+  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], fc: [], fcS: 0, fcT: 0, come: {}, soste: [], aperte: {}, tratti: [], tr: { t: 0, c: 0, h: 0, n: 0 }, inZona: [0, 0, 0], colpiFase: 0, visto: 0, vistoA: 0, manca: null, buco: null, colpiPasso: 0, guastoT: '', ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
   ricorda(finto); togliConsiglio(); dilloVoce();
   { const x = avversario(); if (pref.ombra !== 'no' && !S.libero) S.ombra = x ? ombraDa(x) : finto ? ombraFinta(S.fasi) : null; }
   $('ombra').hidden = !S.ombra; $('rema').classList.toggle('gara', !!S.ombra);
   $('avvio').hidden = true; $('rema').hidden = false; $('prova').hidden = !finto; $('pausa').textContent = 'Pausa';
   const paesaggio = PAESAGGI.includes(pref.video); dilloAudio();
-  $('rema').classList.toggle('sopra', paesaggio || pref.video === 'file'); $('rema').classList.toggle('libero', !!S.libero); $('salta').hidden = !!S.libero; $('liv').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti();
+  $('rema').classList.toggle('sopra', paesaggio || pref.video === 'file'); $('rema').classList.toggle('libero', !!S.libero); $('salta').hidden = !!S.libero; $('liv').hidden = $('perc').hidden = !!S.libero; $('rema').classList.toggle('finto', finto); nascondiTasti(); $('ricollega').hidden = true; $('insegna').classList.remove('guasto');
   scrollTo(0, 0); barre($('bar'), S.fasi); S.durata = S.fasi.reduce((a, x) => a + x.sec, 0); S.vista = -1; $('liv').classList.remove('lampo'); livello('Livello'); avviso(finto ? '' : 'Inizia a remare per partire', true);
   try { suono ||= new AudioContext(); suono.resume(); } catch (_) {}
   parla(S.libero ? 'Inizia a remare' : 'Si parte: ' + annuncio(S.fasi[0]));
@@ -1409,8 +1436,48 @@ function controllaSoste(ora, vuoto) {
   sosta(2, muta && !S.pausa, da(dati.arrivo) / 1000); sosta(1, ferma && !muta && !S.pausa, da(dati.ultimo) / 1000);
   sosta(3, S.hrT > 0 && !dati.hr && !S.pausa && da(dati.hrT) > 8000, da(dati.hrT) / 1000);
 }
+/* Vogate arrivate dopo un'interruzione: si distribuiscono nel tratto in cui il vogatore non si sentiva, così gara, fasi e medie restano giuste.
+   Il tempo remato cresce in proporzione: le vogate recuperate non cambiano la media */
+const peso = n => { const v = dati.colpi - n; return n * (v > 5 && S.attivoT > 10 ? S.attivoT / v : 60 / Math.max(14, S.fasi[S.k].spm)); };
+function recupera({ n, da, a }) {
+  const lungo = S.tot - da, dove = x => Math.round(n * Math.min(1, Math.max(0, (x - da) / lungo)));
+  S.attivoT = Math.min(S.tot, Math.max(S.attivoT, a + peso(n)));
+  if (lungo < 1) return;
+  S.via.forEach((v, i) => { S.via[i] = v + dove((i + 1) * 10); });
+  let t = 0, prima = 0; S.tratti.forEach(p => { t += p[1]; const q = dove(t); p[4] += q - prima; prima = q; }); S.tr.c += prima; S.colpiFase += prima;
+}
+/* L'app è rimasta ferma (in secondo piano). Se nel frattempo si è remato, il tempo e le vogate si recuperano a passi di un secondo;
+   altrimenti l'allenamento si mette in pausa. Per saperlo si aspetta il primo dato del vogatore, al massimo 4 secondi */
+function riprendi(ora) {
+  const b = S.buco, n = dati.colpi - b.colpi, nuovo = dati.arrivo > b.da - 1500; if (!nuovo && !dati.finto && ora - b.da < 4000) return;
+  S.buco = S.manca = null;
+  if (dati.finto || !nuovo || n < b.sec / 60 * 8) { mettiPausa(); avviso('Allenamento in pausa: Voga era in secondo piano'); mostraTasti(); return; }
+  const s = S, k = S.k, passi = Math.ceil(b.sec), fine = dati.colpi, piu = peso(n) / passi, hr = dati.hr; dati.hr = null;
+  for (let i = 1; i <= passi; i++) { dati.colpi = b.colpi + Math.round(n * i / passi); S.attivoT = Math.min(S.tot + b.sec / passi, S.attivoT + piu); avanza(b.sec / passi, false, ora, true); if (S !== s) return; }
+  dati.colpi = fine; dati.hr = hr; if (S.k !== k) mandaLivello(); avviso('Recuperati ' + mmss(b.sec) + ' e ' + conta(n));
+}
+/* Fa avanzare l'allenamento di dt secondi. zitta: recupero dopo un'interruzione, senza annunci */
+function avanza(dt, attivo, ora, zitta) {
+  const prima = S.fasi[S.k].sec - S.t;
+  S.t += dt; S.tot += dt;
+  if (attivo) S.attivoT += dt;
+  S.tr.t += dt;
+  if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); S.fcS += dati.hr * dt; S.fcT += dt; S.tr.h += dati.hr * dt; S.tr.n += dt; const z = limiti(S.fasi[S.k]); if (z) S.inZona[dati.hr < z[0] ? 0 : dati.hr > z[1] ? 2 : 1] += dt; }
+  while (S.tot >= (S.via.length + 1) * 10) { S.via.push(dati.colpi); S.fc.push(S.fcT ? Math.round(S.fcS / S.fcT) : 0); S.fcS = S.fcT = 0; }
+  if (!dati.finto && S.tot >= 60 && S.tot - S.bozzaT >= 15) { S.bozzaT = S.tot; scriviDati('vogatore-corso', riga(S, false)); }
+  const resta = S.fasi[S.k].sec - S.t, poi = S.fasi[S.k + 1];
+  if (!zitta && poi && prima > 10 && resta <= 10) { avviso('Tra 10 secondi', true, poi); parla((S.fasi[S.k].sec < 60 ? '' : 'Tra 10 secondi: ') + annuncio(poi)); }
+  if (!zitta && !S.libero) for (const s of [3, 2, 1]) if (prima > s && resta <= s) bip(660);
+  if (resta <= 0) {
+    if (!poi) { finisci(true); return; }
+    const f = S.fasi[S.k]; chiudiTratto(S); S.k++; S.t = -resta; intermedio(f, ora); if (zitta) S.interT = 0; else { bip(990); mandaLivello(); }
+  }
+  if (!zitta) consiglia(dt, attivo);
+}
 function passo() {
-  const ora = performance.now(), vuoto = (ora - S.last) / 1000, dt = Math.min(5, vuoto); S.last = ora;
+  const ora = performance.now(), vuoto = (ora - S.last) / 1000; let dt = vuoto; S.last = ora;
+  if (S.buco) { S.buco.sec += vuoto; dt = 0; }
+  else if (vuoto >= MINSOSTA) { if (S.partito && !S.pausa) S.buco = { sec: vuoto, colpi: S.colpiPasso, da: ora }; dt = 0; }
   if (dati.finto) {
     dati.spm = +$('finto').value;
     if (dati.spm > 0 && !S.pausa) { dati.ultimo = ora; dati.resto += dt * dati.spm / 60; const n = Math.floor(dati.resto); dati.colpi += n; dati.resto -= n; }
@@ -1421,27 +1488,16 @@ function passo() {
   controllaSoste(ora, vuoto);
   if (attivo && !S.partito) { S.partito = true; S.inizio = Date.now(); S.liscio = dati.spm; avviso(dati.finto ? 'Tocca i dati per i pulsanti e il ritmo di prova' : 'Tocca i dati per i pulsanti'); mandaLivello(); }
   S.liscio += ((attivo ? dati.spm : 0) - S.liscio) * Math.min(1, dt * .8);
-  if (S.partito && !S.pausa) {
-    const prima = S.fasi[S.k].sec - S.t;
-    S.t += dt; S.tot += dt; 
-    if (attivo) S.attivoT += dt;
-    S.tr.t += dt;
-    if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); S.fcS += dati.hr * dt; S.fcT += dt; S.tr.h += dati.hr * dt; S.tr.n += dt; const z = limiti(S.fasi[S.k]); if (z) S.inZona[dati.hr < z[0] ? 0 : dati.hr > z[1] ? 2 : 1] += dt; }
-    while (S.tot >= (S.via.length + 1) * 10) { S.via.push(dati.colpi); S.fc.push(S.fcT ? Math.round(S.fcS / S.fcT) : 0); S.fcS = S.fcT = 0; }
-    if (!dati.finto && S.tot >= 60 && S.tot - S.bozzaT >= 15) { S.bozzaT = S.tot; scriviDati('vogatore-corso', riga(S, false)); }
-    const resta = S.fasi[S.k].sec - S.t, poi = S.fasi[S.k + 1];
-    if (poi && prima > 10 && resta <= 10) { avviso('Tra 10 secondi', true, poi); parla((S.fasi[S.k].sec < 60 ? '' : 'Tra 10 secondi: ') + annuncio(poi)); }
-    if (!S.libero) for (const s of [3, 2, 1]) if (prima > s && resta <= s) bip(660);
-    if (resta <= 0) {
-      if (!poi) { finisci(true); return; }
-      const f = S.fasi[S.k]; chiudiTratto(S); S.k++; S.t = -resta; bip(990); mandaLivello(); intermedio(f, ora);
-    }
-    consiglia(dt, attivo);
+  if (S.buco) { riprendi(ora); if (!S) return; }
+  else {
+    if (S.manca) { const m = S.manca; S.manca = null; recupera(m); }
+    if (S.partito && !S.pausa) { avanza(dt, attivo, ora); if (!S) return; }
   }
+  if (!S.buco) S.colpiPasso = dati.colpi;
   if (S.avvisoT && S.partito && ora - S.avvisoT > 10000) { avviso(''); S.avvisoT = 0; }
   if (S.guida.vistoT && ora - S.guida.vistoT > 10000) togliConsiglio();
   if (S.livT && ora - S.livT > 15000) { livello('Livello'); S.livT = 0; }
-  gara(ora); guidaVideo(attivo, S.liscio, ora); suonaNatura(); disegna();
+  dilloGuasto(ora); gara(ora); guidaVideo(attivo, S.liscio, ora); suonaNatura(); disegna();
 }
 const cifre = (id, t) => { $(id).textContent = t; $(id).dataset.n = String(t).length; };
 const meta = (id, t) => { $(id).textContent = t; $(id).setAttribute('aria-label', t ? 'Obiettivo ' + String(t).replace('obiettivo ', '') : ''); };
@@ -1490,7 +1546,8 @@ function finisci(completo) {
 }
 $('via').onclick = () => inizia(false);
 $('demo').onclick = () => inizia(true);
-$('pausa').onclick = () => { if (!S.pausa) { for (const k of [1, 2, 3]) sosta(k, false); if (S.partito) sosta(0, true); } else { sosta(0, false); S.ripresa = performance.now(); } S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; if (S.pausa) { zitto(); togliConsiglio(); } disegna(); };
+function mettiPausa() { S.buco = null; if (!S.pausa) { for (const k of [1, 2, 3]) sosta(k, false); if (S.partito) sosta(0, true); } else { sosta(0, false); S.ripresa = performance.now(); } S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; if (S.pausa) { zitto(); togliConsiglio(); } disegna(); }
+$('pausa').onclick = mettiPausa;
 function dilloVoce() { $('voce').textContent = pref.voce ? 'Voce: sì' : 'Voce: no'; }
 $('voce').onclick = () => { pref.voce = $('vocesi').checked = !pref.voce; salva(); dilloVoce(); if (pref.voce) parla('Voce attiva'); else zitto(); };
 /* Nei paesaggi il pulsante accende e spegne i suoni, con i video l'audio del video */
