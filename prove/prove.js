@@ -208,28 +208,58 @@ const PROVE = {
     a.F.battiti = 0; await a.avanti(3); uguale('battiti sullo schermo con 0', a.testo('nb'), '–'); a.F.battiti = 300; await a.avanti(12); uguale('battiti sullo schermo dopo 12 secondi impossibili', a.testo('nb'), '–'); ok(/Fascia|fascia/.test(a.testo('msg')), 'non avvisa che la fascia non dà dati');
     a.F.battiti = 130; await a.avanti(20); const x = await a.finisci(); uguale('battiti medi', x.m, 130); uguale('battiti massimi', x.x, 130); a.chiudi();
     const b = await apri(); uguale('righe dopo la riapertura', b.w.eval('storico.length'), 1);
+  },
+  async 'Battiti nella zona giusta: i primi 75 secondi di ogni fase non contano'() {
+    const a = await apri(mio(['Riscaldamento', 300, 6, 20], ['Forte', 180, 12, 20], ['Piano', 120, 6, 20], ['Forte', 180, 12, 20], ['Defaticamento', 240, 5, 20]));
+    /* Il cuore arriva a metà della zona 70 secondi dopo l'inizio di ogni fase */
+    const mete = a.w.eval('fasi().map(f => [f.sec, ...limiti(f)])'); let t = 0; const passi = Array.from(mete, ([sec, da, al]) => { t += sec; return [t - sec + 70, (da + al) / 2]; });
+    a.F.battiti = s => (passi.filter(p => s >= p[0]).pop() || [0, 80])[1]; await a.parti({ fascia: true }); const x = await a.completa(); a.tocca('statistiche');
+    const m = a.testo('sanum').match(/zona giusta\s*(\d+)%/); ok(m && +m[1] >= 98, 'percentuale: ' + (m ? m[1] : 'non si legge') + ' invece di almeno 98');
+    circa('secondi giudicati', somma(x.z), 1020 - 5 * 75, 5); a.chiudi();
+    /* Battiti fuori zona per metà del tempo giudicato: la percentuale deve scendere davvero */
+    localStorage.clear(); const b = await apri(mio(['Costante', 475, 9, 20])), [da, al] = b.w.eval('limiti(fasi()[0])'); b.F.battiti = s => s < 275 ? (da + al) / 2 : al + 15; await b.parti({ fascia: true }); const y = await b.completa();
+    circa('secondi dentro', y.z[1], 200, 5); circa('secondi sopra', y.z[2], 200, 5);
+  },
+  async 'Remare in pausa non cambia vogate e media'() {
+    const a = await apri(DUE); await a.parti(); await a.avanti(200); a.tocca('pausa'); await a.avanti(60); a.tocca('pausa'); await a.avanti(60); const x = await a.finisci();
+    circa('media vogate/min', media(x), 20, .3); circa('vogate salvate', x.v, a.V.fatte - 20, 1);
+  },
+  async 'Le soste non cambiano la media'() {
+    for (const r of [16, 24, 30]) {
+      localStorage.clear(); const a = await apri(DUE); await a.parti({ ritmo: r }); for (let i = 0; i < 5; i++) { a.V.ritmo = r; await a.avanti(60); a.V.ritmo = 0; await a.avanti(30); }
+      const x = await a.finisci(); circa('media vogate/min con cinque soste, a ' + r, media(x), r, .3); vogateGiuste(a, x); a.chiudi();
+    }
+  },
+  async 'Ritmo tenuto: percentuale e serie'() {
+    /* 200 secondi giusti, 60 troppo veloci, poi giusti fino alla fine */
+    let a = await apri(DUE); await a.parti({ ritmo: s => s >= 200 && s < 260 ? 26 : 20 }); let x = await a.completa();
+    if (!ok(x.k, 'il ritmo tenuto non è salvato')) return;
+    circa('secondi giudicati', x.k[1], 584, 3); circa('secondi nel ritmo', x.k[0], 524, 6); circa('serie più lunga', x.k[2], 332, 6);
+    ok(/Ritmo tenuto: \d+% del tempo/.test(a.testo('esito')), 'manca a fine allenamento'); a.tocca('statistiche'); ok(/Nel ritmo giusto/.test(a.testo('sanum')), 'manca nelle statistiche'); a.chiudi();
+    /* La seconda volta è sempre giusta: record e confronto */
+    a = await apri(); a.V.ritmo = 0; await a.parti(); x = await a.completa(); uguale('sempre giusto', x.k[0], x.k[1]); uguale('serie intera', x.k[2], x.k[1]); ok(/serie più lunga nel ritmo/.test(a.testo('esito')), 'non segnala il record'); a.tocca('statistiche'); ok(/nel ritmo 100% invece di/.test(a.testo('saprima')), 'manca il confronto'); a.chiudi();
+    a = await apri(); uguale('resta dopo la riapertura', a.w.eval('storico[0].k.length'), 3);
+  },
+  async 'Ritmo tenuto: contatore durante l\'allenamento'() {
+    let a = await apri(DUE); await a.parti(); await a.avanti(5); uguale('nei primi 8 secondi', a.testo('serie'), ''); await a.avanti(63); ok(/^in ritmo (0:5\d|1:0\d)$/.test(a.testo('serie')), 'dopo un minuto: ' + a.testo('serie'));
+    a.V.ritmo = 28; await a.avanti(10); uguale('fuori ritmo', a.testo('serie'), ''); a.V.ritmo = 20; await a.avanti(30); ok(/^in ritmo 0:2\d$/.test(a.testo('serie')), 'non riparte da zero: ' + a.testo('serie'));
+    a.tocca('pausa'); await a.avanti(2); uguale('in pausa', a.testo('serie'), ''); await a.finisci(); a.chiudi();
+    a = await apri(); await a.parti(); await a.avanti(40); ok(/^in ritmo/.test(a.testo('serie')), 'stella prima del record: ' + a.testo('serie')); await a.avanti(50); ok(/^★ in ritmo 1:\d\d$/.test(a.testo('serie')) && a.e('serie').classList.contains('record'), 'manca la stella: ' + a.testo('serie'));
+  },
+  async 'Ritmo tenuto: troppo piano, uscite brevi, pausa, dati persi, Libero'() {
+    const prova = async (ritmo, durante) => { localStorage.clear(); const a = await apri(DUE); await a.parti({ ritmo }); await durante(a); const x = await a.finisci(); a.chiudi(); return x.k; };
+    let k = await prova(16, a => a.avanti(120)); uguale('nel ritmo a 16 invece di 20', k[0], 0);
+    k = await prova(s => s >= 60 && s < 62 ? 26 : 20, a => a.avanti(120)); circa('serie con un\'uscita di 2 secondi', k[2], 110, 4);
+    k = await prova(20, async a => { await a.avanti(100); a.tocca('pausa'); await a.avanti(30); a.tocca('pausa'); await a.avanti(60); }); circa('serie prima della pausa', k[2], 92, 3); uguale('fuori ritmo per colpa della pausa', k[1] - k[0], 0);
+    k = await prova(20, async a => { await a.avanti(60); a.V.muto = true; await a.avanti(20); a.V.muto = false; await a.avanti(60); }); uguale('fuori ritmo per i dati persi', k[1] - k[0], 0); circa('secondi giudicati senza i dati persi', k[1], 107, 5);
+    k = await prova(20, async a => { await a.avanti(60); a.V.ritmo = 0; await a.avanti(30); a.V.ritmo = 20; await a.avanti(60); }); ok(k[1] - k[0] >= 20, 'fermarsi non conta come fuori ritmo'); ok(k[2] < 70, 'fermarsi non rompe la serie: ' + k[2]);
+    localStorage.clear(); const b = await apri(); const n = b.w.eval('PROGRAMMI.findIndex(p => p.libero)'); b.chiudi(); const c = await apri({ prog: n }); await c.parti(); await c.avanti(90); uguale('ritmo tenuto in Libero', (await c.finisci()).k, undefined);
   }
 };
 
 /* ---------- Difetti già conosciuti (REVISIONE.md) ----------
    Ognuno risponde [presente, spiegazione]. Quando uno risulta risolto conviene farne una prova normale. */
 const DIFETTI = {
-  async 'Punto 4: "Battiti nella zona giusta" troppo bassa'() {
-    const a = await apri(mio(['Riscaldamento', 300, 6, 20], ['Forte', 180, 12, 20], ['Piano', 120, 6, 20], ['Forte', 180, 12, 20], ['Defaticamento', 240, 5, 20]));
-    /* Il cuore arriva a metà della zona 70 secondi dopo l'inizio di ogni fase, cioè prima dei 75 che l'app gli concede */
-    const mete = a.w.eval('fasi().map(f => [f.sec, ...limiti(f)])'); let t = 0; const passi = Array.from(mete, ([sec, da, al]) => { t += sec; return [t - sec + 70, (da + al) / 2]; });
-    a.F.battiti = s => (passi.filter(p => s >= p[0]).pop() || [0, 80])[1]; await a.parti({ fascia: true }); await a.completa(); a.tocca('statistiche');
-    const m = a.testo('sanum').match(/zona giusta\s*(\d+)%/); if (!m) throw new Error('la percentuale non si legge più');
-    return [+m[1] < 95, 'Con battiti sempre giusti dopo l\'attesa di 75 secondi, l\'app dice ' + m[1] + '%.'];
-  },
-  async 'Punto 11: remare in pausa alza la media'() {
-    const a = await apri(DUE); await a.parti(); await a.avanti(200); a.tocca('pausa'); await a.avanti(60); a.tocca('pausa'); await a.avanti(60); const m = media(await a.finisci());
-    return [Math.abs(m - 20) > .5, 'Sempre a 20 vogate/min, con un minuto remato in pausa: media ' + m.toFixed(1).replace('.', ',') + '.'];
-  },
-  async 'Punto 11: ogni sosta abbassa un po\' la media'() {
-    const a = await apri(DUE); await a.parti({ ritmo: 24 }); for (let i = 0; i < 5; i++) { a.V.ritmo = 24; await a.avanti(60); a.V.ritmo = 0; await a.avanti(30); } const m = media(await a.finisci());
-    return [m < 23.7, 'Sempre a 24 vogate/min, con cinque soste da 30 secondi: media ' + m.toFixed(1).replace('.', ',') + '.'];
-  }
 };
 
 /* ---------- Esecuzione ---------- */

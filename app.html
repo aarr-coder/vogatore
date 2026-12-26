@@ -147,6 +147,9 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 /* Freddo, giusto, caldo: controllati anche per il daltonismo protano. La freccia ripete quello che dice il colore */
 [data-come=su] :is(.num,.freccia){color:#4a9bff}[data-come=ok] .num{color:#3ddc97}[data-come=giu] :is(.num,.freccia){color:#ff5436}[data-come=attesa] .num{color:#9aa5ab}
 /* Livello: sempre in colore neutro. Etichetta gialla quando va messo dalla maniglia */
+/* Da quanto si tiene il ritmo. Per farle posto i due numeri a destra sono un po' più piccoli; in Libero non c'è */
+#serie{margin:calc(.8*var(--u)) 0 0;height:1em;font-weight:700;font-size:calc(5.6*var(--u));line-height:1;font-stretch:80%;white-space:nowrap;color:#fff;font-variant-numeric:tabular-nums}#serie.record{color:var(--giallo)}.libero #serie{display:none}
+@media (orientation:landscape){#rema:not(.libero) #num .num{font-size:calc(24*var(--u))}}
 #lnome{white-space:pre-line;line-height:1.1}#liv.mano #lnome{text-shadow:none;background:var(--giallo);color:var(--ink);border-radius:calc(2*var(--u));padding:calc(1*var(--u)) calc(2*var(--u));font-weight:700}
 #liv .num{display:block;font-size:calc(30*var(--u));line-height:.95}#liv .num[data-n="2"]{letter-spacing:-.02em}
 #lpoi{display:block;min-height:1em;font-weight:600;font-size:calc(6.4*var(--u));line-height:1;font-stretch:80%;color:#d8dfe3}#lpoi b{color:#fff}
@@ -355,7 +358,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div id="insegna"><div id="fnome"></div><div id="guida" aria-hidden="true" hidden><span>Tira</span><span>Torna</span><i></i></div><div id="sotto"><p id="msg" role="status"></p><p id="consiglio" role="status"></p><p id="ombra" hidden><b id="omdist"></b><span id="omvog"></span></p></div></div>
 <section id="num" aria-label="Come stai andando">
 <div><div class="eti">Battiti<span class="freccia" aria-hidden="true"></span></div><div class="num" id="nb"></div><p class="meta" id="nbm"></p></div>
-<div><div class="eti">Vogate/min<span class="freccia" aria-hidden="true"></span></div><div class="num" id="ns"></div><p class="meta" id="nsm"></p></div>
+<div><div class="eti">Vogate/min<span class="freccia" aria-hidden="true"></span></div><div class="num" id="ns"></div><p class="meta" id="nsm"></p><p id="serie"></p></div>
 </section>
 <section id="lastra" aria-label="Tempo e livello">
 <p id="tempi"><b id="nt"></b><span id="ntd"></span></p>
@@ -716,7 +719,8 @@ $('edsalva').onclick = () => {
    Una riga per allenamento: d inizio (ms), n nome, t secondi, v vogate, a secondi remati, m e x battiti medi e massimi,
    l livello previsto più alto, f completato senza saltare fasi, o vogate in ogni tratto di 10 secondi,
    g impronta di durate e livelli (per la gara contro l'ombra), h battiti medi ogni 10 secondi, p fasi remate (vedi tratto),
-   z secondi sotto, dentro e sopra la zona dei battiti, s interruzioni (vedi SOSTE), r fatica da 1 a 10. I campi più recenti possono mancare. Resta solo sul telefono. */
+   z secondi sotto, dentro e sopra la zona dei battiti, s interruzioni (vedi SOSTE), r fatica da 1 a 10,
+   k ritmo tenuto: secondi nel ritmo, secondi giudicati, serie più lunga. I campi più recenti possono mancare. Resta solo sul telefono. */
 const leggi = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
 const scriviDati = (k, x) => { try { localStorage.setItem(k, JSON.stringify(x)); return true; } catch (_) { return false; } };
 const num = (x, max) => typeof x === 'number' && isFinite(x) && x >= 0 && x <= max;
@@ -728,6 +732,7 @@ const pulita = x => {
   const interi = (l, n, max) => Array.isArray(l) && l.length <= n && l.every(q => Number.isInteger(q) && q >= 0 && q <= max);
   if (interi(x.h, 8640, 260) && x.h.some(Boolean)) y.h = [...x.h];
   if (Array.isArray(x.s) && x.s.length <= 200) { const l = x.s.filter(q => interi(q, 3, 86400) && q.length === 3 && q[1] < SOSTE.length); if (l.length) y.s = l.map(q => [...q]); }
+  if (interi(x.k, 3, 86400) && x.k.length === 3 && x.k[1] >= 30 && x.k[0] <= x.k[1] && x.k[2] <= x.k[0]) y.k = [...x.k];
   if (Number.isInteger(x.r) && x.r >= 1 && x.r <= 10) y.r = x.r;
   if (interi(x.z, 3, 86400) && x.z.length === 3 && x.z.some(Boolean)) y.z = [...x.z];
   if (Array.isArray(x.p) && x.p.length && x.p.length <= 200 && x.p.every(q => Array.isArray(q) && q.length === 8 && typeof q[0] === 'string' && interi(q.slice(1), 7, 1e5))) y.p = x.p.map(q => [q[0].slice(0, 40), ...q.slice(1)]);
@@ -746,7 +751,7 @@ rileggi();
 /* Statistiche: ogni fase remata diventa [nome, secondi, livello, ritmo chiesto, vogate, battiti medi, battiti da e a cui puntare] */
 const tratto = s => { const f = s.fasi[s.k], z = limiti(f) || [0, 0], q = s.tr; return [f.nome.slice(0, 40), Math.round(q.t), f.liv || 0, s.libero ? 0 : f.spm, dati.colpi - q.c, q.n ? Math.round(q.h / q.n) : 0, ...z]; };
 function chiudiTratto(s) { if (s.tr.t >= 1) s.tratti.push(tratto(s)); s.tr = { t: 0, c: dati.colpi, h: 0, n: 0 }; }
-const riga = (s, f) => ({ h: s.fc, p: s.tr.t >= 1 ? [...s.tratti, tratto(s)] : s.tratti, z: s.inZona.map(Math.round), s: soste(s), d: s.inizio, n: s.nome, t: Math.round(s.tot), v: dati.colpi, a: Math.round(s.attivoT), m: s.hrT ? Math.round(s.hrS / s.hrT) : 0, x: s.hrM, l: Math.max(0, ...s.fasi.map(q => q.liv || 0)), f, ...(s.libero ? {} : { g: impronta(s.fasi), o: s.via.map((n, i) => n - (i ? s.via[i - 1] : 0)) }) });
+const riga = (s, f) => ({ h: s.fc, p: s.tr.t >= 1 ? [...s.tratti, tratto(s)] : s.tratti, z: s.inZona.map(Math.round), k: [s.rit.dentro, s.rit.tutti, s.rit.max].map(Math.round), s: soste(s), d: s.inizio, n: s.nome, t: Math.round(s.tot), v: dati.colpi, a: Math.round(s.attivoT), m: s.hrT ? Math.round(s.hrS / s.hrT) : 0, x: s.hrM, l: Math.max(0, ...s.fasi.map(q => q.liv || 0)), f, ...(s.libero ? {} : { g: impronta(s.fasi), o: s.via.map((n, i) => n - (i ? s.via[i - 1] : 0)) }) });
 /* Se Chrome si chiude durante un allenamento, l'ultimo salvataggio provvisorio entra nello storico.
    Può esserci già una parte dello stesso allenamento, se un'altra finestra è stata aperta mentre si remava: vale la più lunga */
 { const c = leggi('vogatore-corso'), v = rigaOk(c) && storico.find(x => x.d === c.d); if (rigaOk(c) && c.t >= 60 && (!v || !v.f && c.t > v.t)) { storico = [pulita(c), ...storico.filter(x => x !== v)]; salvaStorico(); } try { localStorage.removeItem('vogatore-corso'); } catch (_) {} }
@@ -812,6 +817,7 @@ function nuoviRecord(x, prima) {
   const r = TIPI.filter(([, val]) => val(x) > Math.max(0, ...prima.map(val))).map(t => t[0].toLowerCase());
   const pari = prima.filter(y => y.f && uguale(y) === uguale(x));
   if (x.f && pari.length && x.v > Math.max(...pari.map(y => y.v)) && !r.includes('più vogate')) r.push('più vogate in ' + x.n);
+  const serie = prima.filter(y => y.k).map(y => y.k[2]); if (x.k && serie.length && x.k[2] > Math.max(...serie)) r.push('serie più lunga nel ritmo');
   return r;
 }
 function archivia(s, completo, finto) {
@@ -938,9 +944,9 @@ function disegnaStoria() {
   if (vuoto) return;
   /* Settimane, da lunedì */
   const per = {}; storico.forEach(x => { const k = lunedi(x.d).getTime(); per[k] = (per[k] || 0) + x.t / 60; });
-  const top = Object.entries(per).reduce((a, b) => b[1] > a[1] ? b : a), fc = migliore(storico, x => x.x);
+  const top = Object.entries(per).reduce((a, b) => b[1] > a[1] ? b : a), fc = migliore(storico, x => x.x), rit = migliore(storico, x => x.k ? x.k[2] : 0);
   const tess = TIPI.map(([t, val, testo]) => { const m = migliore(storico, val); return [t, m ? testo(m) : '–', m ? m.n + ', ' + giorno(m.d) : t.startsWith('Vogate/min') ? 'Rema almeno 10 minuti' : 'Completane uno']; });
-  tess.push(['Settimana più attiva', Math.round(top[1]) + ' min', 'dal ' + giorno(+top[0])], ['Battiti più alti', fc ? fc.x : '–', fc ? fc.n + ', ' + giorno(fc.d) : 'Serve la fascia']);
+  tess.push(['Settimana più attiva', Math.round(top[1]) + ' min', 'dal ' + giorno(+top[0])], ['Battiti più alti', fc ? fc.x : '–', fc ? fc.n + ', ' + giorno(fc.d) : 'Serve la fascia'], ['Serie più lunga nel ritmo', rit ? mmss(rit.k[2]) : '–', rit ? rit.n + ', ' + giorno(rit.d) : 'Dal prossimo allenamento']);
   $('record').replaceChildren(...tess.map(([t, v, n]) => { const g = crea('div'); g.append(crea('dt', t), crea('dd', v, 'num'), crea('small', n)); return g; }));
   const ora = lunedi(Date.now()), sett = Array.from({ length: 8 }, (_, i) => settPrima(ora, 7 - i)), alto = Math.max(1, ...sett.map(k => per[k] || 0));
   $('sett').replaceChildren(...sett.map((k, i) => {
@@ -987,15 +993,17 @@ function voto(dove, x) {
   for (let i = 1; i <= 10; i++) { const b = crea('button', i); b.setAttribute('aria-label', i + ', ' + FATICA[i]); b.onclick = () => { rileggi(); const n = x.r === i ? 0 : i, vera = storico.find(y => y.d === x.d); for (const y of new Set([x, vera])) if (y) { if (n) y.r = n; else delete y.r; } if (vera) salvaStorico(); dillo(); if (dove === 'savoto') confronta(); }; g.append(b); }
   $(dove).replaceChildren(p, g); dillo();
 }
+const nelRitmo = x => Math.round(x.k[0] / x.k[1] * 100) + '%';
 /* Rispetto all'ultima volta con lo stesso allenamento */
 function confronta() {
   const x = statX, y = x.f && x.g && storico.find(o => o.f && o.g === x.g && o.d < x.d), n = y ? x.v - y.v : 0, m = y && x.m && y.m ? x.m - y.m : null;
-  $('saprima').hidden = !y; if (y) $('saprima').textContent = 'Rispetto al ' + giorno(y.d) + ': ' + (n ? conta(n, true) : 'stesse vogate') + (m === null ? '' : m ? ', ' + segno(m) + ' battiti medi' : ', stessi battiti medi') + (x.r && y.r ? ', fatica ' + x.r + (x.r === y.r ? ' come allora' : ' invece di ' + y.r) : '') + '.';
+  $('saprima').hidden = !y; if (y) $('saprima').textContent = 'Rispetto al ' + giorno(y.d) + ': ' + (n ? conta(n, true) : 'stesse vogate') + (m === null ? '' : m ? ', ' + segno(m) + ' battiti medi' : ', stessi battiti medi') + (x.r && y.r ? ', fatica ' + x.r + (x.r === y.r ? ' come allora' : ' invece di ' + y.r) : '') + (x.k && y.k ? ', nel ritmo ' + nelRitmo(x) + (nelRitmo(x) === nelRitmo(y) ? ' come allora' : ' invece di ' + nelRitmo(y)) : '') + '.';
 }
 function disegnaStat() {
   const x = statX, q = x.z ? x.z.reduce((a, b) => a + b, 0) : 0;
   $('sanome').textContent = x.n; $('sadata').textContent = giorno(x.d, true) + ', durata ' + mmss(x.t) + (x.f || x.n === 'Libero' ? '' : ', interrotto');
   const v = [['Vogate', x.v], ['Vogate/min, media', x.a > 5 ? virgola(x.v / x.a * 60) : '–']];
+  if (x.k) v.push(['Nel ritmo giusto', nelRitmo(x)], ['Serie più lunga nel ritmo', mmss(x.k[2])]);
   if (x.m) v.push(['Battiti medi', x.m], ['Battiti massimi', x.x]); if (q >= 30) v.push(['Battiti nella zona giusta', Math.round(x.z[1] / q * 100) + '%']);
   $('sanum').replaceChildren(...v.map(([a, b]) => { const g = crea('div'); g.append(crea('dt', a), crea('dd', b, 'num')); return g; }));
   confronta(); voto('savoto', x);
@@ -1074,7 +1082,8 @@ function daVogatore(e) {
      Si accetta solo se è possibile nel tempo passato (una al secondo); il contatore riparte da zero dopo 65535 */
   if (dati.conto !== null && r.colpi !== dati.conto) {
     const d = r.colpi - dati.conto & 65535, sec = (ora - dati.contoT) / 1000;
-    if (d < Math.max(20, sec + 5)) { dati.colpi += d; if (S && S.partito && sec > 4) S.manca = { ...(S.manca || { da: S.visto, a: S.vistoA }), n: (S.manca ? S.manca.n : 0) + d }; }
+    /* In pausa il tempo è fermo, quindi non si contano nemmeno le vogate: altrimenti la media salirebbe */
+    if (d < Math.max(20, sec + 5) && !(S && S.pausa)) { dati.colpi += d; if (S && S.partito && sec > 4) S.manca = { ...(S.manca || { da: S.visto, a: S.vistoA }), n: (S.manca ? S.manca.n : 0) + d }; }
     dati.ultimo = ora;
   }
   if (S) { S.visto = S.tot; S.vistoA = S.attivoT; }
@@ -1416,7 +1425,7 @@ addEventListener('pagehide', liberaSchermo);
 function inizia(finto) {
   if (!finto && !(dati.base !== null)) { stato('Prima collega il vogatore e dai un colpo, oppure usa la prova senza vogatore.'); return; }
   Object.assign(dati, { colpi: 0, ultimo: -1e9, finto, resto: 0 }); dati.conto = dati.base; dati.contoT = performance.now();
-  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], fc: [], fcS: 0, fcT: 0, come: {}, soste: [], aperte: {}, tratti: [], tr: { t: 0, c: 0, h: 0, n: 0 }, inZona: [0, 0, 0], colpiFase: 0, visto: 0, vistoA: 0, manca: null, buco: null, colpiPasso: 0, guastoT: '', ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
+  S = { fasi: fasi(), k: 0, t: 0, tot: 0, partito: false, pausa: false, liscio: 0, hrS: 0, hrT: 0, hrM: 0, attivoT: 0, last: performance.now(), libero: programma(pref.prog).libero, nome: programma(pref.prog).nome.split(', ')[0], inizio: 0, saltato: false, bozzaT: 0, via: [], fc: [], fcS: 0, fcT: 0, come: {}, soste: [], aperte: {}, tratti: [], tr: { t: 0, c: 0, h: 0, n: 0 }, inZona: [0, 0, 0], colpoT: 0, coda: 0, ritmo: 20, rit: { k: -1, attesa: 0, dentro: 0, tutti: 0, serie: 0, max: 0, fuori: 0, meglio: Math.max(0, ...storico.map(x => x.k ? x.k[2] : 0)) }, colpiFase: 0, visto: 0, vistoA: 0, manca: null, buco: null, colpiPasso: 0, guastoT: '', ombra: null, guida: { k: 0, da: 60, vistoT: 0, lento: 0, basso: 0, alto: 0, passi: 0 } };
   ricorda(finto); togliConsiglio(); dilloVoce();
   { const x = avversario(); if (pref.ombra !== 'no' && !S.libero) S.ombra = x ? ombraDa(x) : finto ? ombraFinta(S.fasi) : null; }
   $('ombra').hidden = !S.ombra; $('rema').classList.toggle('gara', !!S.ombra);
@@ -1482,13 +1491,26 @@ function riprendi(ora) {
   for (let i = 1; i <= passi; i++) { dati.colpi = b.colpi + Math.round(n * i / passi); S.attivoT = Math.min(S.tot + b.sec / passi, S.attivoT + piu); avanza(b.sec / passi, false, ora, true); if (S !== s) return; }
   dati.colpi = fine; dati.hr = hr; if (S.k !== k) mandaLivello(); avviso('Recuperati ' + mmss(b.sec) + ' e ' + conta(n));
 }
+/* Ritmo tenuto: quanto si resta entro 2 vogate dall'obiettivo, come il colore sullo schermo, e per quanto di fila.
+   Non si giudicano i primi 8 secondi di una fase o dopo una ripresa, né i momenti in cui il vogatore non manda dati. Uscire per 3 secondi o meno non rompe la serie */
+const RITARDO = 8, SCARTO = 3;
+function contaRitmo(dt, attivo, ora, zitta) {
+  const r = S.rit, f = S.fasi[S.k]; if (S.libero) return;
+  if (r.k !== S.k || zitta || !dati.finto && ora - dati.arrivo > 3000) { r.k = S.k; r.attesa = RITARDO; }
+  if (r.attesa > 0) { r.attesa -= dt; return; }
+  r.tutti += dt;
+  if (attivo && dove(Math.round(S.liscio), f.spm - 2, f.spm + 2) === 'ok') { r.dentro += dt; r.serie += dt; r.fuori = 0; r.max = Math.max(r.max, r.serie); }
+  else if ((r.fuori += dt) > SCARTO) r.serie = 0;
+}
 /* Fa avanzare l'allenamento di dt secondi. zitta: recupero dopo un'interruzione, senza annunci */
 function avanza(dt, attivo, ora, zitta) {
   const prima = S.fasi[S.k].sec - S.t;
   S.t += dt; S.tot += dt;
-  if (attivo) S.attivoT += dt;
-  S.tr.t += dt;
-  if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); S.fcS += dati.hr * dt; S.fcT += dt; S.tr.h += dati.hr * dt; S.tr.n += dt; const z = limiti(S.fasi[S.k]); if (z) S.inZona[dati.hr < z[0] ? 0 : dati.hr > z[1] ? 2 : 1] += dt; }
+  /* Ci si accorge di una sosta solo 5 secondi dopo l'ultima vogata: quei secondi si tolgono dal tempo remato, tranne la durata di una vogata */
+  if (dati.ultimo !== S.colpoT) { S.colpoT = dati.ultimo; S.coda = 0; } if (dati.spm > 0) S.ritmo = dati.spm;
+  if (attivo) { S.attivoT += dt; S.coda += dt; } else { S.attivoT -= Math.max(0, S.coda - 60 / S.ritmo); S.coda = 0; }
+  S.tr.t += dt; contaRitmo(dt, attivo, ora, zitta);
+  if (dati.hr) { S.hrS += dati.hr * dt; S.hrT += dt; S.hrM = Math.max(S.hrM, dati.hr); S.fcS += dati.hr * dt; S.fcT += dt; S.tr.h += dati.hr * dt; S.tr.n += dt; /* Come sullo schermo: all'inizio della fase il cuore è in ritardo e non si giudica */ const z = S.t >= ATTESA && limiti(S.fasi[S.k]); if (z) S.inZona[dati.hr < z[0] ? 0 : dati.hr > z[1] ? 2 : 1] += dt; }
   while (S.tot >= (S.via.length + 1) * 10) { S.via.push(dati.colpi); S.fc.push(S.fcT ? Math.round(S.fcS / S.fcT) : 0); S.fcS = S.fcT = 0; }
   if (!dati.finto && S.tot >= 60 && S.tot - S.bozzaT >= 15) { S.bozzaT = S.tot; scriviDati('vogatore-corso', riga(S, false)); }
   const resta = S.fasi[S.k].sec - S.t, poi = S.fasi[S.k + 1];
@@ -1556,6 +1578,7 @@ function disegna() {
     if (lampo !== !!S.lampo) { S.lampo = lampo; $('liv').classList.toggle('lampo', lampo); if (lampo) { S.lnome = $('lnome').textContent; $('lnome').textContent = 'Tra poco'; } else if ($('lnome').textContent === 'Tra poco') $('lnome').textContent = S.lnome; } }
   $('ns').textContent = Math.round(S.liscio); const [sr, sb] = fascia(f), cr = calmo('r', sr), cb = calmo('b', sb); meta('nsm', S.libero ? '' : 'obiettivo ' + f.spm); segna('ns', cr); segna('nb', cb);
   $('nb').textContent = dati.hr || '–'; { const o = obiettivo(f), manca = !o && !S.libero && !(pref.fcmax >= 120 && pref.fcmax <= 220); meta('nbm', o); if (manca) $('nbm').textContent = 'FC max?'; }
+  { const r = S.rit, si = r.serie >= 5, record = si && r.meglio > 0 && r.serie > r.meglio; $('serie').textContent = si ? (record ? '★ ' : '') + 'in ritmo ' + mmss(r.serie) : ''; $('serie').classList.toggle('record', record); }
   const fatti = S.fasi.slice(0, S.k).reduce((a, x) => a + x.sec, 0) + S.t;
   $('nt').textContent = mmss(S.libero ? S.tot : fatti); $('ntd').textContent = S.libero ? 'in totale' : 'di ' + mmss(S.durata);
   const q = Math.min(1, fatti / S.durata); $('perc').textContent = Math.floor(q * 100) + '%'; if (S.vista !== S.k) { S.vista = S.k; tiraTorna(f.spm); ingrandisci(S.k); $('bar').children[S.k].append(fdur); fdur.lastChild.textContent = '/' + durata(f.sec, f); const poi = S.fasi[S.k + 1]; if (poi) { fpoi.textContent = nomeFase(poi) + ' ' + poi.liv; $('bar').children[S.k + 1].append(fpoi); } else fpoi.remove(); }
@@ -1565,7 +1588,7 @@ function disegna() {
 }
 function finisci(completo) {
   clearInterval(S.timer); const s = S; S = null; suonaNatura(); if (completo === true) parla('Allenamento finito'); else zitto();
-  const intero = completo === true && !s.saltato, prima = viaggio().tot, mete = traguardi(); finito = pulita({ ...riga(s, intero), d: s.inizio || Date.now() }); $('statistiche').hidden = !finito.p; $('voto').hidden = s.tot < 60; voto('voto', finito); $('esito').textContent = archivia(s, intero, dati.finto) + esitoGara(s, intero); dilloTappa(prima, mete);
+  const intero = completo === true && !s.saltato, prima = viaggio().tot, mete = traguardi(); finito = pulita({ ...riga(s, intero), d: s.inizio || Date.now() }); $('statistiche').hidden = !finito.p; $('voto').hidden = s.tot < 60; voto('voto', finito); $('esito').textContent = archivia(s, intero, dati.finto) + (finito.k ? ' Ritmo tenuto: ' + nelRitmo(finito) + ' del tempo, serie più lunga ' + mmss(finito.k[2]) + '.' : '') + esitoGara(s, intero); dilloTappa(prima, mete);
   if (dati.finto) { dati.finto = false; dati.hr = null; dati.base = null; dati.spm = 0; }
   try { yt && yt.destroy && yt.destroy(); } catch (_) {} yt = null; ytPronto = false; if (film) { film.pause(); film = null; URL.revokeObjectURL(filmUrl); filmUrl = null; } chiudi3D(); $('schermo').replaceChildren(); clearTimeout(tastiT);
   if (blocco) blocco.release().catch(() => {}); blocco = null; liberaSchermo();
@@ -1584,7 +1607,7 @@ function finisci(completo) {
 }
 $('via').onclick = () => inizia(false);
 $('demo').onclick = () => inizia(true);
-function mettiPausa() { S.buco = null; if (!S.pausa) { for (const k of [1, 2, 3]) sosta(k, false); if (S.partito) sosta(0, true); } else { sosta(0, false); S.ripresa = performance.now(); } S.pausa = !S.pausa; $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; if (S.pausa) { zitto(); togliConsiglio(); } disegna(); }
+function mettiPausa() { S.buco = null; if (!S.pausa) { for (const k of [1, 2, 3]) sosta(k, false); if (S.partito) sosta(0, true); } else { sosta(0, false); S.ripresa = performance.now(); } S.pausa = !S.pausa; Object.assign(S.rit, { attesa: RITARDO, serie: 0, fuori: 0 }); $('pausa').textContent = S.pausa ? 'Riprendi' : 'Pausa'; if (S.pausa) { zitto(); togliConsiglio(); } disegna(); }
 $('pausa').onclick = mettiPausa;
 function dilloVoce() { $('voce').textContent = pref.voce ? 'Voce: sì' : 'Voce: no'; }
 $('voce').onclick = () => { pref.voce = $('vocesi').checked = !pref.voce; salva(); dilloVoce(); if (pref.voce) parla('Voce attiva'); else zitto(); };
