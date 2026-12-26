@@ -129,7 +129,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 }
 
 /* ---------- Allenamento: tre zone ----------
-   A sinistra tempo, livello e percentuale fatta, al centro lo scenario, a destra come stai andando (battiti, vogate), in basso il profilo.
+   A sinistra tempo, percentuale fatta e livello, al centro lo scenario, a destra come stai andando (battiti, vogate), in basso il profilo.
    --u è un centesimo dell'altezza (in verticale, della larghezza): tutto cresce insieme allo schermo. */
 #rema{--sa:env(safe-area-inset-top);--sd:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--ss:env(safe-area-inset-left);
  --u:min(1dvh,.5dvw);height:100dvh;overflow:hidden;position:relative;display:grid;background:var(--ink);cursor:pointer;padding:var(--sa) var(--sd) var(--sb) var(--ss);
@@ -154,7 +154,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 @media (prefers-reduced-motion:reduce){#liv.lampo .num{animation:none;text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.08em}}
 #tempi,#fatto{margin:0;font-weight:600;font-stretch:80%;color:#d8dfe3;white-space:nowrap;font-variant-numeric:tabular-nums}
 #tempi b,#ntd{display:block}#tempi b{color:#fff;font-size:calc(14*var(--u));line-height:.95;font-stretch:76%}#ntd{font-size:calc(8*var(--u));line-height:1}.libero #tempi b{font-size:calc(17*var(--u))}
-#fatto{font-size:calc(6.4*var(--u));line-height:1}#fatto b{color:#fff;font-size:calc(10*var(--u))}
+#lastra{gap:calc(1*var(--u))}#fatto{font-size:calc(6.4*var(--u));line-height:1;margin-bottom:auto}#fatto b{color:#fff;font-size:calc(10*var(--u))}
 /* Riga sopra lo scenario: fase e barra tira/torna. Avvisi, consigli e distacco dall'ombra (#sotto) stanno sotto la riga nei paesaggi;
    con YouTube restano nella riga, al posto della barra, perché il player non si può coprire */
 #insegna{grid-area:testa;position:relative;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:calc(2*var(--u));font-weight:700;font-size:calc(5.8*var(--u));line-height:1.05;font-stretch:85%;white-space:nowrap}
@@ -357,8 +357,8 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 </section>
 <section id="lastra" aria-label="Tempo e livello">
 <p id="tempi"><b id="nt"></b><span id="ntd"></span></p>
-<div id="liv"><div role="status"><span class="eti" id="lnome"></span><b class="num" id="nl"></b></div><span id="lpoi"></span></div>
 <p id="fatto"><b id="perc"></b> fatto</p>
+<div id="liv"><div role="status"><span class="eti" id="lnome"></span><b class="num" id="nl"></b></div><span id="lpoi"></span></div>
 </section>
 <div id="giu"><div class="barre" id="bar" aria-hidden="true"></div>
 <div id="comandi">
