@@ -188,12 +188,15 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 #comandi{display:none;height:100%;gap:calc(1.5*var(--u));align-items:stretch;padding:0 calc(var(--sd) + 1*var(--u)) 0 calc(var(--ss) + 1*var(--u))}.tasti #comandi{display:flex}.tasti #bar{display:none}
 #tasti{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:calc(1.5*var(--u))}
 #tasti button{min-height:0;padding:0 4px;border-radius:calc(3*var(--u));background:#30373c;font-size:max(15px,calc(5*var(--u)));font-stretch:85%;white-space:nowrap}
+/* Conferma prima di finire: "No" sta dove c'era "Fine", così un doppio tocco non chiude l'allenamento */
+#sicuro{display:none;flex:1;gap:calc(1.5*var(--u));align-items:stretch}.chiede #sicuro{display:flex}.chiede :is(#tasti,#prova){display:none!important}
+#sicuro p{flex:1.2;margin:0;background:rgba(8,11,13,.8);border-radius:calc(3*var(--u));display:grid;place-items:center;text-align:center;font-weight:700;font-size:max(16px,calc(5.6*var(--u)));line-height:1.1;font-stretch:85%}#sicuro button{flex:1;min-height:48px;padding:0 4px;border-radius:calc(3*var(--u));background:#30373c;font-size:max(15px,calc(5*var(--u)));font-stretch:85%;white-space:nowrap}#sicuro #nofine{background:var(--giallo);color:var(--ink)}
 #prova{flex:0 0 26%;font-weight:600;font-size:13px;line-height:1;color:var(--testo2);display:grid;align-content:center}#prova[hidden]{display:none}#prova input{min-height:30px}
 @media (orientation:portrait){
  #rema{--u:min(1dvw,.56dvh);grid-template-columns:1fr 1.15fr;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"testa testa" "video video" "fai io" "giu giu"}
  #insegna{padding:calc(2*var(--u)) calc(3*var(--u));min-height:calc(14*var(--u))}#schermo{border-radius:0}#ombra:not(.nota) #omvog{display:none}#guida{margin-right:0}
  #num,#lastra{gap:calc(4*var(--u));padding:calc(4*var(--u))}#rema .num{font-size:calc(29*var(--u))}#liv .num{font-size:calc(34*var(--u))!important}
- #giu{height:max(52px,calc(16*var(--u)));margin-top:0}.tasti #giu{height:auto}.tasti #comandi{flex-direction:column;padding:0 calc(2*var(--u)) calc(2*var(--u))}#tasti{display:flex;flex-wrap:wrap}#tasti button{flex:1 1 30%;height:48px}#fpoi{font-size:calc(5*var(--u));font-stretch:75%}#fdur{font-size:calc(7.6*var(--u))}
+ #giu{height:max(52px,calc(16*var(--u)));margin-top:0}.tasti #giu{height:auto}.tasti #comandi{flex-direction:column;padding:0 calc(2*var(--u)) calc(2*var(--u))}#tasti{display:flex;flex-wrap:wrap}#tasti button{flex:1 1 30%;height:48px}#sicuro{flex-wrap:wrap}#sicuro p{flex:1 1 100%;min-height:40px}#fpoi{font-size:calc(5*var(--u));font-stretch:75%}#fdur{font-size:calc(7.6*var(--u))}
 }
 /* Il player di YouTube ha bisogno di larghezza: su schermi stretti e bassi i lati si stringono un po' */
 @media (orientation:landscape) and (max-width:700px){#rema{grid-template-columns:calc(41*var(--u)) minmax(0,1fr) calc(41*var(--u))}#num,#lastra{padding-inline:calc(2*var(--u))}}
@@ -364,6 +367,7 @@ summary{min-height:44px;display:flex;align-items:center;text-decoration:underlin
 <div id="comandi">
 <div id="prova" hidden><label for="finto">Ritmo di prova</label><input type="range" id="finto" min="0" max="36" value="20"></div>
 <div id="tasti"><button id="ricollega" hidden>Ricollega</button><button id="pausa">Pausa</button><button id="salta">Salta</button><button id="audio">Audio</button><button id="voce"></button><button id="stop">Fine</button></div>
+<div id="sicuro" role="group" aria-labelledby="sicurot"><p id="sicurot">Finire l'allenamento?</p><button id="sifine">Sì, finisci</button><button id="nofine">No, continua</button></div>
 </div></div>
 </main>
 
@@ -1568,11 +1572,13 @@ $('voce').onclick = () => { pref.voce = $('vocesi').checked = !pref.voce; salva(
 /* Nei paesaggi il pulsante accende e spegne i suoni, con i video l'audio del video */
 function dilloAudio() { $('audio').textContent = PAESAGGI.includes(pref.video) ? (pref.suoni ? 'Suoni: sì' : 'Suoni: no') : muto ? 'Audio' : 'Muto'; }
 $('audio').onclick = () => { if (PAESAGGI.includes(pref.video)) { pref.suoni = $('suonisi').checked = !pref.suoni; salva(); dilloAudio(); suonaNatura(); return; } muto = !muto; if (film) film.muted = muto; dilloAudio(); if (ytPronto) muto ? yt.mute() : yt.unMute(); };
-$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { finisci(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; chiudiTratto(S); S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('rema').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
-$('stop').onclick = finisci;
+$('salta').onclick = () => { if (S.k >= S.fasi.length - 1) { chiediFine(); return; } S.partito = true; S.inizio ||= Date.now(); S.saltato = true; chiudiTratto(S); S.k++; S.t = 0; mandaLivello(); if (S.ombra) { S.ombra = null; $('ombra').hidden = true; $('rema').classList.remove('gara'); avviso('Hai saltato una fase: la gara finisce qui.'); } };
+/* Prima di finire si chiede conferma; intanto l'allenamento va avanti. Se non si è ancora remato non c'è niente da perdere */
+function chiediFine() { if (!S.partito) { finisci(); return; } $('rema').classList.add('chiede'); }
+$('stop').onclick = chiediFine; $('sifine').onclick = () => finisci(); $('nofine').onclick = e => { e.stopPropagation(); nascondiTasti(); if (S.pausa) mostraTasti(); };
 /* Un tocco sui dati mostra i pulsanti al posto del profilo; in pausa restano visibili */
 let tastiT = 0;
-function nascondiTasti() { clearTimeout(tastiT); $('rema').classList.remove('tasti'); }
+function nascondiTasti() { clearTimeout(tastiT); $('rema').classList.remove('tasti', 'chiede'); }
 function mostraTasti() { $('rema').classList.add('tasti'); clearTimeout(tastiT); tastiT = setTimeout(() => S && S.pausa ? mostraTasti() : nascondiTasti(), 5000); }
 $('rema').addEventListener('click', e => { if (!S) return; e.target.closest('#comandi') || !$('rema').classList.contains('tasti') ? mostraTasti() : nascondiTasti(); });
 $('rema').addEventListener('input', mostraTasti);
